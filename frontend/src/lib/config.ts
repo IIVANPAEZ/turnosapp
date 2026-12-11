@@ -14,3 +14,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://turnopy.ve
 
 /** Lo que se muestra antes del link de cada negocio (ej. "turnopy.vercel.app/salon-ana"). */
 export const PUBLIC_SITE_DOMAIN = SITE_URL.replace(/^https?:\/\//, "");
+
+/**
+ * WhatsApp de soporte de TurnoPy. Por ahora la recuperación de contraseña es por acá
+ * (no hay servicio de correo propio: el de Supabase solo llega al equipo).
+ */
+export const SUPPORT_WHATSAPP = "0994898076";

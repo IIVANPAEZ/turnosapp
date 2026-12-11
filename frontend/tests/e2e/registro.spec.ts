@@ -48,3 +48,16 @@ test("crear cuenta con una sesión abierta avisa en vez de mandar al panel", asy
   await page.goto("/dashboard");
   await page.waitForURL(/\/login/);
 });
+
+/** Recuperar contraseña: por ahora es por WhatsApp con soporte (no hay correo propio). */
+test("recuperar contraseña lleva al WhatsApp de soporte", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: /olvidaste/i }).click();
+  await page.waitForURL("**/recuperar");
+  const chat = page.locator("a", { hasText: "Escribir por WhatsApp" });
+  await expect(chat).toBeVisible();
+  const href = decodeURIComponent((await chat.getAttribute("href"))!);
+  expect(href).toContain("https://wa.me/595994898076?text=");
+  expect(href).toContain("recuperar la contraseña");
+  await expect(page.getByRole("textbox")).toHaveCount(0); // ya no hay formulario por email
+});
