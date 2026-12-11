@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, CalendarDays, Check, Clock, Globe, Wallet } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { ArrowRight, CalendarDays, Check, Clock, Globe } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DEFAULT_TIMEZONE, PUBLIC_SITE_DOMAIN } from "@/lib/config";
@@ -13,14 +12,13 @@ import { getTodaySchedule, getWeekHours, todayLabel } from "@/lib/schedule/data"
 import { weeklyTotal } from "@/lib/schedule/week";
 import { getServices } from "@/lib/services/data";
 import { getAgenda, getClientActivity, getPendingOnline, hasAnyAppointment } from "@/lib/agenda/data";
-import { getIncome } from "@/lib/income/data";
-import { formatPYG } from "@/lib/format";
 import { todayYMD } from "@/lib/time/zone";
 import { BookingLinkCard } from "./booking-link-card";
 import { HomeToday } from "./home-today";
 import { HomeActionsProvider, NewAppointmentButton } from "./home-actions";
 import { PendingOnline } from "./pending-online";
 import { ClientActivity } from "./client-activity";
+import { HomeList, HomeSection } from "./home-section";
 import { MessageTemplatesProvider } from "@/components/appointments/message-templates";
 import { NO_CUSTOM_TEMPLATES } from "@/lib/whatsapp";
 
@@ -61,9 +59,6 @@ async function Home() {
     getPendingOnline(),
     getClientActivity(),
   ]);
-  // Tira "Hoy cobraste…": solo dueño/admin (ellos ven los ingresos).
-  const seesIncome = member.role === "owner" || member.role === "admin";
-  const todayIncome = seesIncome ? await getIncome(todayDate, todayDate) : null;
   const firstName = member.displayName.split(" ")[0];
   const publicUrl = `${PUBLIC_SITE_DOMAIN}/${business.slug}`;
 
@@ -167,27 +162,6 @@ async function Home() {
           hours={{ hasHours, open: today.open, allDayBlock: allDayBlock?.label ?? null }}
         />
 
-        {todayIncome && (todayIncome.total > 0 || todayIncome.unpaid.length > 0) && (
-          <Link
-            href="/dashboard/ingresos?periodo=hoy"
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-card px-4 py-3.5 text-sm ring-1 ring-border transition-colors hover:bg-inset"
-          >
-            <span className="flex items-center gap-2">
-              <Wallet className="size-4 text-primary" />
-              Hoy cobraste <span className="font-semibold font-mono tabular">{formatPYG(todayIncome.total)}</span>
-              <span className="text-muted-foreground">
-                · {todayIncome.paymentsCount} cobro{todayIncome.paymentsCount === 1 ? "" : "s"}
-              </span>
-            </span>
-            {todayIncome.unpaid.length > 0 && (
-              <span className="text-warning">
-                Falta cobrar <span className="font-mono tabular">{formatPYG(todayIncome.unpaidTotal)}</span>
-              </span>
-            )}
-            <ArrowRight className="ml-auto size-4 text-muted-foreground" />
-          </Link>
-        )}
-
         {/* Lo que hicieron los clientes desde su link "Mi turno". */}
         <ClientActivity items={clientActivity} today={todayDate} />
 
@@ -202,24 +176,17 @@ async function Home() {
         {/* Abajo: lo que se mira de vez en cuando. */}
         <div className={cn("grid items-start gap-5", !setupComplete && "lg:grid-cols-2")}>
           {!setupComplete && (
-            <Card>
-              <CardContent className="flex flex-col gap-4">
-                <div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="text-[15px] font-semibold">Primeros pasos</h3>
-                    <span className="text-xs text-muted-foreground font-mono tabular">
-                      {doneCount}/{steps.length}
-                    </span>
-                  </div>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-inset">
-                    <div
-                      className="h-full rounded-full bg-primary transition-[width] duration-500"
-                      style={{ width: `${(doneCount / steps.length) * 100}%` }}
-                    />
-                  </div>
-                </div>
-
-                <ol className="flex flex-col">
+            <HomeSection
+              title="Primeros pasos"
+              detail={`Llevás ${doneCount} de ${steps.length}. Dejá todo listo para que tus clientes reserven.`}
+            >
+              <div className="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-500"
+                  style={{ width: `${(doneCount / steps.length) * 100}%` }}
+                />
+              </div>
+              <HomeList>
                   {steps.map((step) => {
                     const body = (
                       <>
@@ -246,7 +213,7 @@ async function Home() {
                         {step.href && !step.done && <ArrowRight className="size-4 text-muted-foreground" />}
                       </>
                     );
-                    const className = "flex items-center gap-3 rounded-lg px-2 py-2.5 -mx-2";
+                    const className = "flex items-center gap-3 px-4 py-3";
                     return (
                       <li key={step.label}>
                         {step.href && !step.done ? (
@@ -259,9 +226,8 @@ async function Home() {
                       </li>
                     );
                   })}
-                </ol>
-              </CardContent>
-            </Card>
+              </HomeList>
+            </HomeSection>
           )}
 
           <BookingLinkCard

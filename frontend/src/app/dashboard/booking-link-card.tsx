@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Copy, ExternalLink, Globe, MessageCircle } from "lucide-react";
+import { Check, Copy, ExternalLink, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HomeSection } from "./home-section";
 import { markBookingLinkShared } from "@/lib/business/actions";
 
 type BookingLinkCardProps = {
@@ -43,30 +44,25 @@ export function BookingLinkCard({ businessName, slug, displayUrl, status, shared
   };
 
   return (
-    <section id="tu-pagina" className="scroll-mt-6 rounded-xl bg-card p-4 ring-1 ring-border sm:p-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
-            <Globe className="size-5" />
-          </div>
-          <span
-            className={cn(
-              "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-              status.tone === "live" && "bg-success-soft text-success",
-              status.tone === "paused" && "bg-warning-soft text-warning",
-              status.tone === "setup" && "bg-raised text-muted-foreground",
-            )}
-          >
-            <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-            {status.tone === "live" ? "Activa" : status.tone === "paused" ? "Pausada" : "Falta configurar"}
-          </span>
-        </div>
-
-        <div>
-          <h3 className="text-[15px] font-semibold">Tu página de reservas</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{status.text}</p>
-        </div>
-
+    <HomeSection
+      id="tu-pagina"
+      title="Tu página de reservas"
+      detail={status.text}
+      aside={
+        <span
+          className={cn(
+            "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+            status.tone === "live" && "bg-success-soft text-success",
+            status.tone === "paused" && "bg-warning-soft text-warning",
+            status.tone === "setup" && "bg-raised text-secondary-foreground",
+          )}
+        >
+          <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+          {status.tone === "live" ? "Activa" : status.tone === "paused" ? "Pausada" : "Falta configurar"}
+        </span>
+      }
+    >
+      <div className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-border">
         <div className="flex items-center justify-between gap-2 rounded-lg border bg-inset py-1.5 pr-1.5 pl-3">
           <span className="truncate font-mono text-[13px]">{displayUrl}</span>
           <button
@@ -97,6 +93,6 @@ export function BookingLinkCard({ businessName, slug, displayUrl, status, shared
           </button>
         </div>
       </div>
-    </section>
+    </HomeSection>
   );
 }

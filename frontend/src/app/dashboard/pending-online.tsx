@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Globe, Loader2, MessageCircle } from "lucide-react";
+import { ArrowRight, Check, Loader2, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HomeList, HomeSection } from "./home-section";
 import type { PendingOnline as Item } from "@/lib/agenda/data";
 import { setAppointmentStatus } from "@/lib/agenda/actions";
 import { shortDayLabel } from "@/lib/time/zone";
@@ -37,26 +38,19 @@ export function PendingOnline({ items, total, businessName, today }: PendingOnli
   const pendingCount = items.filter((i) => !confirmedIds.has(i.id)).length + extra;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-primary/25 bg-card">
-      <header className="flex items-center gap-3 border-b px-4 py-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-          <Globe className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-medium">
-            {pendingCount > 0
-              ? `Tenés ${pendingCount} reserva${pendingCount === 1 ? "" : "s"} online por confirmar`
-              : "Reservas online al día"}
-          </h3>
-          <p className="text-xs text-muted-foreground">Las hicieron tus clientes desde tu página.</p>
-        </div>
-      </header>
-
-      <ul className="divide-y">
+    <HomeSection
+      title={
+        pendingCount > 0
+          ? `Tenés ${pendingCount} reserva${pendingCount === 1 ? "" : "s"} online por confirmar`
+          : "Reservas online al día"
+      }
+      detail="Las hicieron tus clientes desde tu página."
+    >
+      <HomeList>
         {rows.map(({ item, done }) => (
           <Row key={item.id} item={item} done={done} businessName={businessName} today={today} onConfirmed={(i) => setConfirmed((c) => [...c, i])} />
         ))}
-      </ul>
+      </HomeList>
 
       {extra > 0 && (
         <Link
@@ -66,7 +60,7 @@ export function PendingOnline({ items, total, businessName, today }: PendingOnli
           Y {extra} más en la agenda <ArrowRight className="size-4" />
         </Link>
       )}
-    </section>
+    </HomeSection>
   );
 }
 

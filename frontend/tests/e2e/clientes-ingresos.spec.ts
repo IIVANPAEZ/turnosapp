@@ -39,8 +39,6 @@ test("ingresos: el dueño ve el total de hoy; una profesional no ve los totales"
   await page.goto("/dashboard/ingresos?periodo=hoy");
   await expect(page.getByText("₲ 40.000").first()).toBeVisible();
   await expect(page.getByText("Transferencia o tarjeta").first()).toBeVisible();
-  await page.goto("/dashboard");
-  await expect(page.getByText(/Hoy cobraste/)).toBeVisible();
 
   // Profesional (empleada)
   const staff = await signUp("staff", "Lucía Staff");
@@ -48,6 +46,4 @@ test("ingresos: el dueño ve el total de hoy; una profesional no ve los totales"
   await useSession(context, staff, baseURL!);
   await page.goto("/dashboard/ingresos");
   await expect(page.getByText("Los ingresos los ve el dueño o un administrador")).toBeVisible();
-  await page.goto("/dashboard");
-  await expect(page.getByText(/Hoy cobraste/)).toHaveCount(0);
 });

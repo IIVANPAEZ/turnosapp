@@ -2,8 +2,9 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, BellRing, CalendarClock, CalendarX, Check, Loader2 } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarX, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HomeList, HomeSection } from "./home-section";
 import type { ClientActivity as Item } from "@/lib/agenda/data";
 import { markClientActivitySeen } from "@/lib/agenda/actions";
 import { shortDayLabel } from "@/lib/time/zone";
@@ -37,37 +38,30 @@ export function ClientActivity({ items, today }: { items: Item[]; today: string 
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <header className="flex items-center gap-3 border-b px-4 py-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-          <BellRing className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-medium">
-            {visible.length === 1 ? "Un cliente hizo un cambio" : `Tus clientes hicieron ${visible.length} cambios`}
-          </h3>
-          <p className="text-xs text-muted-foreground">Desde el link “Mi turno” de tus mensajes.</p>
-        </div>
-        {visible.length > 1 && (
+    <HomeSection
+      title={visible.length === 1 ? "Un cliente hizo un cambio" : `Tus clientes hicieron ${visible.length} cambios`}
+      detail="Desde el link “Mi turno” de tus mensajes."
+      aside={
+        visible.length > 1 && (
           <button
             type="button"
             onClick={() => markSeen(visible.map((i) => i.id), startAll)}
             disabled={pendingAll}
-            className="shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="rounded-lg px-2 py-1 text-sm font-medium text-primary transition-colors hover:bg-primary-soft"
           >
             Marcar todo como visto
           </button>
-        )}
-      </header>
+        )
+      }
+    >
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
-      {error && <p className="border-b px-4 py-2 text-xs text-destructive">{error}</p>}
-
-      <ul className="divide-y">
+      <HomeList>
         {visible.map((item) => (
           <Row key={item.id} item={item} today={today} onSeen={(start) => markSeen([item.id], start)} />
         ))}
-      </ul>
-    </section>
+      </HomeList>
+    </HomeSection>
   );
 }
 
