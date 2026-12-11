@@ -104,21 +104,24 @@ function Row({
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+      {/* Toda la reserva abre el turno en la agenda (detalle con todas las opciones: atender ahora, reprogramar…). */}
       <Link
-        href={agendaHref(item.date, "dia")}
-        className="flex w-16 shrink-0 flex-col rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        title="Ver en la agenda"
+        href={`${agendaHref(item.date, "dia")}&turno=${item.id}`}
+        className="-mx-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1.5 py-1 outline-none transition-colors hover:bg-inset focus-visible:ring-2 focus-visible:ring-ring"
+        title="Ver el turno"
       >
-        <span className="text-xs text-muted-foreground">
-          {item.date === today ? "Hoy" : shortDayLabel(item.date)}
+        <span className="flex w-16 shrink-0 flex-col">
+          <span className="text-xs text-muted-foreground">
+            {item.date === today ? "Hoy" : shortDayLabel(item.date)}
+          </span>
+          <span className="text-sm font-mono tabular">{item.start}</span>
         </span>
-        <span className="text-sm font-mono tabular">{item.start}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold">{item.clientName}</span>
+          <span className="block truncate text-sm text-muted-foreground">{item.serviceName}</span>
+          {error && <span className="mt-0.5 block text-xs text-destructive">{error}</span>}
+        </span>
       </Link>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold">{item.clientName}</p>
-        <p className="truncate text-sm text-muted-foreground">{item.serviceName}</p>
-        {error && <p className="mt-0.5 text-xs text-destructive">{error}</p>}
-      </div>
       {/* Celular: botones abajo a lo ancho (si no, el nombre no entra). */}
       <div className="flex basis-full items-center gap-2 *:flex-1 *:justify-center sm:basis-auto sm:*:flex-none">
         {chat && (

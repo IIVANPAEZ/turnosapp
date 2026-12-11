@@ -34,6 +34,7 @@ import { PAYMENT_METHOD_LABELS } from "@/lib/clients/schemas";
 import { FinishPanel } from "@/components/appointments/finish-panel";
 import type { AgendaAppointment } from "@/lib/agenda/data";
 import {
+  attendNow,
   finishAppointment,
   getDayAvailability,
   recordPayment,
@@ -58,14 +59,24 @@ type AppointmentDetailProps = {
   view: AgendaView;
   /** Avisa a la agenda (mensaje + turno a resaltar + fecha a la que ir). */
   onChanged: (message: string, highlightId?: string, goToDate?: string) => void;
+  /** "Atender ahora" creó un turno nuevo (en curso): el panel pasa a mostrar ese. */
+  onReplace?: (newId: string) => void;
 };
 
-type Panel = "none" | "cancel" | "reschedule" | "finish" | "pay";
+type Panel = "none" | "cancel" | "reschedule" | "finish" | "pay" | "attend";
 type FollowUp = { kind: "cancelled" | "rescheduled"; date: string; time: string } | null;
 
 const CANCEL_REASONS = ["Lo pidió el cliente", "No puedo atender", "Se enfermó"];
 
-export function AppointmentDetail({ appointment: a, businessName, timeZone, today, view, onChanged }: AppointmentDetailProps) {
+export function AppointmentDetail({
+  appointment: a,
+  businessName,
+  timeZone,
+  today,
+  view,
+  onChanged,
+  onReplace,
+}: AppointmentDetailProps) {
   const templates = useMessageTemplates();
   const [panel, setPanel] = useState<Panel>("none");
   const [pending, startTransition] = useTransition();
@@ -85,6 +96,8 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
   const inProgress = a.status === "in_progress" && !a.rescheduledTo;
   // "Iniciar": el día del turno, desde una hora antes (por si el cliente llega antes).
   const canStart = open && a.date === nowLocal.ymd && startsIn <= START_EARLY_MINUTES;
+  // "Atender ahora": llegó con más de una hora de anticipación (hoy más tarde u otro día).
+  const canAttendNow = open && startsIn > START_EARLY_MINUTES;
   const closed = (a.status === "completed" || a.status === "no_show" || a.status === "cancelled") && !a.rescheduledTo;
 
   // Finalizar = cobrar: el recuadro devuelve el error (o null) para mostrarlo ahí mismo.
@@ -310,6 +323,42 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
           />
         )}
 
+        {/* Atender ahora: se pasa el turno a ahora y se inicia */}
+        {panel === "attend" && (
+          <section className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary-soft/60 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">¿Lo atendés ahora?</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                El turno de <span className="font-medium text-foreground">{a.clientName.split(" ")[0]}</span> era{" "}
+                {a.date === nowLocal.ymd ? "hoy" : `el ${longDayLabel(a.date).toLowerCase()}`} a las{" "}
+                <span className="font-mono text-foreground tabular">{a.start}</span>. Lo pasamos a ahora (
+                <span className="font-mono text-foreground tabular">{nowLocal.hhmm}</span>) y lo iniciamos; el horario
+                original queda libre.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="ghost" onClick={() => setPanel("none")} disabled={pending}>
+                Volver
+              </Button>
+              <Button
+                onClick={() =>
+                  run(
+                    () => attendNow(a.id),
+                    (r) => {
+                      setPanel("none");
+                      onChanged(r.message, r.newId, r.newDate);
+                      if (r.newId) onReplace?.(r.newId);
+                    },
+                  )
+                }
+                disabled={pending}
+              >
+                {pending ? <Loader2 className="animate-spin" /> : <Play />} Sí, atender ahora
+              </Button>
+            </div>
+          </section>
+        )}
+
         {/* Paneles de cancelar / reprogramar */}
         {panel === "cancel" && (
           <CancelPanel
@@ -395,6 +444,12 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
                     {pending ? <Loader2 className="animate-spin" /> : <ThumbsUp />} Confirmar
                   </Button>
                 ) : null}
+                {/* Llegó antes (otro día u otra hora): se pasa el turno a ahora y se inicia. */}
+                {canAttendNow && (
+                  <Button variant="outline" className="col-span-2" onClick={() => setPanel("attend")} disabled={pending}>
+                    <Play /> Atender ahora
+                  </Button>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="secondary" onClick={() => setPanel("reschedule")} disabled={pending}>

@@ -51,6 +51,8 @@ async function AgendaContent({ searchParams }: Pick<PageProps<"/dashboard/agenda
         }}
         days={days}
         view={view}
+        // ?turno=<id>: abre ese turno al entrar (ej. desde una reserva online del Inicio).
+        initialOpenId={typeof params.turno === "string" && /^[0-9a-f-]{36}$/i.test(params.turno) ? params.turno : null}
         timeZone={tz}
         today={today}
         businessName={business.name}

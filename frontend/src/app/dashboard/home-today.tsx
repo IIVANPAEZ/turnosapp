@@ -83,6 +83,7 @@ export function HomeToday({ day, dateLabel, timeZone, today, businessName, hours
                 today={today}
                 view="dia"
                 onChanged={(message) => setNotice(message)}
+                onReplace={setOpenId}
               />
             </>
           )}

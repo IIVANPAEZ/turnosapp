@@ -22,10 +22,12 @@ type AgendaScreenProps = {
   services: ServiceOption[];
   today: string;
   businessName: string;
+  /** Turno a abrir al entrar (?turno=<id>). */
+  initialOpenId?: string | null;
 };
 
 /** Agenda + panel "Nuevo turno" (desde el botón, el "+" flotante o tocando una celda). */
-export function AgendaScreen({ toolbar, days, view, timeZone, services, today, businessName }: AgendaScreenProps) {
+export function AgendaScreen({ toolbar, days, view, timeZone, services, today, businessName, initialOpenId }: AgendaScreenProps) {
   const router = useRouter();
   const isMobile = useMediaQuery("(max-width: 639px)");
   // Panel: null = cerrado; si no, día y hora precargados.
@@ -33,7 +35,7 @@ export function AgendaScreen({ toolbar, days, view, timeZone, services, today, b
   const [notice, setNotice] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   // Turno abierto en el panel de detalle (se busca en los datos actuales: siempre al día).
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialOpenId ?? null);
   const opened = openId ? days.flatMap((d) => [...d.appointments, ...d.inactive]).find((a) => a.id === openId) : null;
 
   useEffect(() => {
@@ -123,7 +125,15 @@ export function AgendaScreen({ toolbar, days, view, timeZone, services, today, b
         </Sheet>
 
         {/* Detalle del turno */}
-        <Sheet open={!!opened} onOpenChange={(open) => !open && setOpenId(null)}>
+        <Sheet
+          open={!!opened}
+          onOpenChange={(open) => {
+            if (open) return;
+            setOpenId(null);
+            // Si se abrió desde un link (?turno=…), se saca de la dirección para que no se reabra al recargar.
+            if (initialOpenId) router.replace(agendaHref(toolbar.date, view), { scroll: false });
+          }}
+        >
           <SheetContent
             side={isMobile ? "bottom" : "center"}
             className={cn("gap-0 p-0", isMobile ? "max-h-[94dvh] rounded-t-2xl" : "sm:max-w-md")}
@@ -146,6 +156,7 @@ export function AgendaScreen({ toolbar, days, view, timeZone, services, today, b
                     if (highlight) setHighlightId(highlight);
                     if (goToDate && !days.some((d) => d.date === goToDate)) router.push(agendaHref(goToDate, view));
                   }}
+                  onReplace={setOpenId}
                 />
               </>
             )}

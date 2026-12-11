@@ -316,6 +316,37 @@ export async function rescheduleAppointment(id: string, date: string, time: stri
   return { ok: true, message: `Turno reprogramado al ${shortDayLabel(date)}, ${time}.`, newId: newId as string, newDate: date };
 }
 
+/**
+ * "Atender ahora": el cliente llegó antes de su turno (otro día u otra hora).
+ * - Si falta una hora o menos: se inicia como siempre.
+ * - Si falta más: el turno se pasa a ahora (misma duración; el horario original queda libre) y se inicia.
+ */
+export async function attendNow(id: string): Promise<AppointmentActionResult> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Turno inválido." };
+  const { current, appt } = await loadAppointment(id);
+  if (!appt) return { ok: false, error: "No encontramos ese turno." };
+  if (appt.rescheduled_to) return { ok: false, error: "Este turno fue reprogramado: abrí el turno nuevo." };
+  if (appt.status !== "pending" && appt.status !== "confirmed") {
+    return { ok: false, error: "Este turno ya no se puede atender ahora." };
+  }
+
+  const startsIn = (new Date(appt.starts_at).getTime() - Date.now()) / 60_000;
+  if (startsIn <= START_EARLY_MINUTES) return setAppointmentStatus(id, "in_progress");
+
+  const now = localParts(new Date(), current.business.timezone);
+  const moved = await rescheduleAppointment(id, now.ymd, now.hhmm);
+  if (!moved.ok) {
+    return { ok: false, error: moved.error.replace("Elegí otro horario.", "Terminá ese turno primero o reprogramá este.") };
+  }
+
+  const started = await setAppointmentStatus(moved.newId!, "in_progress");
+  if (!started.ok) {
+    return { ok: true, message: `Pasamos el turno a ahora (${now.hhmm}), pero no se pudo iniciar: inicialo desde el turno.`, newId: moved.newId, newDate: now.ymd };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: `Turno pasado a ahora (${now.hhmm}) e iniciado.`, newId: moved.newId, newDate: now.ymd };
+}
+
 /** Edita la nota del turno. */
 export async function updateAppointmentNotes(id: string, notes: string): Promise<AppointmentActionResult> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Turno inválido." };
