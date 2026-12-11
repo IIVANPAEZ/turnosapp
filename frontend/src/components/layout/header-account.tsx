@@ -1,6 +1,7 @@
 import { requireBusiness } from "@/lib/auth/dal";
 import { ROLE_LABELS } from "@/lib/business/members";
 import { AccountMenu } from "./account-menu";
+import { LiveUpdates } from "./live-updates";
 
 /**
  * Usuario actual en el header del panel (el negocio va en el sidebar).
@@ -22,6 +23,8 @@ export async function HeaderAccount() {
         businessName={business.name}
         color={member.color}
       />
+      {/* Panel en vivo: refresca solo con cada cambio de turnos y avisa las reservas online. */}
+      <LiveUpdates businessId={business.id} timeZone={business.timezone} />
     </div>
   );
 }
