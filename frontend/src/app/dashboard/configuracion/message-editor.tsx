@@ -20,9 +20,9 @@ const KINDS: { kind: MessageKind; label: string; when: string }[] = [
   {
     kind: "confirmation",
     label: "Pedir confirmación",
-    when: "Al tocar “Pedir confirmación” en un turno o “WhatsApp” en una reserva online.",
+    when: "Al tocar “WhatsApp” en una reserva online por confirmar (en el Inicio).",
   },
-  { kind: "reminder", label: "Recordatorio", when: "Al tocar “Recordatorio” en un turno." },
+  { kind: "reminder", label: "Recordatorio", when: "Al tocar “Enviar recordatorio” en un turno." },
   { kind: "rescheduled", label: "Reprogramado", when: "Después de cambiar un turno de horario." },
   { kind: "cancelled", label: "Cancelado", when: "Después de cancelar un turno." },
 ];

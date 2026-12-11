@@ -136,7 +136,7 @@ export function NewAppointmentForm({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 pb-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 pb-5">
         {/* 1. Cliente */}
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Cliente</h3>
@@ -178,7 +178,7 @@ export function NewAppointmentForm({
               No tenés servicios activos. Cargalos en Servicios para poder dar turnos.
             </p>
           ) : (
-            <div className="grid gap-1.5" role="radiogroup" aria-label="Servicio">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5" role="radiogroup" aria-label="Servicio">
               {services.map((s) => {
                 const selected = s.id === serviceId;
                 return (
@@ -202,10 +202,13 @@ export function NewAppointmentForm({
                       {selected && <Check className="size-3" strokeWidth={3} />}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
-                    <span className="text-xs text-muted-foreground font-mono tabular">{formatDuration(s.durationMinutes)}</span>
-                    <span className="text-right text-xs whitespace-nowrap text-secondary-foreground font-mono tabular">
-                      {s.priceType === "from" && "desde "}
-                      {formatPYG(s.price)}
+                    {/* Celular angosto: duración arriba y precio abajo (si no, el precio se corta). */}
+                    <span className="flex shrink-0 flex-col items-end gap-x-3 text-xs leading-tight font-mono tabular min-[400px]:flex-row min-[400px]:items-center">
+                      <span className="text-muted-foreground">{formatDuration(s.durationMinutes)}</span>
+                      <span className="whitespace-nowrap text-secondary-foreground">
+                        {s.priceType === "from" && "desde "}
+                        {formatPYG(s.price)}
+                      </span>
                     </span>
                   </button>
                 );

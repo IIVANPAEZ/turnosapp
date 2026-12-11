@@ -25,3 +25,27 @@ test("celular: barra de abajo, 'Más' y sin scroll horizontal", async ({ page, c
     expect(overflow, `scroll horizontal en ${url}`).toBe(false);
   }
 });
+
+/**
+ * Ninguna sección estira la página más que la pantalla: el scroll va solo en el contenido
+ * y la barra de abajo queda fija (antes, Configuración dejaba un espacio en blanco debajo).
+ */
+test("celular: ninguna sección deja espacio en blanco debajo de la barra", async ({ page, context, baseURL }) => {
+  const b = await createBusiness("alto");
+  await useSession(context, b.owner, baseURL!);
+  for (const url of [
+    "/dashboard",
+    "/dashboard/agenda",
+    "/dashboard/clientes",
+    "/dashboard/ingresos",
+    "/dashboard/servicios",
+    "/dashboard/horarios",
+    "/dashboard/profesionales",
+    "/dashboard/configuracion",
+  ]) {
+    await page.goto(url);
+    await expect(page.getByRole("navigation", { name: "Secciones" })).toBeVisible();
+    const sizes = await page.evaluate(() => ({ page: document.scrollingElement!.scrollHeight, screen: window.innerHeight }));
+    expect(sizes.page, url).toBeLessThanOrEqual(sizes.screen);
+  }
+});

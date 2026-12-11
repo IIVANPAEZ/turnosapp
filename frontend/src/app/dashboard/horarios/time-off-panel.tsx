@@ -186,8 +186,8 @@ export function TimeOffPanel({ items, holidays, canManage, today }: TimeOffPanel
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
-          side={isMobile ? "bottom" : "right"}
-          className={cn("gap-0 p-0", isMobile ? "max-h-[92dvh] rounded-t-2xl" : "w-full sm:max-w-md")}
+          side={isMobile ? "bottom" : "center"}
+          className={cn("gap-0 p-0", isMobile ? "max-h-[92dvh] rounded-t-2xl" : "sm:max-w-md")}
         >
           <SheetHeader className="px-5 pt-5 pb-4">
             <SheetTitle className="text-lg">Agregar bloqueo</SheetTitle>

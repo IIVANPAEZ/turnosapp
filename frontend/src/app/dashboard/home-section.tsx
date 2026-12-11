@@ -36,5 +36,5 @@ export function HomeSection({
 
 /** Lista blanca con renglones separados. */
 export function HomeList({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <ul className={cn("divide-y overflow-hidden rounded-xl bg-card ring-1 ring-border", className)}>{children}</ul>;
+  return <ul className={cn("divide-y overflow-hidden rounded-xl bg-card shadow-[var(--card-shadow)] ring-1 ring-border", className)}>{children}</ul>;
 }

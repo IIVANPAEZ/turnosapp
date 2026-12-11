@@ -54,7 +54,8 @@ export function CategoryPicker({ value, inputProps, error, disabled }: CategoryP
             <label
               key={c.value}
               className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 transition-colors",
+                // relative: el radio oculto (sr-only) queda dentro de la opción y no estira la página.
+                "relative flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 transition-colors",
                 "has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
                 "has-disabled:cursor-not-allowed has-disabled:opacity-60",
                 selected ? "border-primary/70 bg-primary-soft" : "hover:border-line-strong hover:bg-inset",

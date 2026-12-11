@@ -95,8 +95,8 @@ export function AgendaScreen({ toolbar, days, view, timeZone, services, today, b
 
         <Sheet open={!!draft} onOpenChange={(open) => !open && setDraft(null)}>
           <SheetContent
-            side={isMobile ? "bottom" : "right"}
-            className={cn("gap-0 p-0", isMobile ? "h-[94dvh] rounded-t-2xl" : "w-full sm:max-w-lg")}
+            side={isMobile ? "bottom" : "center"}
+            className={cn("gap-0 p-0", isMobile ? "rounded-t-2xl data-[side=bottom]:h-[94dvh]" : "sm:max-w-lg")}
           >
             <SheetHeader className="px-5 pt-5 pb-4">
               <SheetTitle className="text-lg">Nuevo turno</SheetTitle>
@@ -125,8 +125,8 @@ export function AgendaScreen({ toolbar, days, view, timeZone, services, today, b
         {/* Detalle del turno */}
         <Sheet open={!!opened} onOpenChange={(open) => !open && setOpenId(null)}>
           <SheetContent
-            side={isMobile ? "bottom" : "right"}
-            className={cn("gap-0 p-0", isMobile ? "max-h-[94dvh] rounded-t-2xl" : "w-full sm:max-w-md")}
+            side={isMobile ? "bottom" : "center"}
+            className={cn("gap-0 p-0", isMobile ? "max-h-[94dvh] rounded-t-2xl" : "sm:max-w-md")}
           >
             {opened && (
               <>

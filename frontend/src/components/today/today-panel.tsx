@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck2, Check, CheckCheck, Coffee, Loader2, MoonStar, Play, Plus } from "lucide-react";
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { FinishPanel } from "@/components/appointments/finish-panel";
@@ -124,7 +125,7 @@ export function TodayPanel({
 
 
   return (
-    <section className={cn("flex flex-col gap-4 rounded-xl bg-card p-4 ring-1 ring-border sm:gap-5 sm:p-6", className)}>
+    <section className={cn("flex flex-col gap-4 rounded-xl bg-card p-4 shadow-[var(--card-shadow)] ring-1 ring-border sm:gap-5 sm:p-6", className)}>
       {/* Encabezado: fecha + horario de hoy */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -181,7 +182,12 @@ export function TodayPanel({
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setChosen(v as TabKey)} className="gap-4">
-        <TabsList className="grid h-14 w-full grid-cols-3 gap-1 rounded-xl bg-inset p-1 group-data-horizontal/tabs:h-14">
+        {/* Control segmentado: bandeja gris sutil; la opción elegida (blanca) se desliza entre pestañas. */}
+        <TabsList className="relative grid h-10 w-full grid-cols-3 rounded-lg bg-inset p-1 ring-1 ring-border/50 ring-inset group-data-horizontal/tabs:h-10">
+          <TabsPrimitive.Indicator
+            renderBeforeHydration
+            className="absolute top-(--active-tab-top) left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) rounded-md bg-segment shadow-[var(--segment-shadow)] ring-1 ring-border/60 transition-[translate,width] duration-200 ease-out motion-reduce:transition-none"
+          />
           <PanelTab value="now" label="En curso" count={inProgress.length} live={inProgress.length > 0} />
           <PanelTab value="upcoming" label="Próximos" count={upcoming.length} />
           <PanelTab
@@ -193,7 +199,7 @@ export function TodayPanel({
           />
         </TabsList>
 
-        <TabsContent value="now" className="min-h-44">
+        <TabsContent value="now" className="min-h-24 animate-in duration-200 fade-in-0 motion-reduce:animate-none">
           {inProgress.length ? (
             <ul className="flex flex-col gap-2">
               {inProgress.map((a) => {
@@ -247,7 +253,7 @@ export function TodayPanel({
           )}
         </TabsContent>
 
-        <TabsContent value="upcoming" className="min-h-44">
+        <TabsContent value="upcoming" className="min-h-24 animate-in duration-200 fade-in-0 motion-reduce:animate-none">
           {upcoming.length ? (
             <ul className="flex flex-col divide-y">
               {upcoming.map((a) => {
@@ -275,7 +281,7 @@ export function TodayPanel({
                       (finishing === a.id ? (
                         finishPanel(a)
                       ) : (
-                        <div className="shrink-0 sm:pl-[5.75rem] md:pl-0">
+                        <div className="shrink-0 sm:pl-[9.75rem] md:pl-0">
                           <QuickActions
                             actions={[
                               { label: "Iniciar cita", icon: Play, primary: true, run: () => onAction!(a.id, "in_progress") },
@@ -303,7 +309,7 @@ export function TodayPanel({
           )}
         </TabsContent>
 
-        <TabsContent value="done" className="min-h-44">
+        <TabsContent value="done" className="min-h-24 animate-in duration-200 fade-in-0 motion-reduce:animate-none">
           {done.length ? (
             <ul className="flex flex-col divide-y">
               {done.map((a) => {
@@ -336,7 +342,7 @@ export function TodayPanel({
                       (finishing === a.id ? (
                         finishPanel(a)
                       ) : (
-                        <div className="shrink-0 sm:pl-[5.75rem] md:pl-0">
+                        <div className="shrink-0 sm:pl-[9.75rem] md:pl-0">
                           <QuickActions
                             actions={[
                               { label: "Vino", icon: Check, primary: true, run: async () => (setFinishing(a.id), null) },
@@ -382,27 +388,51 @@ function PanelTab({
     <TabsTrigger
       value={value}
       title={title}
-      className="group/tab h-full gap-2 rounded-lg px-1 text-sm font-medium text-muted-foreground sm:gap-2.5 sm:text-base data-active:bg-segment data-active:font-semibold data-active:text-foreground data-active:shadow-[var(--segment-shadow)]"
+      className={cn(
+        // El fondo blanco lo pone el indicador que se desliza; acá solo texto y contador.
+        "group/tab relative z-10 h-full gap-1.5 rounded-md border-0 px-2 text-sm font-medium text-muted-foreground transition-colors duration-200",
+        "hover:text-foreground data-active:bg-transparent data-active:text-foreground",
+        "group-data-[variant=default]/tabs-list:data-active:shadow-none",
+        // Foco de teclado: aro fino y suave (sin el contorno grueso).
+        "focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none",
+      )}
     >
       {live && (
-        <span className="relative flex size-2" aria-hidden="true">
+        <span className="relative flex size-1.5" aria-hidden="true">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-          <span className="relative inline-flex size-2 rounded-full bg-primary" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
         </span>
       )}
       {label}
       <span
         className={cn(
-          "min-w-6 rounded-full px-1.5 font-mono text-xs leading-6 font-semibold tabular",
+          "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] leading-none font-semibold tabular transition-colors duration-200",
           warn
-            ? "bg-warning text-primary-foreground"
-            : "bg-raised text-secondary-foreground group-data-active/tab:bg-primary group-data-active/tab:text-primary-foreground",
+            ? "bg-warning-soft text-warning"
+            : "bg-raised text-muted-foreground group-data-active/tab:bg-primary-soft group-data-active/tab:text-primary",
         )}
       >
         {count}
       </span>
     </TabsTrigger>
   );
+}
+
+/** Color del borde de cada fila según el estado del turno. */
+const STATUS_EDGE: Record<TodayAppointment["status"] | "rescheduled", string> = {
+  pending: "bg-primary/35",
+  confirmed: "bg-success",
+  in_progress: "bg-primary",
+  completed: "bg-line-strong",
+  no_show: "bg-warning",
+  cancelled: "bg-destructive/60",
+  rescheduled: "bg-now",
+};
+
+/** "Carla Duarte" → "CD" */
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
 function AppointmentRow({
@@ -424,6 +454,11 @@ function AppointmentRow({
 }) {
   const content = (
     <>
+      {/* Borde con el color del estado (como en la agenda). */}
+      <span
+        className={cn("w-1 shrink-0 self-stretch rounded-full", a.rescheduledTo ? STATUS_EDGE.rescheduled : STATUS_EDGE[a.status])}
+        aria-hidden="true"
+      />
       <div className="w-20 shrink-0">
         <p className={cn("font-mono text-lg leading-snug font-semibold tabular", muted ? "text-muted-foreground" : "text-foreground")}>
           {a.start}
@@ -436,6 +471,15 @@ function AppointmentRow({
           </p>
         )}
       </div>
+      <span
+        className={cn(
+          "hidden size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold sm:flex",
+          muted ? "bg-raised text-muted-foreground" : "bg-primary-soft text-primary",
+        )}
+        aria-hidden="true"
+      >
+        {initials(a.clientName)}
+      </span>
       <div className="min-w-0 flex-1">
         <p className={cn("truncate text-base font-semibold", muted && "font-medium text-secondary-foreground")}>{a.clientName}</p>
         <p className="truncate text-sm text-muted-foreground">{a.serviceName}</p>

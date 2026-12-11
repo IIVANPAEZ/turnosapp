@@ -15,7 +15,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           minHeight: "100dvh",
           display: "grid",
           placeItems: "center",
-          background: "#f6f8fb",
+          background: "#eaeff7",
           color: "#0f172a",
           fontFamily: "system-ui, sans-serif",
           textAlign: "center",

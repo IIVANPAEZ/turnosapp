@@ -62,7 +62,7 @@ export function BookingLinkCard({ businessName, slug, displayUrl, status, shared
         </span>
       }
     >
-      <div className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-border">
+      <div className="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-[var(--card-shadow)] ring-1 ring-border">
         <div className="flex items-center justify-between gap-2 rounded-lg border bg-inset py-1.5 pr-1.5 pl-3">
           <span className="truncate font-mono text-[13px]">{displayUrl}</span>
           <button

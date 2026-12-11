@@ -39,7 +39,7 @@ export function HomeToday({ day, dateLabel, timeZone, today, businessName, hours
     price: a.price,
   }));
 
-  const sheetClass = cn("gap-0 p-0", isMobile ? "max-h-[94dvh] rounded-t-2xl" : "w-full sm:max-w-md");
+  const sheetClass = cn("gap-0 p-0", isMobile ? "max-h-[94dvh] rounded-t-2xl" : "sm:max-w-md");
 
   return (
     <>
@@ -68,7 +68,7 @@ export function HomeToday({ day, dateLabel, timeZone, today, businessName, hours
 
       {/* Detalle del turno */}
       <Sheet open={!!opened} onOpenChange={(o) => !o && setOpenId(null)}>
-        <SheetContent side={isMobile ? "bottom" : "right"} className={sheetClass}>
+        <SheetContent side={isMobile ? "bottom" : "center"} className={sheetClass}>
           {opened && (
             <>
               <SheetHeader className="px-5 pt-5 pb-3">

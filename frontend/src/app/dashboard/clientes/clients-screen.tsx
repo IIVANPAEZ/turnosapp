@@ -200,8 +200,8 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
 
       <Sheet open={!!openId} onOpenChange={(o) => !o && close()}>
         <SheetContent
-          side={isMobile ? "bottom" : "right"}
-          className={cn("gap-0 p-0", isMobile ? "h-[94dvh] rounded-t-2xl" : "w-full sm:max-w-lg")}
+          side={isMobile ? "bottom" : "center"}
+          className={cn("gap-0 p-0", isMobile ? "rounded-t-2xl data-[side=bottom]:h-[94dvh]" : "sm:max-w-lg")}
         >
           {openId && (
             <ClientPanel

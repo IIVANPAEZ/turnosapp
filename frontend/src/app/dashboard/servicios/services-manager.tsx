@@ -194,8 +194,8 @@ export function ServicesManager({ services, category, canEdit }: ServicesManager
       {/* Panel de crear/editar: abajo en el celular, a la derecha en escritorio. */}
       <Sheet open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
         <SheetContent
-          side={isMobile ? "bottom" : "right"}
-          className={cn("gap-0 p-0", isMobile ? "max-h-[92dvh] rounded-t-2xl" : "w-full sm:max-w-md")}
+          side={isMobile ? "bottom" : "center"}
+          className={cn("gap-0 p-0", isMobile ? "max-h-[92dvh] rounded-t-2xl" : "sm:max-w-md")}
         >
           <SheetHeader className="px-5 pt-5 pb-4">
             <SheetTitle className="text-lg">{editing ? "Editar servicio" : "Nuevo servicio"}</SheetTitle>

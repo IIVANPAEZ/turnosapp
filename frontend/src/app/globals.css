@@ -46,6 +46,8 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-highlight: var(--sidebar-highlight);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -81,7 +83,7 @@
   color-scheme: light;
 
   /* --- Paleta base --- */
-  --fondo: #f6f8fb;         /* fondo de la app */
+  --fondo: #eaeff7;         /* fondo de la app (azulado: las tarjetas blancas resaltan) */
   --blanco: #ffffff;        /* tarjetas, barra lateral, menús */
   --hundido: #f1f4f9;       /* campos, pestañas, chips */
   --elevado: #eaeff6;       /* hover, ítem activo neutro */
@@ -90,6 +92,7 @@
   --pizarra: #3d4859;       /* texto de apoyo (oscuro: nada "lavado") */
   --gris: #566175;          /* metadatos, placeholders */
   --azul-rey: #1e40af;      /* acento único */
+  --azul-noche: #0f1d45;    /* barra lateral: ancla la app y le da marca */
   --azul-ahora: #0891b2;    /* marca de "ahora" en la agenda */
 
   /* --- Tokens propios --- */
@@ -113,6 +116,8 @@
   /* Opción elegida en controles segmentados (Día/Semana, pestañas…) */
   --segment: #ffffff;
   --segment-shadow: 0 1px 2px rgb(15 23 42 / 0.12), 0 0 0 1px rgb(15 23 42 / 0.04);
+  /* Tarjetas: borde + una sombra muy leve (separa la tarjeta del fondo) */
+  --card-shadow: 0 1px 2px rgb(15 29 69 / 0.05), 0 4px 12px -4px rgb(15 29 69 / 0.08);
 
   /* --- Tokens de shadcn --- */
   --background: var(--fondo);
@@ -139,14 +144,17 @@
   --chart-4: #0891b2;
   --chart-5: var(--pizarra);
   --radius: 0.625rem;
-  --sidebar: var(--blanco);
-  --sidebar-foreground: var(--tinta);
+  /* Barra lateral azul noche (solo compu; en el celular la barra de abajo es blanca) */
+  --sidebar: var(--azul-noche);
+  --sidebar-foreground: #e6ecfa;
+  --sidebar-muted: #9cabd0;          /* etiquetas de grupo, íconos, "Cerrar sesión" */
+  --sidebar-highlight: #8fb0ff;      /* el "Py" del logo sobre azul noche */
   --sidebar-primary: var(--azul-rey);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--primary-soft);
-  --sidebar-accent-foreground: var(--azul-rey);
-  --sidebar-border: #cbd4e0;
-  --sidebar-ring: var(--azul-rey);
+  --sidebar-accent: rgb(255 255 255 / 0.07);   /* hover */
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #8fb0ff;
 }
 
 @layer base {

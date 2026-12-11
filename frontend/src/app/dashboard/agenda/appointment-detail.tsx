@@ -109,7 +109,6 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
     manageToken: a.manageToken,
     templates,
   };
-  const confirmLink = whatsAppLink(a.clientPhone, messages.confirmation(messageData));
   const reminderLink = whatsAppLink(a.clientPhone, messages.reminder(messageData));
 
   const run = (action: () => Promise<AppointmentActionResult>, after?: (r: AppointmentActionResult & { ok: true }) => void) =>
@@ -234,18 +233,11 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
               </Button>
             )}
           </div>
-          {open && (confirmLink || reminderLink) ? (
+          {open && reminderLink ? (
             <div className="flex flex-wrap gap-2">
-              {confirmLink && (
-                <WhatsAppButton href={confirmLink}>
-                  <ThumbsUp className="size-4" /> Pedir confirmación
-                </WhatsAppButton>
-              )}
-              {reminderLink && (
-                <WhatsAppButton href={reminderLink}>
-                  <BellRing className="size-4" /> Enviar recordatorio
-                </WhatsAppButton>
-              )}
+              <WhatsAppButton href={reminderLink}>
+                <BellRing className="size-4" /> Enviar recordatorio
+              </WhatsAppButton>
             </div>
           ) : (
             !a.clientPhone && <p className="text-xs text-faint">Sin celular no le podés escribir por WhatsApp.</p>

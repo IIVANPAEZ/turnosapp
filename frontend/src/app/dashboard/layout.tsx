@@ -11,7 +11,8 @@ export const metadata: Metadata = { manifest: "/app.webmanifest" };
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   // h-dvh: alto real de la pantalla del celular (sin la barra del navegador).
   return (
-    <div className="flex h-dvh overflow-hidden">
+    // relative: nada posicionado se escapa del alto de la pantalla (si no, aparece un espacio en blanco abajo).
+    <div className="relative flex h-dvh overflow-hidden">
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AppHeader

@@ -13,7 +13,7 @@ test("tema único: igual con el sistema en modo oscuro y sin selector de tema", 
     body: getComputedStyle(document.body).backgroundColor,
     dark: document.documentElement.classList.contains("dark"),
   }));
-  expect(colors).toEqual({ body: "rgb(246, 248, 251)", dark: false });
+  expect(colors).toEqual({ body: "rgb(234, 239, 247)", dark: false });
 
   await page.getByRole("button", { name: "Tu cuenta" }).click();
   await expect(page.getByRole("menuitem", { name: "Cerrar sesión" })).toBeVisible();
