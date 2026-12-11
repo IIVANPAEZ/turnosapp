@@ -1,59 +1,85 @@
 import { expect, test } from "@playwright/test";
-import { addDays, anonClient, createBusiness, must, todayPY, useSession } from "./support";
+import { addDays, anonClient, createBusiness, must, todayPY, useSession, type Business } from "./support";
+
+/** Reserva online (por confirmar) en el primer horario libre a partir de dentro de `fromDays` días. */
+async function bookOnline(b: Business, name: string, phone: string, fromDays: number) {
+  const anon = anonClient();
+  let day = addDays(todayPY(), fromDays);
+  for (let i = 0; i < 10; i++, day = addDays(day, 1)) {
+    const slots = must(
+      await anon.rpc("public_availability", { p_slug: b.slug, p_service_id: b.services.barba, p_from: day, p_days: 1 }),
+      "horarios",
+    );
+    if (!slots.length) continue;
+    const time = slots[0].slot.slice(0, 5);
+    must(
+      await anon.rpc("book_appointment", {
+        p_slug: b.slug,
+        p_service_id: b.services.barba,
+        p_date: day,
+        p_time: time,
+        p_name: name,
+        p_phone: phone,
+      }),
+      "reserva",
+    );
+    return;
+  }
+  throw new Error("No hay horarios libres");
+}
 
 /**
  * El paciente tiene turno otro día pero llegó hoy: desde la reserva online del Inicio se abre el turno
- * y "Atender ahora" lo pasa a ahora y lo inicia (el horario original queda libre).
+ * y "Atender ahora" lo pasa a ahora, lo inicia y vuelve al Inicio. Después de finalizarlo (antes de la
+ * hora de fin), se puede atender a otro paciente ahora mismo: el turno finalizado ya no ocupa ese rato.
  */
-test("atender ahora: pasa el turno de otro día a ahora y lo inicia", async ({ page, context, baseURL }) => {
+test("atender ahora: pasa el turno a ahora, lo inicia y, al finalizar, libera el horario", async ({
+  page,
+  context,
+  baseURL,
+}) => {
   const b = await createBusiness("ahora");
-  const anon = anonClient();
-  // Un día con horarios libres, a partir de dentro de 3 días.
-  let day = addDays(todayPY(), 3);
-  let slots: { slot: string }[] = [];
-  for (let i = 0; i < 7 && !slots.length; i++, day = addDays(day, 1)) {
-    slots = must(await anon.rpc("public_availability", { p_slug: b.slug, p_service_id: b.services.barba, p_from: day, p_days: 1 }), "h");
-    if (slots.length) break;
-  }
-  must(
-    await anon.rpc("book_appointment", {
-      p_slug: b.slug,
-      p_service_id: b.services.barba,
-      p_date: day,
-      p_time: slots[0].slot.slice(0, 5),
-      p_name: "Carla Ahora",
-      p_phone: "0985 333 444",
-    }),
-    "reserva",
-  );
+  await bookOnline(b, "Carla Ahora", "0985 333 444", 3);
+  await bookOnline(b, "Diego Despues", "0985 555 666", 4);
 
   await useSession(context, b.owner, baseURL!);
-  await page.goto("/dashboard");
-  // Tocar la reserva abre el turno en la agenda, con el detalle abierto.
-  await page.getByRole("link", { name: /Carla Ahora/ }).filter({ hasText: "Carla Ahora" }).click();
-  await page.waitForURL(/\/dashboard\/agenda\?.*turno=/);
-  const panel = page.getByRole("dialog");
-  await expect(panel.getByText("Detalle del turno")).toBeVisible();
 
-  await panel.getByRole("button", { name: "Atender ahora" }).click();
-  await expect(panel.getByText("¿Lo atendés ahora?")).toBeVisible();
-  await panel.getByRole("button", { name: "Sí, atender ahora" }).click();
+  const attend = async (name: string) => {
+    await page.goto("/dashboard");
+    // Tocar la reserva abre el turno en la agenda, con el detalle abierto.
+    await page.getByRole("link", { name: new RegExp(name) }).filter({ hasText: name }).click();
+    await page.waitForURL(/\/dashboard\/agenda\?.*turno=/);
+    const panel = page.getByRole("dialog");
+    await panel.getByRole("button", { name: "Atender ahora" }).click();
+    await expect(panel.getByText("¿Lo atendés ahora?")).toBeVisible();
+    await panel.getByRole("button", { name: "Sí, atender ahora" }).click();
+    // Vuelve al Inicio, sin el panel abierto, con el turno en curso.
+    await page.waitForURL(/\/dashboard$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /En curso/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel").getByText(name)).toBeVisible();
+  };
 
-  // Queda iniciado hoy y el panel muestra el turno nuevo (en curso).
-  await expect(page.getByText(/Turno pasado a ahora \(\d{2}:\d{2}\) e iniciado\./)).toBeVisible();
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Finalizar cita" })).toBeVisible();
+  await attend("Carla Ahora");
+  // Finalizar enseguida (antes de la hora de fin del turno).
+  await page.getByRole("tabpanel").getByRole("button", { name: "Finalizar cita" }).click();
+  await page.getByRole("button", { name: "Finalizar sin cobrar" }).click();
+  await expect(page.getByRole("tab", { name: /Atendidos 1/ })).toBeVisible();
+
+  // El segundo paciente se puede atender ahora: no "se pisa" con el finalizado.
+  await page.waitForTimeout(61_000 - (Date.now() % 60_000)); // otro minuto (los turnos van por minuto)
+  await attend("Diego Despues");
 
   const rows = must(
     await b.owner.client
       .from("appointments")
       .select("status, starts_at, rescheduled_to")
       .eq("business_id", b.businessId)
-      .order("created_at"),
+      .is("rescheduled_to", null)
+      .order("starts_at"),
     "turnos",
   );
-  expect(rows).toHaveLength(2);
-  expect(rows[0].rescheduled_to).not.toBeNull(); // el original quedó libre
-  expect(rows[1].status).toBe("in_progress");
-  const startedDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Asuncion" }).format(new Date(rows[1].starts_at));
-  expect(startedDay).toBe(todayPY());
+  expect(rows.map((r) => r.status)).toEqual(["completed", "in_progress"]);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Asuncion" }).format(new Date(rows[1].starts_at));
+  expect(day).toBe(todayPY());
 });

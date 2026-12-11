@@ -59,8 +59,8 @@ type AppointmentDetailProps = {
   view: AgendaView;
   /** Avisa a la agenda (mensaje + turno a resaltar + fecha a la que ir). */
   onChanged: (message: string, highlightId?: string, goToDate?: string) => void;
-  /** "Atender ahora" creó un turno nuevo (en curso): el panel pasa a mostrar ese. */
-  onReplace?: (newId: string) => void;
+  /** "Atender ahora" listo: el turno quedó en curso (el panel se cierra y se va al Inicio). */
+  onAttended?: (message: string) => void;
 };
 
 type Panel = "none" | "cancel" | "reschedule" | "finish" | "pay" | "attend";
@@ -75,7 +75,7 @@ export function AppointmentDetail({
   today,
   view,
   onChanged,
-  onReplace,
+  onAttended,
 }: AppointmentDetailProps) {
   const templates = useMessageTemplates();
   const [panel, setPanel] = useState<Panel>("none");
@@ -346,8 +346,8 @@ export function AppointmentDetail({
                     () => attendNow(a.id),
                     (r) => {
                       setPanel("none");
-                      onChanged(r.message, r.newId, r.newDate);
-                      if (r.newId) onReplace?.(r.newId);
+                      if (onAttended) onAttended(r.message);
+                      else onChanged(r.message, r.newId, r.newDate);
                     },
                   )
                 }

@@ -156,7 +156,8 @@ export function AgendaScreen({ toolbar, days, view, timeZone, services, today, b
                     if (highlight) setHighlightId(highlight);
                     if (goToDate && !days.some((d) => d.date === goToDate)) router.push(agendaHref(goToDate, view));
                   }}
-                  onReplace={setOpenId}
+                  // Al atender ahora, al Inicio: ahí se ve el turno en curso.
+                  onAttended={() => router.push("/dashboard")}
                 />
               </>
             )}
