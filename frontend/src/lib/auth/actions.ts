@@ -112,6 +112,14 @@ export async function updatePassword(input: UpdatePasswordInput): Promise<Action
   redirect("/dashboard");
 }
 
+/** "Crear cuenta" con una sesión abierta: cierra la sesión y vuelve al registro. */
+export async function signOutToSignUp() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+  redirect("/registro");
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

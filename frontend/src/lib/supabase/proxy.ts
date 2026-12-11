@@ -5,8 +5,12 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./env";
 
 /** Rutas que exigen sesión iniciada. */
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding"];
-/** Rutas solo para visitantes: con sesión iniciada no tiene sentido verlas. */
-const GUEST_ONLY_PATHS = ["/login", "/registro"];
+/**
+ * Rutas solo para visitantes: con sesión iniciada van directo al panel.
+ * "/registro" NO está: con sesión muestra un aviso ("Ya tenés una cuenta abierta")
+ * en vez de mandar al panel, que no tiene sentido si la persona quiere crear otra cuenta.
+ */
+const GUEST_ONLY_PATHS = ["/login"];
 
 function matchesPrefix(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
