@@ -20,18 +20,18 @@ Un solo juego de tokens en `:root` (`src/app/globals.css`). Ningún componente u
 | Hundido (pestañas, chips, filas de dato, barras) | `bg-inset` | `#f1f4f9` |
 | Hover / chip neutro | `bg-raised` | `#eaeff6` |
 | Texto principal | `text-foreground` | `#0f172a` |
-| Texto secundario fuerte | `text-secondary-foreground` | `#334155` |
-| Texto de apoyo | `text-muted-foreground` | `#5f6b7e` |
-| Metadatos, placeholders | `text-faint` | `#7c8799` |
+| Texto secundario fuerte | `text-secondary-foreground` | `#1e293b` |
+| Texto de apoyo | `text-muted-foreground` | `#3d4859` |
+| Metadatos, placeholders | `text-faint` | `#566175` |
 | **Acento único** | `bg-primary` / `text-primary` | azul rey `#1e40af` (texto encima blanco) |
 | Acento suave (ítem activo, seleccionado, íconos) | `bg-primary-soft` | `#eef2fd` |
 | Marca de "ahora" (agenda, horarios) | `bg-now` | `#0891b2` |
 | Éxito / Confirmado / Activa | `text-success`, `bg-success-soft` | `#15803d` / `#e7f6ec` |
 | Atención / sin cerrar / pausada | `text-warning`, `bg-warning-soft` | `#b45309` / `#fdf3e4` |
 | Error | `text-destructive` | `#dc2626` |
-| Borde estándar (tarjetas: `ring-1 ring-border`) | `border` | `#e3e8ef` |
-| Borde de campos | `border-input` | `#d6dde8` |
-| Borde de énfasis / botones secundarios | `border-line-strong` | `#cfd7e3` |
+| Borde estándar (tarjetas: `ring-1 ring-border`) | `border` | `#cbd4e0` |
+| Borde de campos | `border-input` | `#aab6c7` |
+| Borde de énfasis / botones secundarios | `border-line-strong` | `#a9b5c6` |
 
 **Reglas**
 - Un solo acento. El azul significa *acción, selección o estado activo*, no decoración.
@@ -76,11 +76,11 @@ Escala usada: título de página `text-2xl`–`text-3xl` · título de tarjeta `
 
 ## Inicio (`/dashboard`)
 
-Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") con **Ver agenda** y **+ Nuevo turno** a la derecha (celular: "Nuevo turno" a lo ancho debajo del resumen) → **3 tarjetas de resumen** (`Kpi`: Turnos de hoy · Horario de atención · Reservas online; en el celular 2, el horario va corto dentro de Reservas online) → avisos de clientes y reservas por confirmar → grilla `lg:grid-cols-[1.65fr_1fr]`: a la izquierda la tarjeta **Hoy** y "Hoy cobraste"; a la derecha Primeros pasos (si falta algo), **Tu página de reservas** e **Instalá TurnoPy**. "Nuevo turno" vive en `home-actions.tsx` (un solo panel para el encabezado y la tarjeta vacía).
+Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") con **Ver agenda** y **+ Nuevo turno** a la derecha (celular: "Nuevo turno" a lo ancho) → **la tarjeta Hoy a todo el ancho** (lo principal del inicio; el usuario pidió que ocupe todo el ancho y que lo demás quede abajo) → "Hoy cobraste" → avisos de clientes ("Tus clientes hicieron…") → reservas online por confirmar (fila ancha; en el celular, WhatsApp / Confirmar abajo a lo ancho) → grilla `lg:grid-cols-2`: Primeros pasos (si falta algo) | Tu página de reservas → las 3 tarjetas de resumen (`Kpi`). "Instalar app" NO va en el inicio: solo en el menú de la cuenta. "Nuevo turno" vive en `home-actions.tsx`.
 
 ## Tarjeta "Hoy" (Inicio y login)
 
-`src/components/today/today-panel.tsx` — encabezado "Hoy · vie 11 dic" + horario de hoy, link "Abrir agenda →". Pestañas **En curso · Próximos · Atendidos** (el usuario las eligió sobre una lista sin pestañas): bandeja `h-12 bg-inset rounded-xl`, la elegida blanca con sombra; contador redondo (azul en la elegida, naranja en Atendidos si hay turnos sin cerrar). Se abre sola la que importa. Filas con aire: hora mono `text-[15px]` y debajo "en 32 min" (azul si falta menos de 1 h) o la hora de fin; cliente `text-[15px] font-semibold`; servicio `text-sm`; chip de estado `text-xs`. Botones rápidos `h-11` a lo ancho en el celular / `h-10` en escritorio. En curso: recuadro `bg-primary-soft/60`, barra de progreso y "Finalizar cita". **Sin cerrar** (ya pasó y nadie marcó): primero en Atendidos, en recuadro naranja suave con chip "¿Vino?" y botones Vino / No vino (no hay aviso aparte). Vacío: ícono en círculo azul suave + "Cargar turno". En el login va como muestra con `demo` (hora fija).
+`src/components/today/today-panel.tsx` — encabezado "Hoy · vie 11 dic" `text-xl` con pastilla "Abierto ahora" (verde) / "Cerrado ahora", horario de hoy y "Abrir agenda →". Pestañas **En curso · Próximos · Atendidos** en bandeja `h-14 bg-inset rounded-xl` (la elegida blanca con sombra), texto `text-base` y contador redondo `min-w-6` (azul en la elegida, naranja en Atendidos si hay sin cerrar); punto azul que late en "En curso" si hay alguien. **Rechazado por el usuario ("feo"): pestañas como recuadros grandes con número y línea de ayuda, y un turno "SIGUE" destacado.** Se abre sola la que importa. Filas: hora `text-lg` mono y debajo "en 32 min" (azul si falta < 1 h) o "hasta 16:30"; cliente `text-base font-semibold`; servicio `text-sm`; chip de estado. En la compu los botones rápidos (Iniciar, Vino / No vino) van a la derecha de la fila; en el celular, abajo a lo ancho (`h-11`). En curso: recuadro `bg-primary-soft/60`, barra de progreso `h-2` y "Finalizar cita". **Sin cerrar**: primero en Atendidos, recuadro naranja suave con chip "¿Vino?". Vacío: ícono en círculo azul suave + "Cargar turno". En el login va como muestra con `demo` (hora fija).
 
 ## Agenda (`/dashboard/agenda`)
 
@@ -135,7 +135,7 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
 - **Barra de secciones abajo** (`BottomNav`, solo `<md`): blanca (`bg-card`) con `border-t`, alto 64px + `env(safe-area-inset-bottom)`. 5 pestañas: ícono en una pastilla `h-7 w-12 rounded-full` (activa `bg-primary-soft` + ícono y etiqueta azules) y etiqueta `text-[11px]`. "Más" abre un `Sheet` desde abajo con las demás secciones (filas `h-12`) y Cerrar sesión. Es parte del flujo del layout (no flota): el contenido termina arriba; lo que flota (botón "+", aviso sin conexión) se sube con `bottom-[calc(…+env(safe-area-inset-bottom))]`.
 - **Encabezado en el celular:** logo azul `size-8 rounded-lg` + título; sin menú de tres líneas.
 - **Menú de la cuenta:** la inicial abre un `DropdownMenu` (nombre · rol · negocio, Instalar app, Configuración, Cerrar sesión; sin selector de tema).
-- **"Instalá TurnoPy":** tarjeta vertical (columna derecha del Inicio) con ícono `Smartphone` en `bg-primary-soft`, botón "Instalar app" a lo ancho (o los pasos de iPhone numerados en círculos `bg-raised`), ✕ "Ahora no".
+- **Instalar la app:** solo desde el menú de la cuenta ("Instalar app"); la tarjeta "Instalá TurnoPy" del inicio se eliminó.
 - **Sin conexión:** pastilla `bg-warning` con texto blanco, flotando abajo y centrada (no tapa el encabezado).
 - **Error / No encontrada:** centrado, ícono en cuadrado (`bg-warning-soft` para error, `border bg-card` para no encontrada), título `text-xl`, acción principal azul ("Reintentar" / "Ir a mi panel") + secundaria ghost.
 - **Elegir día en la página pública:** ver "Página pública de reservas" (WeekPicker).

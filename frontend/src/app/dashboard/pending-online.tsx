@@ -121,24 +121,25 @@ function Row({
         <span className="text-sm font-mono tabular">{item.start}</span>
       </Link>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{item.clientName}</p>
-        <p className="truncate text-xs text-muted-foreground">{item.serviceName}</p>
+        <p className="truncate text-[15px] font-semibold">{item.clientName}</p>
+        <p className="truncate text-sm text-muted-foreground">{item.serviceName}</p>
         {error && <p className="mt-0.5 text-xs text-destructive">{error}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      {/* Celular: botones abajo a lo ancho (si no, el nombre no entra). */}
+      <div className="flex basis-full items-center gap-2 *:flex-1 *:justify-center sm:basis-auto sm:*:flex-none">
         {chat && (
           <a
             href={chat}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Pedirle confirmación a ${item.clientName} por WhatsApp`}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-2.5 text-xs font-medium text-success transition-colors hover:bg-success/20"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-2.5 text-sm font-medium text-success transition-colors hover:bg-success/20"
           >
             <MessageCircle className="size-3.5" /> WhatsApp
           </a>
         )}
         {done ? (
-          <span className="inline-flex h-8 items-center gap-1 px-1 text-xs text-success">
+          <span className="inline-flex h-9 items-center gap-1 px-1 text-sm font-medium text-success">
             <Check className="size-3.5" /> Confirmado
           </span>
         ) : (
@@ -147,7 +148,7 @@ function Row({
             onClick={confirm}
             disabled={pending}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity",
+              "inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-opacity",
               pending && "opacity-60",
             )}
           >

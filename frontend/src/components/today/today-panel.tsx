@@ -122,14 +122,28 @@ export function TodayPanel({
   const nextUp = upcoming[0];
   const openNow = hours.open.some((r) => now >= 0 && toMinutes(r.start) <= now && now < toMinutes(r.end));
 
+
   return (
-    <section className={cn("flex flex-col gap-4 rounded-xl bg-card p-4 ring-1 ring-border sm:p-5", className)}>
+    <section className={cn("flex flex-col gap-4 rounded-xl bg-card p-4 ring-1 ring-border sm:gap-5 sm:p-6", className)}>
       {/* Encabezado: fecha + horario de hoy */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold">
-            Hoy <span className="first-letter:uppercase">· {dateLabel}</span>
-          </h3>
+          <h2 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-lg font-semibold tracking-tight sm:text-xl">
+            <span>
+              Hoy <span className="first-letter:uppercase">· {dateLabel}</span>
+            </span>
+            {hours.hasHours && now >= 0 && !hours.allDayBlock && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-sans text-xs font-semibold tracking-normal",
+                  openNow ? "bg-success-soft text-success" : "bg-raised text-secondary-foreground",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", openNow ? "bg-success" : "bg-muted-foreground")} />
+                {openNow ? "Abierto ahora" : "Cerrado ahora"}
+              </span>
+            )}
+          </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {!hours.hasHours ? (
               demo ? null : (
@@ -167,8 +181,8 @@ export function TodayPanel({
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setChosen(v as TabKey)} className="gap-4">
-        <TabsList className="grid h-12 w-full grid-cols-3 gap-1 rounded-xl bg-inset p-1">
-          <PanelTab value="now" label="En curso" count={inProgress.length} />
+        <TabsList className="grid h-14 w-full grid-cols-3 gap-1 rounded-xl bg-inset p-1 group-data-horizontal/tabs:h-14">
+          <PanelTab value="now" label="En curso" count={inProgress.length} live={inProgress.length > 0} />
           <PanelTab value="upcoming" label="Próximos" count={upcoming.length} />
           <PanelTab
             value="done"
@@ -189,7 +203,7 @@ export function TodayPanel({
                   <li key={a.id} className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary-soft/60 p-4">
                     <AppointmentRow appointment={a} chip={<Chip style="in_progress">En curso</Chip>} onOpen={onOpen} />
                     <div className="flex flex-col gap-1.5">
-                      <div className="h-1.5 overflow-hidden rounded-full bg-primary/15">
+                      <div className="h-2 overflow-hidden rounded-full bg-primary/15">
                         <div className="h-full rounded-full bg-primary" style={{ width: `${(elapsed / totalMin) * 100}%` }} />
                       </div>
                       <p className={cn("text-sm", now >= toMinutes(a.end) ? "text-warning" : "text-muted-foreground")}>
@@ -240,7 +254,8 @@ export function TodayPanel({
                 const startsIn = now >= 0 ? toMinutes(a.start) - now : Infinity;
                 const canStart = !demo && !!onAction && startsIn <= START_EARLY_MINUTES;
                 return (
-                  <li key={a.id} className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0">
+                  // En la compu, los botones van a la derecha de la fila (aprovecha el ancho).
+                  <li key={a.id} className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 md:flex-row md:items-center md:gap-6">
                     <AppointmentRow
                       appointment={a}
                       chip={<Chip style={a.status}>{STATUS_LABELS[a.status]}</Chip>}
@@ -260,7 +275,7 @@ export function TodayPanel({
                       (finishing === a.id ? (
                         finishPanel(a)
                       ) : (
-                        <div className="sm:pl-[4.75rem]">
+                        <div className="shrink-0 sm:pl-[5.75rem] md:pl-0">
                           <QuickActions
                             actions={[
                               { label: "Iniciar cita", icon: Play, primary: true, run: () => onAction!(a.id, "in_progress") },
@@ -290,15 +305,15 @@ export function TodayPanel({
 
         <TabsContent value="done" className="min-h-44">
           {done.length ? (
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col divide-y">
               {done.map((a) => {
                 const isUnclosed = unclosed.includes(a);
                 return (
                   <li
                     key={a.id}
                     className={cn(
-                      "flex flex-col gap-3",
-                      isUnclosed ? "mb-2 rounded-xl border border-warning/30 bg-warning-soft p-3.5" : "py-2.5",
+                      "flex flex-col gap-3 md:flex-row md:items-center md:gap-6",
+                      isUnclosed ? "mb-2 rounded-xl border border-warning/40 bg-warning-soft p-4" : "py-3",
                     )}
                   >
                     <AppointmentRow
@@ -321,7 +336,7 @@ export function TodayPanel({
                       (finishing === a.id ? (
                         finishPanel(a)
                       ) : (
-                        <div className="sm:pl-[4.75rem]">
+                        <div className="shrink-0 sm:pl-[5.75rem] md:pl-0">
                           <QuickActions
                             actions={[
                               { label: "Vino", icon: Check, primary: true, run: async () => (setFinishing(a.id), null) },
@@ -352,24 +367,33 @@ function PanelTab({
   label,
   count,
   warn,
+  live,
   title,
 }: {
   value: TabKey;
   label: string;
   count: number;
   warn?: boolean;
+  /** Hay alguien en curso: punto azul que late. */
+  live?: boolean;
   title?: string;
 }) {
   return (
     <TabsTrigger
       value={value}
       title={title}
-      className="group/tab h-full gap-1.5 rounded-lg px-1 text-[13px] font-medium text-muted-foreground sm:gap-2 sm:text-sm data-active:bg-segment data-active:font-semibold data-active:text-foreground data-active:shadow-[var(--segment-shadow)]"
+      className="group/tab h-full gap-2 rounded-lg px-1 text-sm font-medium text-muted-foreground sm:gap-2.5 sm:text-base data-active:bg-segment data-active:font-semibold data-active:text-foreground data-active:shadow-[var(--segment-shadow)]"
     >
+      {live && (
+        <span className="relative flex size-2" aria-hidden="true">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+          <span className="relative inline-flex size-2 rounded-full bg-primary" />
+        </span>
+      )}
       {label}
       <span
         className={cn(
-          "min-w-5 rounded-full px-1.5 text-[11px] leading-5 font-mono tabular",
+          "min-w-6 rounded-full px-1.5 font-mono text-xs leading-6 font-semibold tabular",
           warn
             ? "bg-warning text-primary-foreground"
             : "bg-raised text-secondary-foreground group-data-active/tab:bg-primary group-data-active/tab:text-primary-foreground",
@@ -400,31 +424,31 @@ function AppointmentRow({
 }) {
   const content = (
     <>
-      <div className="w-16 shrink-0">
-        <p className={cn("text-[15px] font-medium font-mono tabular", muted ? "text-muted-foreground" : "text-foreground")}>
+      <div className="w-20 shrink-0">
+        <p className={cn("font-mono text-lg leading-snug font-semibold tabular", muted ? "text-muted-foreground" : "text-foreground")}>
           {a.start}
         </p>
         {hint ? (
-          <p className={cn("mt-0.5 text-xs leading-tight", soon ? "font-semibold text-primary" : "text-muted-foreground")}>{hint}</p>
+          <p className={cn("mt-0.5 text-[13px] leading-tight", soon ? "font-semibold text-primary" : "text-muted-foreground")}>{hint}</p>
         ) : (
-          <p className="text-xs text-muted-foreground font-mono tabular">{a.end}</p>
+          <p className="text-[13px] whitespace-nowrap text-muted-foreground">
+            hasta <span className="font-mono tabular">{a.end}</span>
+          </p>
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-[15px] font-semibold", muted && "font-medium text-secondary-foreground")}>
-          {a.clientName}
-        </p>
+        <p className={cn("truncate text-base font-semibold", muted && "font-medium text-secondary-foreground")}>{a.clientName}</p>
         <p className="truncate text-sm text-muted-foreground">{a.serviceName}</p>
       </div>
       <div className="shrink-0">{chip}</div>
     </>
   );
-  if (!onOpen) return <div className="flex items-start gap-3">{content}</div>;
+  if (!onOpen) return <div className="flex min-w-0 flex-1 items-start gap-3">{content}</div>;
   return (
     <button
       type="button"
       onClick={() => onOpen(a.id)}
-      className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-inset"
+      className="-mx-2 flex min-w-0 flex-1 items-start gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-inset"
     >
       {content}
     </button>

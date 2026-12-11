@@ -86,9 +86,9 @@
   --hundido: #f1f4f9;       /* campos, pestañas, chips */
   --elevado: #eaeff6;       /* hover, ítem activo neutro */
   --tinta: #0f172a;         /* texto principal */
-  --tinta-2: #334155;       /* texto secundario fuerte */
-  --pizarra: #5f6b7e;       /* texto de apoyo */
-  --gris: #7c8799;          /* metadatos, placeholders */
+  --tinta-2: #1e293b;       /* texto secundario fuerte */
+  --pizarra: #3d4859;       /* texto de apoyo (oscuro: nada "lavado") */
+  --gris: #566175;          /* metadatos, placeholders */
   --azul-rey: #1e40af;      /* acento único */
   --azul-ahora: #0891b2;    /* marca de "ahora" en la agenda */
 
@@ -96,7 +96,7 @@
   --inset: var(--hundido);
   --raised: var(--elevado);
   --faint: var(--gris);
-  --line-strong: #cfd7e3;
+  --line-strong: #a9b5c6;
   --success: #15803d;
   --success-soft: #e7f6ec;
   --warning: #b45309;
@@ -105,7 +105,7 @@
   --primary-soft: #eef2fd;
   --now-soft: rgb(8 145 178 / 0.10);
   --shadow-strong: rgb(15 23 42 / 0.16);
-  --hatch: rgb(15 23 42 / 0.045);
+  --hatch: rgb(15 23 42 / 0.07);
   --hatch-warning: rgb(217 119 6 / 0.10);
   --glow-1: rgb(30 64 175 / 0.10);
   --glow-2: rgb(14 165 233 / 0.07);
@@ -130,8 +130,8 @@
   --accent: var(--elevado);
   --accent-foreground: var(--tinta);
   --destructive: #dc2626;
-  --border: #e3e8ef;
-  --input: #d6dde8;
+  --border: #cbd4e0;
+  --input: #aab6c7;
   --ring: var(--azul-rey);
   --chart-1: var(--azul-rey);
   --chart-2: #3b82f6;
@@ -145,7 +145,7 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--primary-soft);
   --sidebar-accent-foreground: var(--azul-rey);
-  --sidebar-border: #e3e8ef;
+  --sidebar-border: #cbd4e0;
   --sidebar-ring: var(--azul-rey);
 }
 
