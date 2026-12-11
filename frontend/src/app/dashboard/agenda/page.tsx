@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Agenda" };
 
 export default function AgendaPage({ searchParams }: PageProps<"/dashboard/agenda">) {
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto max-w-6xl">
       {/* Lee sesión, negocio y la fecha de la URL: con cacheComponents va dentro de Suspense. */}
       <Suspense fallback={<AgendaSkeleton />}>
         <AgendaContent searchParams={searchParams} />

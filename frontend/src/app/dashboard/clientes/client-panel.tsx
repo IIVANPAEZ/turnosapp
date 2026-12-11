@@ -128,7 +128,7 @@ export function ClientPanel({ clientId, today, services, onNotice, onClose }: Cl
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Celular</p>
-                  <p className="font-mono text-sm">{detail.phone ?? "Sin celular"}</p>
+                  <p className="font-mono tabular text-sm">{detail.phone ?? "Sin celular"}</p>
                 </div>
                 <div className="flex items-center gap-1">
                   {detail.phone && (
@@ -225,7 +225,7 @@ function AppointmentRow({ a, today, highlight }: { a: ClientAppointment; today: 
     <li className={cn("flex items-start gap-3 px-3 py-2.5", highlight && "rounded-xl border bg-card")}>
       <div className="w-[5.5rem] shrink-0">
         <p className="text-sm">{day}</p>
-        <p className="font-mono text-xs text-muted-foreground tabular">{a.start}</p>
+        <p className="text-xs text-muted-foreground font-mono tabular">{a.start}</p>
       </div>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 truncate text-sm font-medium">
@@ -257,7 +257,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wa
   return (
     <div className="rounded-xl border bg-card px-3 py-2.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn("mt-0.5 truncate font-mono text-[15px] font-medium tabular", tone === "warning" && "text-warning")}>
+      <p className={cn("mt-0.5 truncate text-[15px] font-medium font-mono tabular", tone === "warning" && "text-warning")}>
         {value}
       </p>
     </div>
@@ -322,7 +322,7 @@ function EditClient({
             <FieldLabel htmlFor="client-notes">
               Nota <span className="font-normal text-muted-foreground">(opcional)</span>
             </FieldLabel>
-            <span className={cn("font-mono text-xs tabular", notes.length > CLIENT_NOTES_MAX ? "text-destructive" : "text-faint")}>
+            <span className={cn("text-xs font-mono tabular", notes.length > CLIENT_NOTES_MAX ? "text-destructive" : "text-faint")}>
               {notes.length}/{CLIENT_NOTES_MAX}
             </span>
           </div>

@@ -118,7 +118,7 @@ function Row({
         <span className="text-xs text-muted-foreground">
           {item.date === today ? "Hoy" : shortDayLabel(item.date)}
         </span>
-        <span className="font-mono text-sm tabular">{item.start}</span>
+        <span className="text-sm font-mono tabular">{item.start}</span>
       </Link>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{item.clientName}</p>

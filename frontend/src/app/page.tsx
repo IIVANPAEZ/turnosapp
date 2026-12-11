@@ -42,7 +42,7 @@ function SiteHeader() {
 
 function Hero() {
   return (
-    <section className="glow-ambar relative overflow-hidden border-b">
+    <section className="glow-marca relative overflow-hidden border-b">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-24 lg:pb-24">
         <div className="flex flex-col items-start">
           <span className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 text-xs text-secondary-foreground backdrop-blur-sm">

@@ -1,28 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CalendarPlus,
-  Check,
-  ChevronRight,
-  Clock,
-  Loader2,
-  MapPin,
-  MessageCircle,
-} from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, CalendarCheck2, CalendarPlus, Check, ChevronRight, Clock, Loader2, MapPin, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDuration, formatPYG } from "@/lib/format";
 import type { PublicService } from "@/lib/public/data";
 import { bookAppointment, fetchPublicAvailability, type BookingResult } from "@/lib/public/actions";
 import { buildIcs, downloadIcs } from "@/lib/public/ics";
-import { addDays, MONTHS_LONG, MONTHS_SHORT, startOfWeek, WEEKDAYS_LONG, WEEKDAYS_SHORT, weekdayOf } from "@/lib/time/zone";
+import { addDays, MONTHS_LONG, startOfWeek, WEEKDAYS_LONG, WEEKDAYS_SHORT, weekdayOf } from "@/lib/time/zone";
 import { relativeDay, whatsAppLink } from "@/lib/whatsapp";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { BottomBar, StepTitle, WeekPicker } from "@/components/public/booking-parts";
+import { BarButton, BottomBar, DateBadge, StepCard, StepProgress, WeekPicker } from "@/components/public/booking-parts";
 
 export type BookingBusiness = {
   name: string;
@@ -66,6 +57,10 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
   const [time, setTime] = useState<string | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
   const [booked, setBooked] = useState<Booked | null>(null);
+  // Paso 1 abierto de nuevo con "Cambiar" (con un servicio ya elegido).
+  const [editingService, setEditingService] = useState(false);
+  // Enviando la reserva (el botón está en la barra de abajo, el formulario en el paso 3).
+  const [submitting, setSubmitting] = useState(false);
 
   // Semanas de lunes a domingo, desde la de hoy hasta el último día reservable.
   const firstMonday = startOfWeek(today);
@@ -89,6 +84,10 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
   const week = chosenWeek ?? autoWeek;
   const days = weekDays(week);
 
+  /** Lleva la pantalla a un paso (después de pintarlo). */
+  const scrollTo = (anchor: string) =>
+    setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+
   const goTo = (next: Stage, anchor?: string) => {
     setStage(next);
     // Después de pintar el paso nuevo: arriba de todo, o a la sección indicada.
@@ -101,6 +100,8 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
 
   // Al cambiar de servicio se empieza de cero.
   const pickService = (id: string) => {
+    setEditingService(false);
+    scrollTo("paso-2");
     if (id === serviceId) return;
     setServiceId(id);
     resetSlots();
@@ -186,29 +187,33 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
     );
   }
 
-  if (stage === "details" && service && selectedDay && time) {
-    return (
-      <DetailsStep
-        business={business}
-        service={service}
-        date={selectedDay}
-        time={time}
-        today={today}
-        onBack={() => goTo("pick")}
-        onSlotLost={onSlotLost}
-        onBooked={(b) => {
-          setBooked(b);
-          goTo("done");
-        }}
-      />
-    );
-  }
+  // Un paso a la vez: 1 servicio · 2 día y horario · 3 tus datos.
+  const details = stage === "details" && !!service && !!selectedDay && !!time;
+  const current = details ? 3 : service && !editingService ? 2 : 1;
+  const stateOf = (n: number) => (n === current ? "active" : n < current ? "done" : "todo") as "active" | "done" | "todo";
+  const labels = ["Elegí el servicio", "Elegí el día y el horario", "Completá tus datos"];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
+      <StepProgress step={current} total={3} label={labels[current - 1]} />
+
       {/* 1. Servicio */}
-      <section className="flex flex-col gap-3">
-        <StepTitle n={1} title="Elegí el servicio" />
+      <StepCard
+        id="paso-1"
+        n={1}
+        title="Elegí el servicio"
+        state={stateOf(1)}
+        summary={service && <ServiceSummary service={service} />}
+        onEdit={
+          services.length > 1
+            ? () => {
+                setEditingService(true);
+                setStage("pick");
+                scrollTo("paso-1");
+              }
+            : undefined
+        }
+      >
         <div className="flex flex-col gap-2" role="radiogroup" aria-label="Servicio">
           {services.map((s) => {
             const selected = s.id === serviceId;
@@ -220,42 +225,53 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
                 aria-checked={selected}
                 onClick={() => pickService(s.id)}
                 className={cn(
-                  "flex items-start gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors",
-                  selected ? "border-primary/70 bg-primary-soft" : "bg-card hover:border-line-strong",
+                  "flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors",
+                  selected ? "border-primary bg-primary-soft" : "border-line-strong bg-card hover:border-primary/60 hover:bg-primary-soft/50",
                 )}
               >
                 <span
                   className={cn(
-                    "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
                     selected ? "border-primary bg-primary text-primary-foreground" : "border-line-strong",
                   )}
                 >
-                  {selected && <Check className="size-3.5" strokeWidth={3} />}
+                  {selected && <Check className="size-3" strokeWidth={3.5} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{s.name}</span>
+                  <span className="block text-[15px] font-semibold">{s.name}</span>
                   {s.description && <span className="mt-0.5 block text-sm text-muted-foreground">{s.description}</span>}
-                  <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                     <Clock className="size-3.5" /> {formatDuration(s.durationMinutes)}
                   </span>
                 </span>
-                <span className="shrink-0 text-right font-mono text-sm tabular">
-                  {s.priceType === "from" && <span className="block text-[11px] text-muted-foreground">desde</span>}
+                <span className="shrink-0 text-right text-[15px] font-semibold tabular">
+                  {s.priceType === "from" && <span className="block text-[11px] font-normal text-muted-foreground">desde</span>}
                   {formatPYG(s.price)}
                 </span>
               </button>
             );
           })}
         </div>
-      </section>
+      </StepCard>
 
-      {/* 2. Día */}
-      <section className={cn("flex flex-col gap-3", !service && "opacity-50")}>
-        <StepTitle n={2} title="Elegí el día" />
-        {!service ? (
-          <p className="text-sm text-muted-foreground">Primero elegí un servicio.</p>
-        ) : (
-          <>
+      {/* 2. Día y horario */}
+      <StepCard
+        id="paso-2"
+        n={2}
+        title="Elegí el día y el horario"
+        state={stateOf(2)}
+        summary={
+          selectedDay &&
+          time && (
+            <>
+              {longDay(selectedDay)} · <span className="font-mono tabular">{time}</span>
+            </>
+          )
+        }
+        onEdit={() => goTo("pick", "paso-2")}
+      >
+        {service && (
+          <div className="flex flex-col gap-4">
             <WeekPicker
               week={week}
               maxWeek={maxWeek}
@@ -276,7 +292,7 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
               }}
             />
             {noSlotsThisWeek && (
-              <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
+              <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-inset px-3 py-2.5 text-sm text-muted-foreground">
                 {week < maxWeek ? "No hay horarios libres esta semana." : `No quedan horarios libres en los próximos ${maxDays} días.`}
                 {week < maxWeek && (
                   <button
@@ -286,101 +302,128 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
                       setDay(null);
                       setTime(null);
                     }}
-                    className="flex items-center gap-1 font-medium text-primary hover:underline"
+                    className="flex items-center gap-1 font-semibold text-primary hover:underline"
                   >
                     Ver la siguiente <ChevronRight className="size-4" />
                   </button>
                 )}
               </p>
             )}
-          </>
-        )}
-      </section>
 
-      {/* 3. Horario */}
-      <section id="paso-horario" className={cn("flex scroll-mt-6 flex-col gap-3", !selectedDay && "opacity-50")}>
-        <StepTitle n={3} title="Elegí el horario" />
-        {slotError && (
-          <p role="alert" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" /> {slotError}
-          </p>
-        )}
-        {!service || !selectedDay ? (
-          <p className="text-sm text-muted-foreground">
-            {loading ? "Buscando horarios libres…" : "Elegí un servicio y un día."}
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">
-              {WEEKDAYS_LONG[weekdayOf(selectedDay)]} {Number(selectedDay.slice(8, 10))} de{" "}
-              {MONTHS_SHORT[Number(selectedDay.slice(5, 7)) - 1]}
-            </p>
-            {[
-              ["Mañana", morning],
-              ["Tarde", afternoon],
-            ].map(([label, list]) =>
-              (list as string[]).length ? (
-                <div key={label as string} className="flex flex-col gap-2">
-                  <span className="text-xs text-muted-foreground">{label as string}</span>
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                    {(list as string[]).map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => {
-                          setTime(s);
-                          setSlotError(null);
-                        }}
-                        aria-pressed={time === s}
-                        className={cn(
-                          "h-11 rounded-xl border font-mono text-[15px] transition-colors tabular",
-                          time === s
-                            ? "border-primary bg-primary font-semibold text-primary-foreground"
-                            : "bg-card hover:border-line-strong",
-                        )}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null,
-            )}
-            {loading && daySlots.length === 0 && (
-              <p className="text-sm text-muted-foreground">Buscando horarios libres…</p>
-            )}
+            <div id="paso-horario" className="flex scroll-mt-4 flex-col gap-3 border-t pt-4">
+              {slotError && (
+                <p role="alert" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" /> {slotError}
+                </p>
+              )}
+              {selectedDay ? (
+                <>
+                  <p className="text-[15px] font-semibold">
+                    Horarios libres del {WEEKDAYS_LONG[weekdayOf(selectedDay)].toLowerCase()} {Number(selectedDay.slice(8, 10))}
+                  </p>
+                  {[
+                    ["Mañana", morning],
+                    ["Tarde", afternoon],
+                  ].map(([label, list]) =>
+                    (list as string[]).length ? (
+                      <div key={label as string} className="flex flex-col gap-2">
+                        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label as string}</span>
+                        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                          {(list as string[]).map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => {
+                                setTime(s);
+                                setSlotError(null);
+                              }}
+                              aria-pressed={time === s}
+                              className={cn(
+                                "h-11 rounded-xl border text-[15px] font-medium font-mono tabular transition-colors",
+                                time === s
+                                  ? "border-primary bg-primary font-semibold text-primary-foreground"
+                                  : "border-line-strong bg-card hover:border-primary/60 hover:bg-primary-soft",
+                              )}
+                            >
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null,
+                  )}
+                  {loading && daySlots.length === 0 && <p className="text-sm text-muted-foreground">Buscando horarios libres…</p>}
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {loading ? "Buscando horarios libres…" : "Tocá un día con lugares libres para ver los horarios."}
+                </p>
+              )}
+            </div>
           </div>
         )}
-      </section>
+      </StepCard>
 
-      {/* Resumen (fijo abajo) */}
-      {service && (
+      {/* 3. Tus datos */}
+      <StepCard id="paso-3" n={3} title="Tus datos" state={stateOf(3)}>
+        {details && (
+          <DetailsForm
+            business={business}
+            service={service}
+            date={selectedDay}
+            time={time}
+            onPending={setSubmitting}
+            onSlotLost={onSlotLost}
+            onBooked={(b) => {
+              setBooked(b);
+              goTo("done");
+            }}
+          />
+        )}
+      </StepCard>
+
+      {/* Resumen y acción (fijo abajo) */}
+      {service && current >= 2 && (
         <BottomBar
           title={service.name}
           subtitle={
             ready ? (
               <SummaryLine service={service} date={selectedDay!} time={time!} today={today} />
             ) : (
-              "Elegí día y horario"
+              `${formatDuration(service.durationMinutes)} · ${service.priceType === "from" ? "desde " : ""}${formatPYG(service.price)}`
             )
           }
         >
-          <button
-            type="button"
-            disabled={!ready}
-            onClick={() => goTo("details")}
-            className="h-11 shrink-0 rounded-xl bg-primary px-5 font-semibold text-primary-foreground transition-opacity disabled:opacity-50"
-          >
-            Continuar
-          </button>
+          {details ? (
+            // key distinta: si fuera el mismo <button>, el toque en "Continuar" lo convertiría en submit
+            // a mitad del click y el navegador enviaría el formulario (¡reservando sin confirmar!).
+            <BarButton key="submit" type="submit" form={FORM_ID} disabled={submitting}>
+              {submitting && <Loader2 className="size-4 animate-spin" />}
+              {submitting ? "Reservando…" : "Confirmar reserva"}
+            </BarButton>
+          ) : (
+            <BarButton key="continue" type="button" disabled={!ready} onClick={() => goTo("details", "paso-3")}>
+              {ready ? "Continuar" : selectedDay ? "Elegí un horario" : "Elegí un día"}
+            </BarButton>
+          )}
         </BottomBar>
       )}
     </div>
   );
 }
 
+/** "Barba · 30 min · ₲ 40.000" */
+function ServiceSummary({ service }: { service: PublicService }) {
+  return (
+    <>
+      {service.name} · {formatDuration(service.durationMinutes)} · {service.priceType === "from" && "desde "}
+      <span className="tabular">{formatPYG(service.price)}</span>
+    </>
+  );
+}
+
 // ---------------------------------------------------------------------------
-// Paso 4: tus datos
+// Paso 3: tus datos
 // ---------------------------------------------------------------------------
 
 type Saved = { name: string; phone: string };
@@ -395,13 +438,15 @@ function readSaved(): Saved {
   }
 }
 
-function DetailsStep({
+/** El formulario y el botón de la barra de abajo se conectan por el id del form. */
+const FORM_ID = "booking-form";
+
+function DetailsForm({
   business,
   service,
   date,
   time,
-  today,
-  onBack,
+  onPending,
   onSlotLost,
   onBooked,
 }: {
@@ -409,8 +454,7 @@ function DetailsStep({
   service: PublicService;
   date: string;
   time: string;
-  today: string;
-  onBack: () => void;
+  onPending: (pending: boolean) => void;
   onSlotLost: (message: string) => void;
   onBooked: (b: Booked) => void;
 }) {
@@ -418,6 +462,7 @@ function DetailsStep({
   const [saved] = useState(readSaved);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  useEffect(() => onPending(pending), [pending, onPending]);
 
   const submit = (form: FormData) => {
     const name = String(form.get("name") ?? "").trim();
@@ -449,99 +494,56 @@ function DetailsStep({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <button
-        type="button"
-        onClick={onBack}
-        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" /> Cambiar servicio u horario
-      </button>
-
-      {/* Lo que eligió */}
-      <div className="flex items-center gap-4 rounded-2xl border bg-card p-4">
-        <div className="flex w-14 shrink-0 flex-col items-center rounded-xl bg-primary-soft py-2 text-primary">
-          <span className="text-[11px] uppercase">{WEEKDAYS_SHORT[weekdayOf(date)]}</span>
-          <span className="text-xl leading-tight font-semibold tabular">{Number(date.slice(8, 10))}</span>
-          <span className="text-[11px]">{MONTHS_SHORT[Number(date.slice(5, 7)) - 1]}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{service.name}</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {longDay(date)} · <span className="font-mono tabular">{time}</span>
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {formatDuration(service.durationMinutes)} · {service.priceType === "from" && "desde "}
-            {formatPYG(service.price)}
-          </p>
-        </div>
+    <form id={FORM_ID} action={submit} className="flex flex-col gap-4" aria-busy={pending}>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="bk-name">Nombre y apellido</Label>
+        <Input
+          id="bk-name"
+          name="name"
+          required
+          minLength={2}
+          maxLength={80}
+          autoComplete="name"
+          defaultValue={saved.name}
+          placeholder="Ej.: María González"
+          className="h-11"
+        />
       </div>
-
-      <section className="flex flex-col gap-4">
-        <StepTitle n={4} title="Tus datos" />
-        <form id="booking-form" action={submit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="bk-name">Nombre y apellido</Label>
-            <Input
-              id="bk-name"
-              name="name"
-              required
-              minLength={2}
-              maxLength={80}
-              autoComplete="name"
-              defaultValue={saved.name}
-              placeholder="Ej.: María González"
-              className="h-11"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="bk-phone">Celular (WhatsApp)</Label>
-            <Input
-              id="bk-phone"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              required
-              autoComplete="tel"
-              defaultValue={saved.phone}
-              placeholder="0981 123 456"
-              className="h-11"
-            />
-            <p className="text-xs text-muted-foreground">
-              {business.name} te va a escribir a este número si necesita avisarte algo.
-            </p>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="bk-notes">
-              Nota <span className="font-normal text-muted-foreground">(opcional)</span>
-            </Label>
-            <Textarea id="bk-notes" name="notes" maxLength={300} rows={3} placeholder="¿Algo que el negocio deba saber?" />
-          </div>
-          {/* Campo trampa para bots: invisible para las personas. */}
-          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-            <label htmlFor="bk-website">No completar</label>
-            <input id="bk-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
-          </div>
-          {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" /> {error}
-            </p>
-          )}
-        </form>
-      </section>
-
-      <BottomBar title={service.name} subtitle={<SummaryLine service={service} date={date} time={time} today={today} />}>
-        <button
-          type="submit"
-          form="booking-form"
-          disabled={pending}
-          className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground transition-opacity disabled:opacity-60"
-        >
-          {pending && <Loader2 className="size-4 animate-spin" />}
-          {pending ? "Reservando…" : "Confirmar reserva"}
-        </button>
-      </BottomBar>
-    </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="bk-phone">Celular (WhatsApp)</Label>
+        <Input
+          id="bk-phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          required
+          autoComplete="tel"
+          defaultValue={saved.phone}
+          placeholder="0981 123 456"
+          className="h-11"
+        />
+        <p className="text-sm text-muted-foreground">{business.name} te va a escribir a este número si necesita avisarte algo.</p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="bk-notes">
+          Nota <span className="font-normal text-muted-foreground">(opcional)</span>
+        </Label>
+        <Textarea id="bk-notes" name="notes" maxLength={300} rows={3} placeholder="¿Algo que el negocio deba saber?" />
+      </div>
+      {/* Campo trampa para bots: invisible para las personas. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="bk-website">No completar</label>
+        <input id="bk-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
+      {error && (
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" /> {error}
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Al confirmar, te vamos a mostrar un link para ver, cambiar o cancelar tu turno cuando quieras.
+      </p>
+    </form>
   );
 }
 
@@ -587,10 +589,10 @@ function SuccessScreen({
   };
 
   return (
-    <div className="flex flex-col gap-6" aria-live="polite">
-      <div className="flex flex-col items-center gap-3 pt-2 text-center">
-        <div className="flex size-14 items-center justify-center rounded-full bg-success-soft text-success">
-          <Check className="size-7" strokeWidth={2.5} />
+    <div className="flex flex-col gap-4" aria-live="polite">
+      <section className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 pt-7 pb-6 text-center ring-1 ring-border">
+        <div className="flex size-14 items-center justify-center rounded-full bg-success text-primary-foreground">
+          <Check className="size-7" strokeWidth={3} />
         </div>
         <h2 className="text-2xl font-semibold tracking-tight">¡Listo, tu turno está reservado!</h2>
         <p className="max-w-sm text-[15px] text-muted-foreground">
@@ -598,47 +600,61 @@ function SuccessScreen({
             ? `Te esperamos en ${business.name}.`
             : `${business.name} te va a confirmar por WhatsApp. ¡Te esperamos!`}
         </p>
-      </div>
 
-      {/* El turno */}
-      <div className="overflow-hidden rounded-2xl border bg-card">
-        <div className="flex items-center gap-4 p-4">
-          <div className="flex w-14 shrink-0 flex-col items-center rounded-xl bg-primary-soft py-2 text-primary">
-            <span className="text-[11px] uppercase">{WEEKDAYS_SHORT[weekdayOf(date)]}</span>
-            <span className="text-xl leading-tight font-semibold tabular">{Number(date.slice(8, 10))}</span>
-            <span className="text-[11px]">{MONTHS_SHORT[Number(date.slice(5, 7)) - 1]}</span>
+        {/* El turno */}
+        <div className="mt-2 w-full overflow-hidden rounded-xl border text-left">
+          <div className="flex items-center gap-4 p-4">
+            <DateBadge date={date} />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{booked.serviceName}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{longDay(date)}</p>
+              <p className="font-mono text-lg font-semibold tabular">{time}</p>
+            </div>
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold",
+                confirmed ? "bg-success-soft text-success" : "bg-primary-soft text-primary",
+              )}
+            >
+              {confirmed ? "Confirmado" : "Por confirmar"}
+            </span>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">{booked.serviceName}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {longDay(date)} · <span className="font-mono tabular">{time}</span>
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+          <div className="flex flex-col gap-1 border-t bg-inset/60 px-4 py-2.5 text-sm text-muted-foreground">
+            <p>
               {formatDuration(booked.durationMinutes)} · {service.priceType === "from" && "desde "}
-              {formatPYG(service.price)}
+              <span className="tabular">{formatPYG(service.price)}</span>
+            </p>
+            {business.place && (
+              <p className="flex items-center gap-1.5">
+                <MapPin className="size-3.5 shrink-0" /> {business.place}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {booked.manageToken && (
+        <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5">
+          <div>
+            <h3 className="text-base font-semibold">¿Necesitás cambiar algo?</h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Desde tu turno podés confirmar que vas, cambiar el horario o cancelar, sin escribirle a nadie.
             </p>
           </div>
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
-              confirmed ? "bg-success-soft text-success" : "bg-primary-soft text-primary",
-            )}
+          <Link
+            href={`/t/${booked.manageToken}`}
+            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--primary),black_12%)]"
           >
-            {confirmed ? "Confirmado" : "Por confirmar"}
-          </span>
-        </div>
-        {business.place && (
-          <p className="flex items-center gap-1.5 border-t px-4 py-3 text-sm text-muted-foreground">
-            <MapPin className="size-4 text-faint" /> {business.place}
-          </p>
-        )}
-      </div>
+            <CalendarCheck2 className="size-5" /> Ver mi turno
+          </Link>
+        </section>
+      )}
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="grid gap-2 sm:grid-cols-2">
         <button
           type="button"
           onClick={addToCalendar}
-          className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl sm:flex-1 border bg-card font-medium transition-colors hover:border-line-strong"
+          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-card font-medium transition-colors hover:bg-inset"
         >
           <CalendarPlus className="size-4" /> Agregar a mi calendario
         </button>
@@ -647,21 +663,23 @@ function SuccessScreen({
             href={chat}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl sm:flex-1 border border-success/30 bg-success-soft font-medium text-success transition-colors hover:bg-success/20"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-success/30 bg-success-soft font-medium text-success transition-colors hover:bg-success/20"
           >
             <MessageCircle className="size-4" /> Escribir al negocio
           </a>
         )}
       </div>
 
-      <p className="text-center text-sm text-muted-foreground">
-        ¿Necesitás cambiar o cancelar? {chat ? "Escribile al negocio por WhatsApp." : "Comunicate con el negocio."}
-      </p>
+      {!booked.manageToken && (
+        <p className="text-center text-sm text-muted-foreground">
+          ¿Necesitás cambiar o cancelar? {chat ? "Escribile al negocio por WhatsApp." : "Comunicate con el negocio."}
+        </p>
+      )}
 
       <button
         type="button"
         onClick={onRestart}
-        className="mx-auto text-sm text-faint transition-colors hover:text-muted-foreground"
+        className="mx-auto rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-inset hover:text-foreground"
       >
         Hacer otra reserva
       </button>

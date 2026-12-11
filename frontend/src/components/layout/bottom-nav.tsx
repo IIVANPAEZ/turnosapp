@@ -28,7 +28,7 @@ export function BottomNav() {
     <>
       <nav
         aria-label="Secciones"
-        className="shrink-0 border-t bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="shrink-0 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="flex h-16 items-stretch px-1">
           {MAIN.map((item) => {
@@ -39,7 +39,7 @@ export function BottomNav() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={cn(tab, isActive ? "font-medium text-foreground" : "text-muted-foreground")}
+                className={cn(tab, isActive ? "font-semibold text-primary" : "text-muted-foreground")}
               >
                 <span
                   className={cn(
@@ -47,7 +47,7 @@ export function BottomNav() {
                     isActive && "bg-primary-soft",
                   )}
                 >
-                  <Icon className={cn("size-5", isActive ? "text-primary" : "text-faint")} strokeWidth={isActive ? 2.1 : 1.7} />
+                  <Icon className={cn("size-5", isActive ? "text-primary" : "text-muted-foreground")} strokeWidth={isActive ? 2.1 : 1.7} />
                 </span>
                 {item.label}
               </Link>
@@ -57,12 +57,12 @@ export function BottomNav() {
             type="button"
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
-            className={cn(tab, moreActive ? "font-medium text-foreground" : "text-muted-foreground")}
+            className={cn(tab, moreActive ? "font-semibold text-primary" : "text-muted-foreground")}
           >
             <span
               className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", moreActive && "bg-primary-soft")}
             >
-              <MoreHorizontal className={cn("size-5", moreActive ? "text-primary" : "text-faint")} />
+              <MoreHorizontal className={cn("size-5", moreActive ? "text-primary" : "text-muted-foreground")} />
             </span>
             Más
           </button>

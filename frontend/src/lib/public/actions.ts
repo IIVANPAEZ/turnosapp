@@ -48,6 +48,8 @@ export type BookingResult =
       status: "pending" | "confirmed";
       serviceName: string;
       durationMinutes: number;
+      /** Código del link "Mi turno" (/t/…). */
+      manageToken: string | null;
     }
   | { ok: false; code: "slot" | "field" | "closed" | "limit" | "error"; message: string };
 
@@ -116,5 +118,6 @@ export async function bookAppointment(values: BookingInput): Promise<BookingResu
     status: row.status === "confirmed" ? "confirmed" : "pending",
     serviceName: row.service_name,
     durationMinutes: row.duration_minutes,
+    manageToken: row.manage_token ?? null,
   };
 }

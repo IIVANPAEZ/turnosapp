@@ -79,10 +79,10 @@ async function IncomeContent({ searchParams }: Pick<PageProps<"/dashboard/ingres
 
       {/* Números principales */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div className="relative overflow-hidden rounded-xl bg-card p-5 ring-1 ring-foreground/[0.07] col-span-2 lg:col-span-1">
+        <div className="relative overflow-hidden rounded-xl bg-card p-5 ring-1 ring-border col-span-2 lg:col-span-1">
           <div className="pointer-events-none absolute -top-20 -right-20 size-48 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
           <p className="relative text-sm text-muted-foreground first-letter:uppercase">Cobrado · {periodText(period)}</p>
-          <p className="relative mt-1 font-mono text-3xl font-semibold tracking-tight tabular">{formatPYG(income.total)}</p>
+          <p className="relative mt-1 text-3xl font-semibold tracking-tight font-mono tabular">{formatPYG(income.total)}</p>
           <p className="relative mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             {delta === null ? (
               "Sin cobros en el período anterior para comparar"
@@ -217,11 +217,11 @@ function Kpi({
   const body = (
     <>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn("mt-1 font-mono text-xl font-semibold tabular", tone === "warning" && "text-warning")}>{value}</p>
+      <p className={cn("mt-1 text-xl font-semibold font-mono tabular", tone === "warning" && "text-warning")}>{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
     </>
   );
-  const className = cn("min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/[0.07] sm:p-5", extra);
+  const className = cn("min-w-0 rounded-xl bg-card p-4 ring-1 ring-border sm:p-5", extra);
   return href ? (
     <a href={href} className={cn(className, "transition-colors hover:ring-line-strong")}>
       {body}
@@ -233,14 +233,14 @@ function Kpi({
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/[0.07]">
+    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-border">
       <h3 className="font-medium">{title}</h3>
       {children}
     </section>
   );
 }
 
-/** Barras horizontales: nombre y monto en texto, barra fina en ámbar. */
+/** Barras horizontales: nombre y monto en texto, barra fina en azul. */
 function Bars({ rows, total }: { rows: Breakdown[]; total: number }) {
   return (
     <ul className="flex flex-col gap-3.5">

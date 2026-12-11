@@ -15,16 +15,14 @@ export const metadata: Metadata = {
 
 export default function ClientTurnPage({ params }: PageProps<"/t/[token]">) {
   return (
-    <main className="glow-ambar min-h-screen">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-8 pb-36 sm:pt-12">
-        {/* El código y los datos del turno se resuelven al visitar: van dentro de Suspense. */}
-        <Suspense fallback={<TurnSkeleton />}>
-          <TurnContent params={params} />
-        </Suspense>
-        <footer className="pt-4 text-center text-xs text-faint">
-          Turnos con <span className="font-medium text-muted-foreground">{APP_NAME}</span>
-        </footer>
-      </div>
+    <main className="min-h-screen bg-background pb-36">
+      {/* El código y los datos del turno se resuelven al visitar: van dentro de Suspense. */}
+      <Suspense fallback={<TurnSkeleton />}>
+        <TurnContent params={params} />
+      </Suspense>
+      <footer className="pt-8 text-center text-xs text-faint">
+        Turnos con <span className="font-medium text-muted-foreground">{APP_NAME}</span>
+      </footer>
     </main>
   );
 }
@@ -39,33 +37,41 @@ async function TurnContent({ params }: Pick<PageProps<"/t/[token]">, "params">) 
 
   return (
     <>
-      <header className="flex items-center gap-4">
-        <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-2xl font-semibold text-primary-foreground shadow-[0_8px_30px_-10px_color-mix(in_oklab,var(--primary)_70%,transparent)]">
-          {turn.business.name.trim().charAt(0).toUpperCase()}
-        </div>
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{turn.business.name}</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Hola {turn.clientName}, este es tu turno</p>
+      <header className="border-b bg-card">
+        <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6 pb-5 sm:pt-8">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-semibold text-primary-foreground">
+            {turn.business.name.trim().charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl leading-tight font-semibold tracking-tight sm:text-2xl">{turn.business.name}</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">Hola {turn.clientName}, este es tu turno</p>
+          </div>
         </div>
       </header>
-      <TurnView turn={turn} today={todayYMD(turn.business.timezone)} maxDays={business?.maxDays ?? 30} />
+      <div className="mx-auto w-full max-w-2xl px-4 pt-5">
+        <TurnView turn={turn} today={todayYMD(turn.business.timezone)} maxDays={business?.maxDays ?? 30} />
+      </div>
     </>
   );
 }
 
 function TurnSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-6" aria-busy="true">
-      <div className="flex items-center gap-4">
-        <div className="size-14 rounded-2xl bg-raised" />
-        <div className="flex flex-col gap-2">
-          <div className="h-7 w-52 rounded bg-raised" />
-          <div className="h-4 w-40 rounded bg-raised/60" />
+    <div className="animate-pulse" aria-busy="true">
+      <div className="border-b bg-card">
+        <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6 pb-5 sm:pt-8">
+          <div className="size-12 rounded-2xl bg-raised" />
+          <div className="flex flex-col gap-2">
+            <div className="h-6 w-48 rounded bg-raised" />
+            <div className="h-4 w-40 rounded bg-inset" />
+          </div>
         </div>
       </div>
-      <div className="h-28 rounded-2xl bg-card" />
-      <div className="h-12 rounded-xl bg-card" />
-      <div className="h-11 rounded-xl bg-card" />
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-5">
+        <div className="h-16 rounded-2xl bg-inset" />
+        <div className="h-72 rounded-2xl bg-card ring-1 ring-border" />
+        <div className="h-11 rounded-xl bg-card ring-1 ring-border" />
+      </div>
     </div>
   );
 }

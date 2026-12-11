@@ -53,7 +53,7 @@ async function MembersList() {
 
 function MembersSkeleton() {
   return (
-    <div className="flex animate-pulse items-center gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/[0.07]" aria-busy="true">
+    <div className="flex animate-pulse items-center gap-4 rounded-xl bg-card p-5 ring-1 ring-border" aria-busy="true">
       <div className="size-12 rounded-full bg-raised" />
       <div className="flex flex-1 flex-col gap-2">
         <div className="h-4 w-40 rounded bg-raised" />

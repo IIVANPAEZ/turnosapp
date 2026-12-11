@@ -47,8 +47,8 @@ export function AgendaToolbar({
   const selected = new Date(y, m - 1, d);
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-2">
         <Button
           variant="outline"
           size="icon"

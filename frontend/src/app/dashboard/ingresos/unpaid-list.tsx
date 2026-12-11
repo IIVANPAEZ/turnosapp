@@ -21,13 +21,13 @@ export function UnpaidList({ items, today }: { items: UnpaidAppointment[]; today
             <div className="flex items-center gap-3">
               <div className="w-20 shrink-0">
                 <p className="text-sm">{a.date === today ? "Hoy" : shortDayLabel(a.date)}</p>
-                <p className="font-mono text-xs text-muted-foreground tabular">{a.start}</p>
+                <p className="text-xs text-muted-foreground font-mono tabular">{a.start}</p>
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{a.clientName}</p>
                 <p className="truncate text-xs text-muted-foreground">{a.serviceName}</p>
               </div>
-              <span className="hidden font-mono text-sm text-muted-foreground tabular sm:block">{formatPYG(a.price)}</span>
+              <span className="hidden text-sm text-muted-foreground font-mono tabular sm:block">{formatPYG(a.price)}</span>
               {open !== a.id && (
                 <button
                   type="button"

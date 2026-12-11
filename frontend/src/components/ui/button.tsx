@@ -8,9 +8,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary font-semibold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_18px_-8px_color-mix(in_oklab,var(--primary)_60%,transparent)] hover:bg-[color-mix(in_oklch,var(--primary),white_10%)]",
+          "bg-primary font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12)] hover:bg-[color-mix(in_oklch,var(--primary),black_12%)]",
         outline:
-          "border-line-strong bg-transparent hover:bg-raised hover:text-foreground aria-expanded:bg-raised aria-expanded:text-foreground",
+          "border-line-strong bg-card hover:bg-inset hover:text-foreground aria-expanded:bg-raised aria-expanded:text-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

@@ -151,7 +151,7 @@ export function SettingsForm({ business, canEdit, today }: SettingsFormProps) {
                 </FieldLabel>
                 <span
                   className={cn(
-                    "font-mono text-xs tabular",
+                    "text-xs font-mono tabular",
                     description.length > DESCRIPTION_MAX ? "text-destructive" : "text-faint",
                   )}
                 >
@@ -472,7 +472,7 @@ function Section({
         <h3 className="font-medium">{title}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
-      <div className="rounded-xl bg-card p-5 ring-1 ring-foreground/[0.07]">{children}</div>
+      <div className="rounded-xl bg-card p-5 ring-1 ring-border">{children}</div>
     </section>
   );
 }

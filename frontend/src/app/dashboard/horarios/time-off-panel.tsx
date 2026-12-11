@@ -111,7 +111,7 @@ export function TimeOffPanel({ items, holidays, canManage, today }: TimeOffPanel
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         {/* Bloqueos próximos */}
-        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
           {items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
               <CalendarOff className="size-5 text-faint" />
@@ -157,7 +157,7 @@ export function TimeOffPanel({ items, holidays, canManage, today }: TimeOffPanel
             <ul className="flex flex-col gap-1">
               {visibleHolidays.map((h) => (
                 <li key={h.date} className="flex items-center gap-3 rounded-lg py-1.5">
-                  <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground tabular first-letter:uppercase">
+                  <span className="w-24 shrink-0 text-xs text-muted-foreground font-mono tabular first-letter:uppercase">
                     {holidayLabel(h.date, today.slice(0, 4))}
                   </span>
                   <span className="min-w-0 flex-1">

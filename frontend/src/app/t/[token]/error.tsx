@@ -5,7 +5,7 @@ import { RotateCcw, TriangleAlert } from "lucide-react";
 /** "Mi turno": si no se pudieron traer los datos (conexión), ofrecer reintentar. */
 export default function TurnError({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <main className="glow-ambar flex min-h-dvh items-center justify-center px-4">
+    <main className="glow-marca flex min-h-dvh items-center justify-center px-4">
       <div className="flex max-w-sm flex-col items-center gap-3 text-center">
         <div className="flex size-14 items-center justify-center rounded-2xl bg-warning-soft text-warning">
           <TriangleAlert className="size-6" />

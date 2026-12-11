@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Logo de TurnoPy: una "T" con un tilde de confirmado ("turno confirmado")
- * dentro de un cuadrado del color de acento (ámbar en oscuro, azul en claro).
+ * dentro de un cuadrado azul rey (el color de acento).
  */
 export function LogoMark({ className }: { className?: string }) {
   return (

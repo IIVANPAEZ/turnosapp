@@ -579,6 +579,7 @@ export type Database = {
         Returns: {
           appointment_id: string
           duration_minutes: number
+          manage_token: string
           price: number
           price_type: Database["public"]["Enums"]["price_type"]
           service_name: string

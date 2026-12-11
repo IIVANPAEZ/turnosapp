@@ -5,7 +5,7 @@ import { APP_NAME } from "@/lib/config";
 /** Página que no existe (por ejemplo, un link viejo del panel). */
 export default function NotFound() {
   return (
-    <main className="glow-ambar flex min-h-dvh items-center justify-center px-4">
+    <main className="glow-marca flex min-h-dvh items-center justify-center px-4">
       <div className="flex max-w-sm flex-col items-center gap-3 text-center">
         <div className="flex size-14 items-center justify-center rounded-2xl border bg-card text-faint">
           <SearchX className="size-6" />

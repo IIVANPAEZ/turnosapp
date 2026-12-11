@@ -133,7 +133,7 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
                 {(["all", "new", "frequent", "lost"] as Filter[]).map((f) => (
                   <Pill key={f} selected={filter === f} onClick={() => setFilter(f)}>
                     {f === "all" ? "Todos" : f === "lost" ? "No volvieron" : `${CLIENT_TAG_LABELS[f]}s`}
-                    <span className="font-mono text-[11px] tabular opacity-70">{counts[f]}</span>
+                    <span className="text-[11px] font-mono tabular opacity-70">{counts[f]}</span>
                   </Pill>
                 ))}
               </div>
@@ -169,7 +169,7 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
               No encontramos clientes{query.trim() ? ` con “${query.trim()}”` : " con ese filtro"}.
             </p>
           ) : (
-            <section className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+            <section className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
               <div className="hidden grid-cols-[minmax(0,1fr)_7rem_8.5rem_4.5rem_7rem] gap-4 border-b px-4 py-2.5 text-xs text-faint md:grid">
                 <span>Cliente</span>
                 <span>Última visita</span>
@@ -236,7 +236,7 @@ function ClientRow({ client: c, today, onOpen }: { client: ClientSummary; today:
             <TagChip key={t} tag={t} />
           ))}
         </span>
-        <span className="block truncate font-mono text-xs text-muted-foreground">{c.phone ?? "Sin celular"}</span>
+        <span className="block truncate font-mono tabular text-xs text-muted-foreground">{c.phone ?? "Sin celular"}</span>
         {/* Celular: resumen en una línea */}
         <span className="mt-0.5 block truncate text-xs text-faint md:hidden">
           {c.next
@@ -252,14 +252,14 @@ function ClientRow({ client: c, today, onOpen }: { client: ClientSummary; today:
         {c.next ? (
           <>
             {c.next.date === today ? "Hoy" : dayMonth(c.next.date, today)}{" "}
-            <span className="font-mono text-muted-foreground tabular">{c.next.time}</span>
+            <span className="text-muted-foreground font-mono tabular">{c.next.time}</span>
           </>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
       </span>
-      <span className="hidden text-right font-mono text-sm tabular md:block">{c.visits}</span>
-      <span className="hidden text-right font-mono text-sm tabular md:block">
+      <span className="hidden text-right text-sm font-mono tabular md:block">{c.visits}</span>
+      <span className="hidden text-right text-sm font-mono tabular md:block">
         {c.totalPaid ? formatPYG(c.totalPaid) : <span className="text-faint">—</span>}
       </span>
     </button>

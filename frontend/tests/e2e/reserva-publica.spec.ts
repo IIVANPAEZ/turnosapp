@@ -4,7 +4,10 @@ import { createBusiness, useSession } from "./support";
 test("un cliente reserva desde la página pública y el negocio lo confirma", async ({ page, context, baseURL }) => {
   const b = await createBusiness("reserva");
 
-  // Cliente sin sesión
+  // Cliente sin sesión, que ya reservó antes en este navegador (nombre y celular recordados)
+  await page.addInitScript(() =>
+    localStorage.setItem("turnosapp:cliente", JSON.stringify({ name: "Rosa Online", phone: "0985 777 888" })),
+  );
   await page.goto(`/${b.slug}`);
   await expect(page.getByRole("heading", { name: "Barbería Don Ivan" })).toBeVisible();
   await page.getByRole("radio", { name: /Barba/ }).click();
@@ -15,12 +18,20 @@ test("un cliente reserva desde la página pública y el negocio lo confirma", as
   const time = (await slot.innerText()).trim();
   await slot.click();
   await page.getByRole("button", { name: "Continuar" }).click();
+  // "Continuar" solo abre el paso 3: no reserva hasta tocar "Confirmar reserva".
+  await expect(page.getByLabel("Nombre y apellido")).toHaveValue("Rosa Online");
+  await page.waitForTimeout(500);
+  await expect(page.getByText("¡Listo, tu turno está reservado!")).toHaveCount(0);
   await page.getByLabel("Nombre y apellido").fill("Rosa Online");
   await page.getByLabel("Celular (WhatsApp)").fill("0985 777 888");
   await page.getByRole("button", { name: "Confirmar reserva" }).click();
   await expect(page.getByText("¡Listo, tu turno está reservado!")).toBeVisible();
   await expect(page.getByText("Por confirmar")).toBeVisible();
   await expect(page.getByText(time).first()).toBeVisible();
+  // "Ver mi turno" lleva al link del cliente
+  await page.getByRole("link", { name: "Ver mi turno" }).click();
+  await expect(page.getByText("Hola Rosa, este es tu turno")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirmo que voy" })).toBeVisible();
 
   // El negocio la ve en Inicio y la confirma
   await useSession(context, b.owner, baseURL!);

@@ -76,8 +76,11 @@ test("el cliente confirma, cambia y cancela desde su link, y el negocio lo ve en
   await expect(page.getByText("cambió el horario")).toBeVisible();
   await expect(page.getByText("canceló su turno")).toBeVisible();
   await expect(page.getByText("Motivo: “Me surgió un viaje”")).toBeVisible();
+  // Se oculta al instante; antes de recargar hay que esperar que el servidor lo guarde.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/dashboard"));
   await page.getByRole("button", { name: "Marcar todo como visto" }).click();
   await expect(page.getByText("Tus clientes hicieron")).toHaveCount(0);
+  await saved;
   await page.reload();
   await expect(page.getByText(/^(Buen día|Buenas tardes|Buenas noches), /)).toBeVisible();
   await expect(page.getByText("Tus clientes hicieron")).toHaveCount(0);

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Configurá tu negocio" };
 
 export default function OnboardingPage() {
   return (
-    <main className="glow-ambar flex min-h-screen flex-col items-center gap-8 px-4 py-8 sm:py-12">
+    <main className="glow-marca flex min-h-screen flex-col items-center gap-8 px-4 py-8 sm:py-12">
       <div className="flex w-full max-w-xl items-center justify-between gap-4">
         <Brand />
         <Steps />
@@ -39,7 +39,7 @@ function Steps() {
       </li>
       <li className="h-px w-6 bg-line-strong" aria-hidden="true" />
       <li className="flex items-center gap-1.5 font-medium" aria-current="step">
-        <span className="flex size-5 items-center justify-center rounded-full bg-primary font-mono text-[10px] text-primary-foreground">
+        <span className="flex size-5 items-center justify-center rounded-full bg-primary font-mono tabular text-[10px] text-primary-foreground">
           2
         </span>
         Tu negocio

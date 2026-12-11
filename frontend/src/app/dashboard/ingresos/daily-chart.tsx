@@ -16,7 +16,7 @@ function niceMax(max: number) {
 }
 
 /**
- * Cobrado por día: una sola serie (ámbar), columnas finas con punta redondeada,
+ * Cobrado por día: una sola serie (azul), columnas finas con punta redondeada,
  * líneas guía tenues y tooltip al pasar el mouse o tocar.
  */
 export function DailyChart({ days, today }: { days: { date: string; total: number }[]; today: string }) {
@@ -29,7 +29,7 @@ export function DailyChart({ days, today }: { days: { date: string; total: numbe
     <figure className="flex flex-col gap-2">
       <div className="relative flex h-48 gap-3">
         {/* Eje Y (líneas guía tenues, números redondos) */}
-        <div className="flex w-[4.75rem] shrink-0 flex-col justify-between pb-6 text-right font-mono text-[11px] whitespace-nowrap text-faint tabular">
+        <div className="flex w-[4.75rem] shrink-0 flex-col justify-between pb-6 text-right text-[11px] whitespace-nowrap text-faint font-mono tabular">
           <span>{formatPYGCompact(top)}</span>
           <span>{formatPYGCompact(top / 2)}</span>
           <span>₲ 0</span>
@@ -67,13 +67,13 @@ export function DailyChart({ days, today }: { days: { date: string; total: numbe
                     style={{ height: d.total > 0 ? `max(2px, ${(d.total / top) * 100}%)` : 0 }}
                   />
                 </span>
-                <span className={"h-6 pt-1.5 font-mono text-[10.5px] tabular " + (d.date === today ? "text-foreground" : "text-faint")}>
+                <span className={"h-6 pt-1.5 text-[10.5px] font-mono tabular " + (d.date === today ? "text-foreground" : "text-faint")}>
                   {i % every === 0 || d.date === today ? Number(d.date.slice(8, 10)) : ""}
                 </span>
                 {active === i && (
                   <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-lg border bg-popover px-2.5 py-1.5 text-left text-xs whitespace-nowrap shadow-lg">
                     <span className="block text-muted-foreground">{dayLabel(d.date)}</span>
-                    <span className="font-mono font-medium text-foreground tabular">{formatPYG(d.total)}</span>
+                    <span className="font-medium text-foreground font-mono tabular">{formatPYG(d.total)}</span>
                   </span>
                 )}
               </button>

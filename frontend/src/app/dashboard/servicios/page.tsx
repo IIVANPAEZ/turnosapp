@@ -33,7 +33,7 @@ function ServicesSkeleton() {
         </div>
         <div className="h-9 w-36 rounded-lg bg-raised" />
       </div>
-      <div className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+      <div className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-border">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex items-center gap-4 px-5 py-4">
             <div className="h-4 flex-1 rounded bg-raised" />

@@ -27,7 +27,7 @@ export function TimeSelect({ value, onChange, invalid, disabled, className, ...a
         aria-invalid={invalid}
         aria-label={aria["aria-label"]}
         className={cn(
-          "h-9 w-full cursor-pointer appearance-none rounded-lg border border-input bg-inset pr-7 pl-2.5 font-mono text-sm tabular transition-colors outline-none",
+          "h-9 w-full cursor-pointer appearance-none rounded-lg border border-input bg-card pr-7 pl-2.5 text-sm font-mono tabular transition-colors outline-none",
           "hover:border-line-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25",
           "disabled:cursor-not-allowed disabled:opacity-50",
           invalid && "border-destructive/60",

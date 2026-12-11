@@ -1,21 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Instrument_Sans, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
 import { APP_NAME, SITE_URL } from "@/lib/config";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
-import { THEME_COLORS, THEME_SCRIPT } from "@/components/theme/theme-script";
 import "./globals.css";
 
-// Interfaz y títulos: geométrica, con carácter pero muy legible en el celular.
-const grotesk = Space_Grotesk({
-  variable: "--font-grotesk",
+// Tipografía del diseño de Stitch que eligió el usuario:
+// títulos y encabezados (h1–h4 y la marca).
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
-// Horas y montos: monoespaciada para que los números queden alineados.
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
+// Textos, botones, pestañas y navegación.
+const instrument = Instrument_Sans({
+  variable: "--font-instrument",
   subsets: ["latin"],
-  weight: ["400", "500"],
+});
+
+// Horarios, contadores, montos y links: números alineados.
+const splineMono = Spline_Sans_Mono({
+  variable: "--font-spline-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -24,28 +30,20 @@ export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Gestión de turnos para cualquier negocio que trabaje con citas.",
   // iPhone: "Agregar a inicio" la abre a pantalla completa (ícono: app/apple-icon.png).
-  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  // Barra del navegador según el tema del sistema (el script del <head> la ajusta si se eligió otro).
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
-    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
-  ],
-  colorScheme: "light dark",
+  // Un solo tema (blanco + azul): barra del navegador blanca, sin modo oscuro.
+  themeColor: "#ffffff",
+  colorScheme: "light",
   // Usa toda la pantalla del iPhone; cada barra fija respeta env(safe-area-inset-*).
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: el script del <head> agrega .dark/.light antes de React.
-    <html lang="es" className={`${grotesk.variable} ${jetbrains.variable} h-full antialiased`} suppressHydrationWarning>
-      <head>
-        {/* Tema (claro / oscuro / automático) aplicado antes de dibujar: sin parpadeo. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
+    <html lang="es" className={`${jakarta.variable} ${instrument.variable} ${splineMono.variable} h-full antialiased`}>
       <body className="min-h-full">
         <OfflineBanner />
         {children}

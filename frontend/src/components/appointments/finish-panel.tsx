@@ -46,14 +46,14 @@ export function FinishPanel({ price, title = "¿Cómo te pagó?", onSubmit, onCa
       <div className="flex items-center justify-between gap-3">
         <p className="font-medium whitespace-nowrap">{title}</p>
         <label className="flex h-10 w-[8.5rem] items-center gap-1.5 rounded-lg border bg-inset px-3 focus-within:border-ring">
-          <span className="font-mono text-sm text-muted-foreground">₲</span>
+          <span className="font-mono tabular text-sm text-muted-foreground">₲</span>
           <input
             inputMode="numeric"
             aria-label="Monto cobrado"
             value={digits ? formatThousands(Number(digits)) : ""}
             onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").slice(0, 9))}
             placeholder="0"
-            className="w-full min-w-0 bg-transparent text-right font-mono text-[15px] tabular outline-none"
+            className="w-full min-w-0 bg-transparent text-right text-[15px] font-mono tabular outline-none"
           />
         </label>
       </div>

@@ -54,17 +54,17 @@ export function CategoryPicker({ value, inputProps, error, disabled }: CategoryP
             <label
               key={c.value}
               className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-xl border bg-inset p-3 transition-colors",
+                "flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 transition-colors",
                 "has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
                 "has-disabled:cursor-not-allowed has-disabled:opacity-60",
-                selected ? "border-primary/70 bg-primary-soft" : "hover:border-line-strong hover:bg-card",
+                selected ? "border-primary/70 bg-primary-soft" : "hover:border-line-strong hover:bg-inset",
               )}
             >
               <input type="radio" value={c.value} className="sr-only" disabled={disabled} {...inputProps} />
               <span
                 className={cn(
                   "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
-                  selected ? "bg-primary text-primary-foreground" : "bg-raised text-muted-foreground",
+                  selected ? "bg-primary text-primary-foreground" : "bg-inset text-muted-foreground",
                 )}
               >
                 <Icon className="size-4" />

@@ -18,7 +18,7 @@ const FEATURES = [
  */
 export function BrandHero({ className }: { className?: string }) {
   return (
-    <section className={cn("glow-ambar relative flex flex-col overflow-hidden", className)}>
+    <section className={cn("glow-marca relative flex flex-col overflow-hidden", className)}>
       <div className="relative flex flex-1 flex-col gap-8 px-6 pt-8 pb-8 sm:px-10 lg:justify-between lg:px-14 lg:py-12">
         <Brand />
 

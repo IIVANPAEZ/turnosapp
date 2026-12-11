@@ -152,7 +152,7 @@ export function MessageEditor({ values, onChange, businessName, today, disabled,
               </button>
             ))}
           </div>
-          <span className={cn("font-mono text-xs tabular", value.length > TEMPLATE_MAX ? "text-destructive" : "text-faint")}>
+          <span className={cn("text-xs font-mono tabular", value.length > TEMPLATE_MAX ? "text-destructive" : "text-faint")}>
             {value.length}/{TEMPLATE_MAX}
           </span>
         </div>

@@ -101,10 +101,10 @@ export function WeekEditor({ memberId, initialWeek, canEdit, timeZone, today }: 
   return (
     <div className="flex flex-col gap-6">
       {/* Vista semanal con "la tira del día" */}
-      <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/[0.07]">
+      <section className="rounded-xl bg-card p-5 ring-1 ring-border">
         <div className="mb-4 flex items-baseline justify-between gap-3">
           <h3 className="font-medium">Tu semana de un vistazo</h3>
-          <span className="font-mono text-xs text-muted-foreground tabular">
+          <span className="text-xs text-muted-foreground font-mono tabular">
             {isEmpty ? "Sin horario" : `${weeklyTotal(week)} por semana`}
           </span>
         </div>
@@ -126,7 +126,7 @@ export function WeekEditor({ memberId, initialWeek, canEdit, timeZone, today }: 
                   showNow={d.value === today}
                   emptyLabel="Cerrado"
                 />
-                <span className="text-right font-mono text-xs text-muted-foreground tabular">
+                <span className="text-right text-xs text-muted-foreground font-mono tabular">
                   {ranges.length ? dayTotal(ranges) : "—"}
                 </span>
               </div>
@@ -163,7 +163,7 @@ export function WeekEditor({ memberId, initialWeek, canEdit, timeZone, today }: 
       )}
 
       {/* Editor día por día */}
-      <section className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+      <section className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
         <ul className="divide-y">
           {WEEKDAYS.map((d) => {
             const ranges = week[d.value];
@@ -411,7 +411,7 @@ function PauseEditor({
               setEnd(toTime(toMinutes(start) + p.minutes));
             }}
             className={cn(
-              "h-8 rounded-lg border px-3 font-mono text-xs transition-colors tabular",
+              "h-8 rounded-lg border px-3 text-xs transition-colors font-mono tabular",
               minutes === p.minutes
                 ? "border-primary/70 bg-primary-soft text-primary"
                 : "bg-card text-muted-foreground hover:border-line-strong hover:text-foreground",
@@ -441,7 +441,7 @@ function HourScale({ from, to }: { from: number; to: number }) {
   const hours: number[] = [];
   for (let h = from; h <= to; h += 2) hours.push(h);
   return (
-    <div className="relative mt-1 h-3 font-mono text-[10px] text-faint tabular" aria-hidden="true">
+    <div className="relative mt-1 h-3 text-[10px] text-faint font-mono tabular" aria-hidden="true">
       {hours.map((h) => (
         <span
           key={h}

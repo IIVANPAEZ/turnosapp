@@ -54,7 +54,7 @@ export function useSlugAvailability(slug: string, currentSlug?: string): SlugSta
 /** Input con el prefijo del dominio. Recibe las props de register("slug"). */
 export function SlugInput(props: React.ComponentProps<typeof Input>) {
   return (
-    <div className="flex items-center rounded-lg border border-input bg-inset transition-colors hover:border-line-strong focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25">
+    <div className="flex items-center rounded-lg border border-input bg-card transition-colors hover:border-line-strong focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25">
       <span className="pl-3 font-mono text-[13px] text-faint select-none">{PUBLIC_SITE_DOMAIN}/</span>
       <Input
         autoCapitalize="none"

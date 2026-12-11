@@ -156,7 +156,7 @@ export function ServiceForm({ service, onDone, onCancel }: ServiceFormProps) {
             ) : (
               <FieldDescription>
                 Tus clientes ven:{" "}
-                <span className="font-mono text-foreground">
+                <span className="font-mono tabular text-foreground">
                   {priceType === "from" ? "desde " : ""}
                   {formatPYG(price ?? 0)}
                 </span>
@@ -171,7 +171,7 @@ export function ServiceForm({ service, onDone, onCancel }: ServiceFormProps) {
               </FieldLabel>
               <span
                 className={cn(
-                  "font-mono text-xs tabular",
+                  "text-xs font-mono tabular",
                   description.length > SERVICE_DESCRIPTION_MAX ? "text-destructive" : "text-faint",
                 )}
               >

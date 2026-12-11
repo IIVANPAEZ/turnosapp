@@ -43,9 +43,8 @@ export function BookingLinkCard({ businessName, slug, displayUrl, status, shared
   };
 
   return (
-    <section id="tu-pagina" className="relative scroll-mt-6 overflow-hidden rounded-xl bg-card p-5 ring-1 ring-foreground/[0.07]">
-      <div className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
-      <div className="relative flex flex-col gap-4">
+    <section id="tu-pagina" className="scroll-mt-6 rounded-xl bg-card p-4 ring-1 ring-border sm:p-5">
+      <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
             <Globe className="size-5" />
@@ -64,7 +63,7 @@ export function BookingLinkCard({ businessName, slug, displayUrl, status, shared
         </div>
 
         <div>
-          <h3 className="font-medium">Tu página de reservas</h3>
+          <h3 className="text-[15px] font-semibold">Tu página de reservas</h3>
           <p className="mt-1 text-sm text-muted-foreground">{status.text}</p>
         </div>
 
@@ -74,9 +73,9 @@ export function BookingLinkCard({ businessName, slug, displayUrl, status, shared
             type="button"
             onClick={copy}
             aria-live="polite"
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-raised px-2.5 text-xs font-medium transition-colors hover:bg-[color-mix(in_oklab,var(--raised),white_6%)]"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--primary),black_12%)]"
           >
-            {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
             {copied ? "Copiado" : "Copiar"}
           </button>
         </div>
@@ -85,7 +84,7 @@ export function BookingLinkCard({ businessName, slug, displayUrl, status, shared
           <Link
             href={`/${slug}`}
             target="_blank"
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border text-sm font-medium transition-colors hover:border-line-strong"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-card text-sm font-medium transition-colors hover:bg-inset"
           >
             <ExternalLink className="size-4" /> Ver mi página
           </Link>

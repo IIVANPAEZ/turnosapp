@@ -120,7 +120,7 @@ export function ServicesManager({ services, category, canEdit }: ServicesManager
           </p>
         )
       ) : (
-        <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+        <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-border">
           {optimistic.map((s) => (
             <li key={s.id} className={cn("flex items-center gap-3 px-4 py-3.5 sm:px-5", !s.isActive && "bg-inset/40")}>
               <button
@@ -143,12 +143,12 @@ export function ServicesManager({ services, category, canEdit }: ServicesManager
                   )}
                 </span>
                 <span className="flex shrink-0 items-center gap-3">
-                  <span className="rounded-md bg-raised px-2 py-0.5 font-mono text-xs text-secondary-foreground tabular">
+                  <span className="rounded-md bg-raised px-2 py-0.5 text-xs text-secondary-foreground font-mono tabular">
                     {formatDuration(s.durationMinutes)}
                   </span>
                   <span
                     className={cn(
-                      "font-mono text-sm tabular sm:w-36 sm:text-right",
+                      "text-sm font-mono tabular sm:w-36 sm:text-right",
                       s.isActive ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
@@ -327,8 +327,8 @@ function TemplatesPicker({
                     {checked && <Check className="size-3.5" strokeWidth={3} />}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{t.name}</span>
-                  <span className="font-mono text-xs text-muted-foreground tabular">{formatDuration(t.durationMinutes)}</span>
-                  <span className="w-32 text-right font-mono text-xs whitespace-nowrap text-secondary-foreground tabular">
+                  <span className="text-xs text-muted-foreground font-mono tabular">{formatDuration(t.durationMinutes)}</span>
+                  <span className="w-32 text-right text-xs whitespace-nowrap text-secondary-foreground font-mono tabular">
                     {t.priceType === "from" && "desde "}
                     {formatPYG(t.price)}
                   </span>

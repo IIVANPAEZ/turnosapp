@@ -46,7 +46,7 @@ export function DurationPicker({ value, onChange, invalid, id }: DurationPickerP
                 onChange(m);
               }}
               className={cn(
-                "h-9 rounded-lg border font-mono text-[13px] transition-colors tabular",
+                "h-9 rounded-lg border text-[13px] transition-colors font-mono tabular",
                 selected
                   ? "border-primary/70 bg-primary-soft text-primary"
                   : "bg-inset text-muted-foreground hover:border-line-strong hover:text-foreground",
@@ -78,7 +78,7 @@ export function DurationPicker({ value, onChange, invalid, id }: DurationPickerP
           <Button type="button" variant="outline" size="icon" onClick={() => step(-5)} aria-label="Restar 5 minutos">
             <Minus />
           </Button>
-          <div className="flex h-9 min-w-32 flex-1 items-center justify-center rounded-lg border bg-inset font-mono text-sm tabular">
+          <div className="flex h-9 min-w-32 flex-1 items-center justify-center rounded-lg border bg-inset text-sm font-mono tabular">
             {formatDuration(current)}
           </div>
           <Button type="button" variant="outline" size="icon" onClick={() => step(5)} aria-label="Sumar 5 minutos">

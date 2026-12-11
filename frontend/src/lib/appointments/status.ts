@@ -31,9 +31,9 @@ export const STATUS_LABELS: Record<AppointmentStatus, string> = {
 
 /** Clases del chip de cada estado (tokens del sistema de diseño). */
 export const STATUS_STYLES: Record<AppointmentStatus | "rescheduled" | "in_progress", string> = {
-  pending: "bg-raised text-muted-foreground",
-  confirmed: "bg-primary-soft text-primary",
-  completed: "bg-success-soft text-success",
+  pending: "bg-primary-soft text-primary",
+  confirmed: "bg-success-soft text-success",
+  completed: "bg-raised text-secondary-foreground",
   cancelled: "bg-destructive/10 text-destructive",
   no_show: "bg-warning-soft text-warning",
   rescheduled: "bg-now-soft text-now",

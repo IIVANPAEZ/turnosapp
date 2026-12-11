@@ -131,7 +131,7 @@ export function DayStrip({
             aria-hidden={!rangeLabels}
           >
             {rangeLabels && (
-              <span className="truncate px-1 font-mono text-[11px] text-primary tabular">
+              <span className="truncate px-1 text-[11px] text-primary font-mono tabular">
                 {shortTime(r.start)}–{shortTime(r.end)}
               </span>
             )}
@@ -166,7 +166,7 @@ export function DayStrip({
       </div>
 
       {(hourScale ?? !compact) && (
-        <div className="relative mt-1.5 h-3 font-mono text-[10px] text-faint tabular" aria-hidden="true">
+        <div className="relative mt-1.5 h-3 text-[10px] text-faint font-mono tabular" aria-hidden="true">
           {hours.map((h) => (
             <span
               key={h}

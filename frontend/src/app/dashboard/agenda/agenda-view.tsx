@@ -19,7 +19,7 @@ const SLOT = 30;
 
 /** Rayado diagonal para lo que está cerrado (igual que en Horarios). */
 const CLOSED_PATTERN = "repeating-linear-gradient(-45deg, transparent 0 6px, var(--hatch) 6px 7px)";
-/** Rayado ámbar para los bloqueos. */
+/** Rayado naranja para los bloqueos. */
 const BLOCK_PATTERN = "repeating-linear-gradient(-45deg, var(--hatch-warning) 0 6px, transparent 6px 12px)";
 
 function subscribeMinute(cb: () => void) {
@@ -99,7 +99,7 @@ export function AgendaView({ days, view, timeZone, onCreate, highlightId, onOpen
       {/* Celular: lista por día */}
       <ul className="flex flex-col gap-3 md:hidden">
         {days.map((d) => (
-          <li key={d.date} className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+          <li key={d.date} className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
             <Link
               href={agendaHref(d.date, "dia")}
               className={cn("flex items-baseline justify-between gap-3 px-4 py-3", d.isToday && "bg-primary-soft")}
@@ -144,7 +144,7 @@ function DaySummary({ day }: { day: AgendaDay }) {
       ) : day.hours.length ? (
         <span>
           Atendés{" "}
-          <span className="font-mono text-foreground tabular">
+          <span className="text-foreground font-mono tabular">
             {day.hours.map((r) => `${r.start}–${r.end}`).join(" · ")}
           </span>
         </span>
@@ -180,7 +180,7 @@ function AgendaGrid({
   const nowSlot = days.some((d) => d.isToday) && now >= 0 ? Math.floor(now / SLOT) * SLOT : -1;
 
   return (
-    <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+    <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-border">
       <div
         className="grid"
         style={{
@@ -352,8 +352,8 @@ function AppointmentChip({
         }
       }}
       className={cn(
-        "min-w-0 rounded-md border-l-[3px] bg-raised px-2 py-1.5 ring-1 ring-foreground/6 transition-shadow",
-        onOpen && "cursor-pointer outline-none hover:bg-[color-mix(in_oklab,var(--raised),white_4%)] focus-visible:ring-2 focus-visible:ring-ring",
+        "min-w-0 rounded-md border-l-[3px] bg-card px-2 py-1.5 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-border transition-shadow",
+        onOpen && "cursor-pointer outline-none hover:bg-primary-soft/60 focus-visible:ring-2 focus-visible:ring-ring",
         a.status === "completed" && "opacity-75",
         highlighted && "animate-pulse ring-2 ring-primary",
       )}
@@ -377,7 +377,7 @@ function AppointmentChip({
         </>
       ) : (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-mono text-xs text-muted-foreground tabular">
+          <span className="text-xs text-muted-foreground font-mono tabular">
             {a.start}–{a.end}
           </span>
           <span className="min-w-0 truncate text-sm font-medium">{a.clientName}</span>
@@ -406,10 +406,10 @@ function AppointmentChip({
 /** Puntito de color del estado (para la semana, donde no entra el texto). */
 function StatusDot({ status }: { status: AgendaAppointment["status"] }) {
   const color: Record<AgendaAppointment["status"], string> = {
-    pending: "bg-muted-foreground",
-    confirmed: "bg-primary",
+    pending: "bg-primary",
+    confirmed: "bg-success",
     in_progress: "bg-primary ring-2 ring-primary/30",
-    completed: "bg-success",
+    completed: "bg-muted-foreground",
     cancelled: "bg-destructive",
     no_show: "bg-warning",
   };
@@ -449,8 +449,8 @@ function ListRow({
     >
       <span className="h-8 w-0.75 shrink-0 rounded-full" style={{ backgroundColor: a.memberColor }} aria-hidden="true" />
       <div className="w-18 shrink-0">
-        <p className={cn("font-mono text-sm tabular", muted && "text-muted-foreground")}>{a.start}</p>
-        <p className="font-mono text-[11px] text-faint tabular">{a.end}</p>
+        <p className={cn("text-sm font-mono tabular", muted && "text-muted-foreground")}>{a.start}</p>
+        <p className="text-[11px] text-faint font-mono tabular">{a.end}</p>
       </div>
       <div className="min-w-0 flex-1">
         <p className={cn("truncate text-sm font-medium", muted && "text-muted-foreground")}>{a.clientName}</p>
@@ -474,7 +474,7 @@ function InactiveList({ appointments, onOpen }: { appointments: AgendaAppointmen
   if (!appointments.length) return null;
   const n = appointments.length;
   return (
-    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.07]">
+    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

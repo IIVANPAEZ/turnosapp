@@ -19,8 +19,8 @@ const manifest: MetadataRoute.Manifest = {
   scope: "/",
   display: "standalone",
   orientation: "portrait",
-  background_color: "#121417",
-  theme_color: "#121417",
+  background_color: "#ffffff",
+  theme_color: "#ffffff",
   categories: ["business", "productivity"],
   icons: [
     { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

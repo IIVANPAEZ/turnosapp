@@ -143,7 +143,7 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
           </div>
           <p className="text-sm text-muted-foreground first-letter:uppercase">
             {longDayLabel(a.date, Number(today.slice(0, 4)))} ·{" "}
-            <span className="font-mono text-foreground tabular">
+            <span className="text-foreground font-mono tabular">
               {a.start}–{a.end}
             </span>
           </p>
@@ -218,7 +218,7 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Contacto</p>
-              <p className="font-mono text-sm">{a.clientPhone ?? "Sin celular"}</p>
+              <p className="font-mono tabular text-sm">{a.clientPhone ?? "Sin celular"}</p>
               {a.clientId && (
                 <Link
                   href={`/dashboard/clientes?cliente=${a.clientId}`}
@@ -643,7 +643,7 @@ function ReschedulePanel({
                 setManual(false);
               }}
               className={cn(
-                "h-8 rounded-lg border px-2.5 font-mono text-[13px] transition-colors tabular",
+                "h-8 rounded-lg border px-2.5 text-[13px] transition-colors font-mono tabular",
                 time === s ? "border-primary/70 bg-primary-soft text-primary" : "bg-card text-muted-foreground hover:text-foreground",
               )}
             >

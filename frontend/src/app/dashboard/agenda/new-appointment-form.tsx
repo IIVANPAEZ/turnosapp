@@ -202,8 +202,8 @@ export function NewAppointmentForm({
                       {selected && <Check className="size-3" strokeWidth={3} />}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
-                    <span className="font-mono text-xs text-muted-foreground tabular">{formatDuration(s.durationMinutes)}</span>
-                    <span className="text-right font-mono text-xs whitespace-nowrap text-secondary-foreground tabular">
+                    <span className="text-xs text-muted-foreground font-mono tabular">{formatDuration(s.durationMinutes)}</span>
+                    <span className="text-right text-xs whitespace-nowrap text-secondary-foreground font-mono tabular">
                       {s.priceType === "from" && "desde "}
                       {formatPYG(s.price)}
                     </span>
@@ -215,7 +215,7 @@ export function NewAppointmentForm({
           {service && (
             <div className="flex flex-col gap-2">
               <p className="text-xs text-muted-foreground">
-                Duración: <span className="font-mono text-foreground">{formatDuration(duration)}</span>
+                Duración: <span className="font-mono tabular text-foreground">{formatDuration(duration)}</span>
                 {duration !== service.durationMinutes && " (ajustada)"} ·{" "}
                 <button type="button" className="text-primary hover:underline" onClick={() => setAdjustDuration((v) => !v)}>
                   {adjustDuration ? "Listo" : "Ajustar"}
@@ -291,7 +291,7 @@ export function NewAppointmentForm({
                                 if (error?.field === "time") setError(null);
                               }}
                               className={cn(
-                                "h-8 rounded-lg border px-2.5 font-mono text-[13px] transition-colors tabular",
+                                "h-8 rounded-lg border px-2.5 text-[13px] transition-colors font-mono tabular",
                                 time === s
                                   ? "border-primary/70 bg-primary-soft text-primary"
                                   : "bg-inset text-muted-foreground hover:border-line-strong hover:text-foreground",
@@ -454,7 +454,7 @@ function ClientPicker({
       <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary-soft px-3 py-2.5">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{value.client.name}</p>
-          <p className="font-mono text-xs text-muted-foreground">{value.client.phone ?? "Sin celular"}</p>
+          <p className="font-mono tabular text-xs text-muted-foreground">{value.client.phone ?? "Sin celular"}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
           Cambiar
@@ -534,7 +534,7 @@ function ClientPicker({
                 className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-raised"
               >
                 <span className="truncate font-medium">{c.name}</span>
-                <span className="font-mono text-xs text-muted-foreground">{c.phone ?? "Sin celular"}</span>
+                <span className="font-mono tabular text-xs text-muted-foreground">{c.phone ?? "Sin celular"}</span>
               </button>
             </li>
           ))}

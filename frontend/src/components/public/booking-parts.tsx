@@ -1,22 +1,124 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MONTHS_SHORT, WEEKDAYS_LONG, WEEKDAYS_SHORT, weekdayOf } from "@/lib/time/zone";
 
 /** Piezas compartidas por la reserva online y "Mi turno". */
 
+/** Barra fija abajo: lo elegido + la acción principal. Sólida y con sombra, para que se note. */
 export function BottomBar({ title, subtitle, children }: { title: string; subtitle: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-popover/95 backdrop-blur">
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card shadow-[0_-10px_30px_-14px_rgb(15_23_42/0.25)]">
       <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{title}</p>
-          <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+          <p className="truncate text-sm font-semibold">{title}</p>
+          <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
         </div>
         {children}
       </div>
     </div>
+  );
+}
+
+/** Botón principal de la barra de abajo. Apagado, dice lo que falta ("Elegí un horario"). */
+export function BarButton({ className, ...props }: React.ComponentProps<"button">) {
+  return (
+    <button
+      {...props}
+      className={cn(
+        "flex h-12 shrink-0 items-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--primary),black_12%)]",
+        "disabled:bg-raised disabled:text-muted-foreground",
+        className,
+      )}
+    />
+  );
+}
+
+/** "Paso 2 de 3" + barra de progreso. */
+export function StepProgress({ step, total, label }: { step: number; total: number; label: string }) {
+  return (
+    <div className="flex flex-col gap-2" aria-live="polite">
+      <p className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-semibold text-primary">
+          Paso {step} de {total}
+        </span>
+        <span className="text-muted-foreground">{label}</span>
+      </p>
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }} aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={cn("h-1.5 rounded-full", i < step ? "bg-primary" : "bg-raised")} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type StepState = "active" | "done" | "todo";
+
+/**
+ * Un paso del recorrido en su propia tarjeta blanca.
+ * - active: abierto, número en azul.
+ * - done: cerrado en una línea con ✓ verde, lo elegido y "Cambiar".
+ * - todo: gris, todavía no se puede usar.
+ */
+export function StepCard({
+  n,
+  title,
+  state,
+  summary,
+  onEdit,
+  editLabel = "Cambiar",
+  id,
+  children,
+}: {
+  n: number;
+  title: string;
+  state: StepState;
+  /** Lo elegido, para el paso hecho ("Barba · 30 min · ₲ 40.000"). */
+  summary?: React.ReactNode;
+  onEdit?: () => void;
+  editLabel?: string;
+  id?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className={cn(
+        "scroll-mt-4 rounded-2xl bg-card ring-1 transition-shadow",
+        state === "active" ? "ring-primary/30 shadow-[0_8px_30px_-18px_rgb(30_64_175/0.45)]" : "ring-border",
+        state === "todo" && "bg-card/60",
+      )}
+    >
+      <div className={cn("flex items-center gap-3 px-4 py-3.5 sm:px-5", state === "active" && "pb-1 sm:pb-1")}>
+        <span
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+            state === "active" && "bg-primary text-primary-foreground",
+            state === "done" && "bg-success text-primary-foreground",
+            state === "todo" && "bg-inset text-faint",
+          )}
+          aria-hidden="true"
+        >
+          {state === "done" ? <Check className="size-4" strokeWidth={3} /> : n}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className={cn("text-base font-semibold", state === "todo" && "text-faint")}>{title}</h2>
+          {state === "done" && summary && <p className="truncate text-sm text-muted-foreground">{summary}</p>}
+        </div>
+        {state === "done" && onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
+          >
+            {editLabel}
+          </button>
+        )}
+      </div>
+      {state === "active" && <div className="px-4 pt-3 pb-4 sm:px-5 sm:pb-5">{children}</div>}
+    </section>
   );
 }
 
@@ -53,17 +155,17 @@ export function WeekPicker({
       : `${Number(first.slice(8, 10))} ${month(first)} – ${Number(last.slice(8, 10))} ${month(last)}`;
   const title = week === 0 ? "Esta semana" : week === 1 ? "La semana que viene" : `Semana del ${Number(first.slice(8, 10))} ${month(first)}`;
   const arrow =
-    "flex size-10 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground disabled:pointer-events-none disabled:opacity-30";
+    "flex size-10 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-card text-foreground transition-colors hover:bg-inset disabled:pointer-events-none disabled:opacity-30";
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <button type="button" className={arrow} disabled={week <= 0} onClick={() => onWeek(week - 1)} aria-label="Semana anterior">
           <ChevronLeft className="size-5" />
         </button>
         <div className="min-w-0 flex-1 text-center" aria-live="polite">
-          <p className="text-sm font-medium">{title}</p>
-          <p className="text-xs text-muted-foreground">{range}</p>
+          <p className="text-[15px] font-semibold">{title}</p>
+          <p className="text-sm text-muted-foreground">{range}</p>
         </div>
         <button type="button" className={arrow} disabled={week >= maxWeek} onClick={() => onWeek(week + 1)} aria-label="Semana siguiente">
           <ChevronRight className="size-5" />
@@ -74,7 +176,8 @@ export function WeekPicker({
           const outside = d < today || d > lastAllowed;
           const count = slotsByDay[d]?.length;
           const known = count !== undefined;
-          const disabled = outside || !known || count === 0;
+          const full = known && count === 0;
+          const disabled = outside || !known || full;
           const selected = d === selectedDay;
           return (
             <button
@@ -87,45 +190,66 @@ export function WeekPicker({
                 outside ? "no disponible" : !known ? "cargando" : count ? `${count} horarios libres` : "sin lugar"
               }`}
               className={cn(
-                "flex min-w-0 flex-col items-center gap-0.5 rounded-xl border px-0.5 py-2.5 transition-colors",
+                "flex min-w-0 flex-col items-center rounded-xl border px-0.5 pt-2 pb-1.5 transition-colors",
                 selected
-                  ? "border-primary/70 bg-primary-soft"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : disabled
-                    ? "border-transparent bg-inset/60"
-                    : "bg-card hover:border-line-strong",
+                    ? "border-transparent bg-transparent"
+                    : "border-line-strong bg-card hover:border-primary/60 hover:bg-primary-soft",
               )}
             >
-              <span className={cn("text-[11px]", selected ? "text-primary" : "text-muted-foreground")}>
+              <span
+                className={cn(
+                  "text-[11px] font-medium",
+                  selected ? "text-primary-foreground/85" : disabled ? "text-faint" : "text-muted-foreground",
+                )}
+              >
                 {d === today ? "Hoy" : WEEKDAYS_SHORT[weekdayOf(d)]}
               </span>
-              <span className={cn("text-lg leading-tight font-semibold tabular", outside && "text-faint")}>
+              <span
+                className={cn(
+                  "text-lg leading-tight font-semibold tabular",
+                  disabled && !selected && "text-faint line-through decoration-faint/60",
+                )}
+              >
                 {Number(d.slice(8, 10))}
               </span>
               <span
                 className={cn(
-                  "font-mono text-[11px] tabular",
-                  outside || (known && !count) ? "text-faint" : "text-success",
+                  "mt-0.5 text-[10px] leading-tight font-medium whitespace-nowrap",
+                  selected ? "text-primary-foreground" : full ? "text-faint" : "text-success",
                 )}
                 aria-hidden="true"
               >
-                {outside ? "" : !known ? (loading ? "…" : "") : count ? count : "—"}
+                {outside ? " " : !known ? (loading ? "…" : " ") : count ? `${count} libres` : "lleno"}
               </span>
             </button>
           );
         })}
       </div>
-      <p className="text-center text-[11px] text-faint">El número es la cantidad de horarios libres.</p>
     </div>
   );
 }
 
+/** Título con número, para pantallas que no usan StepCard. */
 export function StepTitle({ n, title }: { n: number; title: string }) {
   return (
-    <h2 className="flex items-center gap-2.5 font-medium">
-      <span className="flex size-6 items-center justify-center rounded-full bg-raised font-mono text-xs text-muted-foreground">
+    <h2 className="flex items-center gap-2.5 text-base font-semibold">
+      <span className="flex size-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
         {n}
       </span>
       {title}
     </h2>
+  );
+}
+
+/** Bloque de fecha (día corto / número / mes). */
+export function DateBadge({ date, className }: { date: string; className?: string }) {
+  return (
+    <div className={cn("flex w-14 shrink-0 flex-col items-center rounded-xl bg-primary-soft py-2 text-primary", className)}>
+      <span className="text-[11px] font-semibold uppercase">{WEEKDAYS_SHORT[weekdayOf(date)]}</span>
+      <span className="text-xl leading-tight font-semibold tabular">{Number(date.slice(8, 10))}</span>
+      <span className="text-[11px]">{MONTHS_SHORT[Number(date.slice(5, 7)) - 1]}</span>
+    </div>
   );
 }

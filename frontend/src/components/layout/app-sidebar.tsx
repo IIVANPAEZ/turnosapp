@@ -4,7 +4,7 @@ import { Brand } from "./brand";
 import { SidebarNav } from "./sidebar-nav";
 import { SignOutButton } from "./sign-out-button";
 
-/** Sidebar fija para pantallas medianas en adelante. Mismo fondo que el contenido. */
+/** Barra lateral blanca, fija para pantallas medianas en adelante. */
 export function AppSidebar() {
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
