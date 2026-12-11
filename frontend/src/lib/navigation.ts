@@ -6,7 +6,6 @@ import {
   Clock,
   UserRound,
   Wallet,
-  MessageCircle,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -41,9 +40,10 @@ export const dashboardNav: NavSection[] = [
     ],
   },
   {
-    label: "Conexiones",
+    // WhatsApp (conectar el número por QR) está oculto hasta que se construya:
+    // volver a agregar { href: "/dashboard/whatsapp", label: "WhatsApp", icon: MessageCircle }.
+    label: "Cuenta",
     items: [
-      { href: "/dashboard/whatsapp", label: "WhatsApp", icon: MessageCircle },
       { href: "/dashboard/configuracion", label: "Configuración", icon: Settings },
     ],
   },

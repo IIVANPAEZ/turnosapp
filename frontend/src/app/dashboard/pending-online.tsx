@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 import type { PendingOnline as Item } from "@/lib/agenda/data";
 import { setAppointmentStatus } from "@/lib/agenda/actions";
 import { shortDayLabel } from "@/lib/time/zone";
-import { messages, relativeDay, whatsAppLink } from "@/lib/whatsapp";
+import { messages, whatsAppLink } from "@/lib/whatsapp";
+import { useMessageTemplates } from "@/components/appointments/message-templates";
 import { agendaHref } from "./agenda/agenda-toolbar";
 
 type PendingOnlineProps = {
@@ -18,8 +19,8 @@ type PendingOnlineProps = {
 };
 
 /**
- * Inicio → "Reservas online por confirmar": confirmar con un toque y avisarle
- * al cliente por WhatsApp, sin ir a la agenda.
+ * Inicio → "Reservas online por confirmar": dos acciones separadas, sin ir a la agenda:
+ * "Confirmar" (solo cambia el estado) y "WhatsApp" (le pide al cliente que confirme).
  */
 export function PendingOnline({ items, total, businessName, today }: PendingOnlineProps) {
   // Las confirmadas desaparecen de la lista del servidor; se quedan acá para poder avisarle al cliente.
@@ -82,16 +83,21 @@ function Row({
   today: string;
   onConfirmed: (item: Item) => void;
 }) {
+  const templates = useMessageTemplates();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const data = { clientName: item.clientName, serviceName: item.serviceName, date: item.date, time: item.start, businessName, today };
-  // Antes de confirmar: escribirle; después: mandarle la confirmación.
-  const chat = whatsAppLink(
-    item.clientPhone,
-    done
-      ? messages.confirmation(data)
-      : `Hola ${item.clientName.split(" ")[0]}, te escribo por tu reserva de ${item.serviceName} para ${relativeDay(item.date, today)} a las ${item.start}. ${businessName}`,
-  );
+  const data = {
+    clientName: item.clientName,
+    serviceName: item.serviceName,
+    date: item.date,
+    time: item.start,
+    businessName,
+    today,
+    manageToken: item.manageToken,
+    templates,
+  };
+  // Le pide al cliente que confirme que va; se puede mandar antes o después de confirmar.
+  const chat = whatsAppLink(item.clientPhone, messages.confirmation(data));
 
   const confirm = () => {
     setError(null);
@@ -120,48 +126,34 @@ function Row({
         {error && <p className="mt-0.5 text-xs text-destructive">{error}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        {chat && (
+          <a
+            href={chat}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Pedirle confirmación a ${item.clientName} por WhatsApp`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-2.5 text-xs font-medium text-success transition-colors hover:bg-success/20"
+          >
+            <MessageCircle className="size-3.5" /> WhatsApp
+          </a>
+        )}
         {done ? (
-          <>
-            <span className="flex items-center gap-1 text-xs text-success">
-              <Check className="size-3.5" /> Confirmado
-            </span>
-            {chat && (
-              <a
-                href={chat}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-2.5 text-xs font-medium text-success transition-colors hover:bg-success/20"
-              >
-                <MessageCircle className="size-3.5" /> Avisarle
-              </a>
-            )}
-          </>
+          <span className="inline-flex h-8 items-center gap-1 px-1 text-xs text-success">
+            <Check className="size-3.5" /> Confirmado
+          </span>
         ) : (
-          <>
-            {chat && (
-              <a
-                href={chat}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Escribirle a ${item.clientName} por WhatsApp`}
-                className="inline-flex size-8 items-center justify-center rounded-lg border border-success/30 bg-success-soft text-success transition-colors hover:bg-success/20"
-              >
-                <MessageCircle className="size-4" />
-              </a>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={pending}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity",
+              pending && "opacity-60",
             )}
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={pending}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity",
-                pending && "opacity-60",
-              )}
-            >
-              {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" strokeWidth={3} />}
-              Confirmar
-            </button>
-          </>
+          >
+            {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" strokeWidth={3} />}
+            Confirmar
+          </button>
         )}
       </div>
     </li>

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
+import type { MessageTemplates } from "@/lib/whatsapp";
 
 /**
  * Data Access Layer: único lugar donde el servidor resuelve "quién es el
@@ -128,6 +129,10 @@ export type BusinessSettings = {
   bookingAutoConfirm: boolean;
   /** Primera vez que alguien del negocio copió o compartió el link (Primeros pasos). */
   bookingLinkSharedAt: string | null;
+  /** Hasta cuántas horas antes el cliente puede cancelar o cambiar desde su link (2, 12 o 24). */
+  clientChangeMinHours: number;
+  /** Mensajes de WhatsApp propios (null = el texto de TurnoPy). */
+  messageTemplates: MessageTemplates;
 };
 
 /** Datos editables del negocio actual (pantalla de Configuración). */
@@ -139,7 +144,7 @@ export const getBusinessSettings = cache(async (): Promise<BusinessSettings | nu
   const { data, error } = await supabase
     .from("businesses")
     .select(
-      "id, name, slug, category, description, whatsapp, address, city, booking_enabled, booking_min_notice_minutes, booking_max_days, booking_auto_confirm, booking_link_shared_at",
+      "id, name, slug, category, description, whatsapp, address, city, booking_enabled, booking_min_notice_minutes, booking_max_days, booking_auto_confirm, booking_link_shared_at, client_change_min_hours, message_confirmation, message_reminder, message_rescheduled, message_cancelled",
     )
     .eq("id", current.business.id)
     .single();
@@ -159,6 +164,13 @@ export const getBusinessSettings = cache(async (): Promise<BusinessSettings | nu
     bookingMaxDays: data.booking_max_days,
     bookingAutoConfirm: data.booking_auto_confirm,
     bookingLinkSharedAt: data.booking_link_shared_at,
+    clientChangeMinHours: data.client_change_min_hours,
+    messageTemplates: {
+      confirmation: data.message_confirmation,
+      reminder: data.message_reminder,
+      rescheduled: data.message_rescheduled,
+      cancelled: data.message_cancelled,
+    },
   };
 });
 

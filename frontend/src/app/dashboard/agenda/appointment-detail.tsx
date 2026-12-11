@@ -47,6 +47,7 @@ import {
 import { checkTime, freeSlots } from "@/lib/agenda/slots";
 import { localParts, longDayLabel, WEEKDAYS_LONG, weekdayOf } from "@/lib/time/zone";
 import { messages, whatsAppLink } from "@/lib/whatsapp";
+import { useMessageTemplates } from "@/components/appointments/message-templates";
 import { agendaHref, type AgendaView } from "./agenda-toolbar";
 
 type AppointmentDetailProps = {
@@ -65,6 +66,7 @@ type FollowUp = { kind: "cancelled" | "rescheduled"; date: string; time: string 
 const CANCEL_REASONS = ["Lo pidió el cliente", "No puedo atender", "Se enfermó"];
 
 export function AppointmentDetail({ appointment: a, businessName, timeZone, today, view, onChanged }: AppointmentDetailProps) {
+  const templates = useMessageTemplates();
   const [panel, setPanel] = useState<Panel>("none");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +99,16 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
       return null;
     };
 
-  const messageData = { clientName: a.clientName, serviceName: a.serviceName, date: a.date, time: a.start, businessName, today };
+  const messageData = {
+    clientName: a.clientName,
+    serviceName: a.serviceName,
+    date: a.date,
+    time: a.start,
+    businessName,
+    today,
+    manageToken: a.manageToken,
+    templates,
+  };
   const confirmLink = whatsAppLink(a.clientPhone, messages.confirmation(messageData));
   const reminderLink = whatsAppLink(a.clientPhone, messages.reminder(messageData));
 
@@ -227,7 +238,7 @@ export function AppointmentDetail({ appointment: a, businessName, timeZone, toda
             <div className="flex flex-wrap gap-2">
               {confirmLink && (
                 <WhatsAppButton href={confirmLink}>
-                  <ThumbsUp className="size-4" /> Enviar confirmación
+                  <ThumbsUp className="size-4" /> Pedir confirmación
                 </WhatsAppButton>
               )}
               {reminderLink && (
@@ -466,7 +477,18 @@ function FollowUpCard({
   businessName: string;
   today: string;
 }) {
-  const data = { clientName: a.clientName, serviceName: a.serviceName, date: followUp.date, time: followUp.time, businessName, today };
+  const templates = useMessageTemplates();
+  // El link del turno viejo lleva al turno nuevo (sigue la reprogramación).
+  const data = {
+    clientName: a.clientName,
+    serviceName: a.serviceName,
+    date: followUp.date,
+    time: followUp.time,
+    businessName,
+    today,
+    manageToken: a.manageToken,
+    templates,
+  };
   const link = whatsAppLink(a.clientPhone, followUp.kind === "cancelled" ? messages.cancelled(data) : messages.rescheduled(data));
   if (!link) return null;
   return (

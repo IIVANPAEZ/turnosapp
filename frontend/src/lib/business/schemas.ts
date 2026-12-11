@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Database } from "@/lib/supabase/database.types";
+import { TEMPLATE_MAX } from "@/lib/whatsapp";
 import { slugProblem } from "./slug";
 
 export type BusinessCategory = Database["public"]["Enums"]["business_category"];
@@ -79,6 +80,15 @@ export const MAX_DAYS_OPTIONS = [
   { value: 180, label: "6 meses" },
 ] as const;
 
+/** Link "Mi turno": hasta cuántas horas antes el cliente puede cancelar o cambiar (CHECK de la base). */
+export const CLIENT_CHANGE_OPTIONS = [
+  { value: 2, label: "Hasta 2 h antes" },
+  { value: 12, label: "Hasta 12 h antes" },
+  { value: 24, label: "Hasta 1 día antes" },
+] as const;
+
+const templateField = optionalText(TEMPLATE_MAX);
+
 export const businessSettingsSchema = z.object({
   name: nameField,
   category: categoryField,
@@ -92,6 +102,16 @@ export const businessSettingsSchema = z.object({
   bookingMinNotice: z.number().int().min(0).max(10080),
   bookingMaxDays: z.number().int().min(1).max(365),
   bookingAutoConfirm: z.boolean(),
+  clientChangeMinHours: z.number().refine((v) => CLIENT_CHANGE_OPTIONS.some((o) => o.value === v), {
+    error: "Elegí una opción",
+  }),
+  // Vacío o igual al texto de TurnoPy = se guarda null (sigue al texto de TurnoPy).
+  messages: z.object({
+    confirmation: templateField,
+    reminder: templateField,
+    rescheduled: templateField,
+    cancelled: templateField,
+  }),
 });
 
 export type OnboardingInput = z.input<typeof onboardingSchema>;

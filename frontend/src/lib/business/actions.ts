@@ -12,6 +12,7 @@ import {
   type OnboardingInput,
 } from "./schemas";
 import { slugProblem } from "./slug";
+import { DEFAULT_TEMPLATES, type MessageKind } from "@/lib/whatsapp";
 
 export type SlugAvailability =
   | { status: "available" }
@@ -121,7 +122,12 @@ export async function updateBusiness(input: BusinessSettingsInput): Promise<Upda
   const parsed = businessSettingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisá los datos del formulario." };
   const { name, slug, category, description, whatsapp, address, city } = parsed.data;
-  const { bookingEnabled, bookingMinNotice, bookingMaxDays, bookingAutoConfirm } = parsed.data;
+  const { bookingEnabled, bookingMinNotice, bookingMaxDays, bookingAutoConfirm, clientChangeMinHours } = parsed.data;
+  // Un mensaje vacío o igual al de TurnoPy no se guarda: así, si TurnoPy mejora el texto, le llega.
+  const custom = (kind: MessageKind) => {
+    const text = parsed.data.messages[kind].trim();
+    return text && text !== DEFAULT_TEMPLATES[kind] ? text : null;
+  };
 
   const current = await getCurrentBusiness();
   if (!current) redirect("/login?next=/dashboard/configuracion");
@@ -146,6 +152,11 @@ export async function updateBusiness(input: BusinessSettingsInput): Promise<Upda
       booking_min_notice_minutes: bookingMinNotice,
       booking_max_days: bookingMaxDays,
       booking_auto_confirm: bookingAutoConfirm,
+      client_change_min_hours: clientChangeMinHours,
+      message_confirmation: custom("confirmation"),
+      message_reminder: custom("reminder"),
+      message_rescheduled: custom("rescheduled"),
+      message_cancelled: custom("cancelled"),
     })
     .eq("id", current.business.id)
     .select("id");

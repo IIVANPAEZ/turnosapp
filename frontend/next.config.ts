@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Sin el botón "N" de Next.js en desarrollo (no aparece en producción, pero molesta al revisar).
+  devIndicators: false,
   partialPrefetching: true,
   experimental: {
     // Aviso "Sin conexión" (useOffline) y reintento automático de navegaciones y acciones.

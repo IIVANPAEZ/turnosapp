@@ -48,6 +48,8 @@ export type AgendaAppointment = {
   startedAt: string | null;
   /** Cobro vigente (un solo cobro por turno). */
   payment: { id: string; amount: number; method: "cash" | "transfer" } | null;
+  /** Código del link "Mi turno" del cliente (/t/<código>). */
+  manageToken: string;
 };
 
 export type AgendaBlock = { startMin: number; endMin: number; label: string; allDay: boolean };
@@ -88,7 +90,7 @@ export const getAgenda = cache(async (from: string, days: number): Promise<Agend
   let apptQuery = supabase
     .from("appointments")
     .select(
-      "id, member_id, starts_at, ends_at, status, service_name, price, price_type, notes, cancel_reason, rescheduled_to, source, started_at, client:clients (id, full_name, phone), member:business_members (color, display_name), payments (id, amount, method, voided_at)",
+      "id, manage_token, member_id, starts_at, ends_at, status, service_name, price, price_type, notes, cancel_reason, rescheduled_to, source, started_at, client:clients (id, full_name, phone), member:business_members (color, display_name), payments (id, amount, method, voided_at)",
     )
     .eq("business_id", current.business.id)
     .gte("starts_at", rangeStart.toISOString())
@@ -168,6 +170,7 @@ export const getAgenda = cache(async (from: string, days: number): Promise<Agend
         const p = a.payments.find((x) => !x.voided_at);
         return p ? { id: p.id, amount: p.amount, method: p.method } : null;
       })(),
+      manageToken: a.manage_token,
     };
     const occupies =
       !a.rescheduled_to &&
@@ -212,6 +215,7 @@ export type PendingOnline = {
   clientPhone: string | null;
   serviceName: string;
   memberName: string;
+  manageToken: string;
 };
 
 /**
@@ -227,7 +231,7 @@ export const getPendingOnline = cache(async (): Promise<{ items: PendingOnline[]
   const supabase = await createClient();
   let query = supabase
     .from("appointments")
-    .select("id, starts_at, service_name, client:clients (full_name, phone), member:business_members (display_name)", {
+    .select("id, manage_token, starts_at, service_name, client:clients (full_name, phone), member:business_members (display_name)", {
       count: "exact",
     })
     .eq("business_id", current.business.id)
@@ -254,7 +258,88 @@ export const getPendingOnline = cache(async (): Promise<{ items: PendingOnline[]
         clientPhone: a.client?.phone ?? null,
         serviceName: a.service_name,
         memberName: a.member?.display_name ?? "",
+        manageToken: a.manage_token,
       };
     }),
   };
+});
+
+export type ClientActivity = {
+  id: string;
+  action: "confirmed" | "cancelled" | "rescheduled";
+  /** Cuándo lo hizo: "hoy 14:05" · "ayer 09:10" · "Lun 14 10:00" */
+  when: string;
+  clientName: string;
+  clientPhone: string | null;
+  serviceName: string;
+  memberName: string;
+  /** Turno (el original, si lo cambió de horario). */
+  date: string;
+  start: string;
+  /** A dónde lo cambió (solo "rescheduled"). */
+  newDate: string | null;
+  newStart: string | null;
+  cancelReason: string | null;
+};
+
+/**
+ * Lo que hicieron los clientes desde su link "Mi turno" y nadie marcó como visto
+ * (últimos 30 días). Dueño/admin ven las de todo el equipo; un profesional, solo las suyas.
+ */
+export const getClientActivity = cache(async (): Promise<ClientActivity[]> => {
+  const current = await getCurrentBusiness();
+  if (!current) return [];
+  const tz = current.business.timezone;
+  const seesEveryone = current.member.role === "owner" || current.member.role === "admin";
+
+  const supabase = await createClient();
+  let query = supabase
+    .from("appointments")
+    .select(
+      "id, client_action, client_action_at, starts_at, service_name, cancel_reason, rescheduled_to, client:clients (full_name, phone), member:business_members (display_name)",
+    )
+    .eq("business_id", current.business.id)
+    .not("client_action", "is", null)
+    .is("client_action_seen_at", null)
+    .gte("client_action_at", new Date(Date.now() - 30 * 86_400_000).toISOString())
+    .order("client_action_at", { ascending: false })
+    .limit(20);
+  if (!seesEveryone) query = query.eq("member_id", current.member.id);
+
+  const { data, error } = await query;
+  if (error) throw new Error(`No se pudieron leer los avisos de clientes: ${error.message}`);
+
+  // Turnos nuevos de los que se cambiaron de horario.
+  const movedIds = data.map((a) => a.rescheduled_to).filter((id): id is string => !!id);
+  const movedTo = new Map<string, { date: string; start: string }>();
+  if (movedIds.length) {
+    const { data: moved } = await supabase.from("appointments").select("id, starts_at").in("id", movedIds);
+    for (const m of moved ?? []) {
+      const p = localParts(new Date(m.starts_at), tz);
+      movedTo.set(m.id, { date: p.ymd, start: p.hhmm });
+    }
+  }
+
+  const today = todayYMD(tz);
+  const yesterday = addDays(today, -1);
+  return data.map((a) => {
+    const s = localParts(new Date(a.starts_at), tz);
+    const at = localParts(new Date(a.client_action_at!), tz);
+    const day = at.ymd === today ? "hoy" : at.ymd === yesterday ? "ayer" : shortDayLabel(at.ymd);
+    const moved = a.rescheduled_to ? movedTo.get(a.rescheduled_to) : undefined;
+    return {
+      id: a.id,
+      action: a.client_action as ClientActivity["action"],
+      when: `${day} ${at.hhmm}`,
+      clientName: a.client?.full_name ?? "Cliente",
+      clientPhone: a.client?.phone ?? null,
+      serviceName: a.service_name,
+      memberName: a.member?.display_name ?? "",
+      date: s.ymd,
+      start: s.hhmm,
+      newDate: moved?.date ?? null,
+      newStart: moved?.start ?? null,
+      cancelReason: a.cancel_reason,
+    };
+  });
 });

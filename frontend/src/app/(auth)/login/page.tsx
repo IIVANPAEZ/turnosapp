@@ -15,7 +15,7 @@ export default function LoginPage() {
         <>
           ¿No tenés cuenta?{" "}
           <Link href="/registro" className="font-medium text-foreground hover:underline">
-            Registrate gratis
+            Creá tu cuenta
           </Link>
         </>
       }

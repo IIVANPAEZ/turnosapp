@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { requireBusiness } from "@/lib/auth/dal";
+import { getBusinessSettings, requireBusiness } from "@/lib/auth/dal";
+import { MessageTemplatesProvider } from "@/components/appointments/message-templates";
+import { NO_CUSTOM_TEMPLATES } from "@/lib/whatsapp";
 import { getAgenda } from "@/lib/agenda/data";
 import { getServices } from "@/lib/services/data";
 import { addDays, isYMD, longDayLabel, MONTHS_SHORT, shortDayLabel, startOfWeek, todayYMD, weekRangeLabel } from "@/lib/time/zone";
@@ -30,32 +32,34 @@ async function AgendaContent({ searchParams }: Pick<PageProps<"/dashboard/agenda
   const from = view === "semana" ? startOfWeek(date) : date;
   const step = view === "semana" ? 7 : 1;
 
-  const [days, services] = await Promise.all([getAgenda(from, step), getServices()]);
+  const [days, services, settings] = await Promise.all([getAgenda(from, step), getServices(), getBusinessSettings()]);
   const currentYear = Number(today.slice(0, 4));
 
   return (
-    <AgendaScreen
-      toolbar={{
-        date,
-        view,
-        title: view === "semana" ? weekRangeLabel(from) : longDayLabel(date, currentYear),
-        shortTitle:
-          view === "semana" ? shortWeekLabel(from) : `${shortDayLabel(date)} ${MONTHS_SHORT[Number(date.slice(5, 7)) - 1]}`,
-        prev: addDays(from, -step),
-        next: addDays(from, step),
-        today,
-        isCurrent: view === "semana" ? startOfWeek(today) === from : date === today,
-      }}
-      days={days}
-      view={view}
-      timeZone={tz}
-      today={today}
-      businessName={business.name}
-      // Solo servicios activos: los pausados no se ofrecen al cargar turnos.
-      services={services
-        .filter((s) => s.isActive)
-        .map((s) => ({ id: s.id, name: s.name, durationMinutes: s.durationMinutes, price: s.price, priceType: s.priceType }))}
-    />
+    <MessageTemplatesProvider templates={settings?.messageTemplates ?? NO_CUSTOM_TEMPLATES}>
+      <AgendaScreen
+        toolbar={{
+          date,
+          view,
+          title: view === "semana" ? weekRangeLabel(from) : longDayLabel(date, currentYear),
+          shortTitle:
+            view === "semana" ? shortWeekLabel(from) : `${shortDayLabel(date)} ${MONTHS_SHORT[Number(date.slice(5, 7)) - 1]}`,
+          prev: addDays(from, -step),
+          next: addDays(from, step),
+          today,
+          isCurrent: view === "semana" ? startOfWeek(today) === from : date === today,
+        }}
+        days={days}
+        view={view}
+        timeZone={tz}
+        today={today}
+        businessName={business.name}
+        // Solo servicios activos: los pausados no se ofrecen al cargar turnos.
+        services={services
+          .filter((s) => s.isActive)
+          .map((s) => ({ id: s.id, name: s.name, durationMinutes: s.durationMinutes, price: s.price, priceType: s.priceType }))}
+      />
+    </MessageTemplatesProvider>
   );
 }
 

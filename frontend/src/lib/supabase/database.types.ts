@@ -18,11 +18,15 @@ export type Database = {
         Row: {
           business_id: string
           cancel_reason: string | null
+          client_action: string | null
+          client_action_at: string | null
+          client_action_seen_at: string | null
           client_id: string
           created_at: string
           created_by: string | null
           ends_at: string
           id: string
+          manage_token: string
           member_id: string
           notes: string | null
           price: number
@@ -37,14 +41,19 @@ export type Database = {
           status_changed_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           cancel_reason?: string | null
+          client_action?: string | null
+          client_action_at?: string | null
+          client_action_seen_at?: string | null
           client_id: string
           created_at?: string
           created_by?: string | null
           ends_at: string
           id?: string
+          manage_token?: string
           member_id: string
           notes?: string | null
           price: number
@@ -62,11 +71,15 @@ export type Database = {
         Update: {
           business_id?: string
           cancel_reason?: string | null
+          client_action?: string | null
+          client_action_at?: string | null
+          client_action_seen_at?: string | null
           client_id?: string
           created_at?: string
           created_by?: string | null
           ends_at?: string
           id?: string
+          manage_token?: string
           member_id?: string
           notes?: string | null
           price?: number
@@ -132,6 +145,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           color?: string
@@ -176,10 +190,15 @@ export type Database = {
           booking_min_notice_minutes: number
           category: Database["public"]["Enums"]["business_category"]
           city: string | null
+          client_change_min_hours: number
           created_at: string
           currency: string
           description: string | null
           id: string
+          message_cancelled: string | null
+          message_confirmation: string | null
+          message_reminder: string | null
+          message_rescheduled: string | null
           name: string
           phone: string | null
           slug: string
@@ -187,6 +206,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           booking_auto_confirm?: boolean
@@ -196,10 +216,15 @@ export type Database = {
           booking_min_notice_minutes?: number
           category?: Database["public"]["Enums"]["business_category"]
           city?: string | null
+          client_change_min_hours?: number
           created_at?: string
           currency?: string
           description?: string | null
           id?: string
+          message_cancelled?: string | null
+          message_confirmation?: string | null
+          message_reminder?: string | null
+          message_rescheduled?: string | null
           name: string
           phone?: string | null
           slug: string
@@ -216,10 +241,15 @@ export type Database = {
           booking_min_notice_minutes?: number
           category?: Database["public"]["Enums"]["business_category"]
           city?: string | null
+          client_change_min_hours?: number
           created_at?: string
           currency?: string
           description?: string | null
           id?: string
+          message_cancelled?: string | null
+          message_confirmation?: string | null
+          message_reminder?: string | null
+          message_rescheduled?: string | null
           name?: string
           phone?: string | null
           slug?: string
@@ -240,6 +270,7 @@ export type Database = {
           phone_key: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -247,7 +278,7 @@ export type Database = {
           id?: string
           notes?: string | null
           phone?: string | null
-          phone_key?: string | null
+          phone_key?: never
           updated_at?: string
         }
         Update: {
@@ -257,7 +288,7 @@ export type Database = {
           id?: string
           notes?: string | null
           phone?: string | null
-          phone_key?: string | null
+          phone_key?: never
           updated_at?: string
         }
         Relationships: [
@@ -287,6 +318,7 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           appointment_id: string
@@ -358,6 +390,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -388,6 +421,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -436,6 +470,7 @@ export type Database = {
           reason: string | null
           starts_at: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean
           business_id: string
@@ -485,6 +520,7 @@ export type Database = {
           start_time: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -549,6 +585,41 @@ export type Database = {
           status: Database["public"]["Enums"]["appointment_status"]
         }[]
       }
+      client_appointment: {
+        Args: { p_token: string }
+        Returns: {
+          booking_enabled: boolean
+          business_address: string
+          business_city: string
+          business_name: string
+          business_slug: string
+          business_whatsapp: string
+          can_change: boolean
+          can_confirm: boolean
+          can_reschedule: boolean
+          change_until: string
+          client_action: string
+          client_name: string
+          day: string
+          end_time: string
+          price: number
+          price_type: Database["public"]["Enums"]["price_type"]
+          service_name: string
+          start_time: string
+          status: Database["public"]["Enums"]["appointment_status"]
+          timezone: string
+          token: string
+          was_rescheduled: boolean
+        }[]
+      }
+      client_cancel_appointment: {
+        Args: { p_reason?: string; p_token: string }
+        Returns: undefined
+      }
+      client_confirm_appointment: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
       client_overview: {
         Args: { p_business_id: string; p_member_id?: string }
         Returns: {
@@ -562,6 +633,17 @@ export type Database = {
           phone: string
           total_paid: number
           visits: number
+        }[]
+      }
+      client_reschedule_appointment: {
+        Args: { p_date: string; p_time: string; p_token: string }
+        Returns: string
+      }
+      client_reschedule_slots: {
+        Args: { p_days?: number; p_from: string; p_token: string }
+        Returns: {
+          day: string
+          slot: string
         }[]
       }
       create_appointment: {
@@ -598,7 +680,10 @@ export type Database = {
         Returns: undefined
       }
       is_slug_available: { Args: { p_slug: string }; Returns: boolean }
-      mark_booking_link_shared: { Args: never; Returns: undefined }
+      mark_booking_link_shared: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       public_availability: {
         Args: {
           p_days?: number

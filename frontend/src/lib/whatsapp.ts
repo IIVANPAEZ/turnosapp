@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/config";
 import { addDays, WEEKDAYS_LONG, weekdayOf } from "@/lib/time/zone";
 
 /**
@@ -30,29 +31,104 @@ export function relativeDay(date: string, today: string): string {
   return `el ${WEEKDAYS_LONG[weekdayOf(date)].toLowerCase()} ${Number(date.slice(8, 10))}`;
 }
 
-type MessageData = {
+/** Los 4 mensajes que se le mandan al cliente. */
+export type MessageKind = "confirmation" | "reminder" | "rescheduled" | "cancelled";
+
+/** Mensajes propios del negocio (null = el texto de TurnoPy). */
+export type MessageTemplates = Record<MessageKind, string | null>;
+
+export const NO_CUSTOM_TEMPLATES: MessageTemplates = {
+  confirmation: null,
+  reminder: null,
+  rescheduled: null,
+  cancelled: null,
+};
+
+export const TEMPLATE_MAX = 500;
+
+/** Datos que se pueden insertar en un mensaje: {nombre}, {servicio}, {dia}, {hora}, {negocio}. */
+export const TEMPLATE_FIELDS = [
+  { key: "nombre", label: "Nombre" },
+  { key: "servicio", label: "Servicio" },
+  { key: "dia", label: "Día" },
+  { key: "hora", label: "Hora" },
+  { key: "negocio", label: "Negocio" },
+] as const;
+
+/** Textos de TurnoPy (los que se usan si el negocio no escribió los suyos). */
+export const DEFAULT_TEMPLATES: Record<MessageKind, string> = {
+  confirmation:
+    "Hola {nombre}, tenés un turno de {servicio} {dia} a las {hora} en {negocio}. ¿Nos confirmás que venís? Si necesitás cancelar o cambiar el horario, avisanos por acá.",
+  reminder: "Hola {nombre}, te recuerdo tu turno de {servicio} {dia} a las {hora} en {negocio}.",
+  rescheduled: "Hola {nombre}, tu turno de {servicio} pasó a {dia} a las {hora}. Cualquier cosa avisame. {negocio}",
+  cancelled:
+    "Hola {nombre}, tu turno de {servicio} de {dia} a las {hora} quedó cancelado. Cuando quieras coordinamos otro. {negocio}",
+};
+
+/** El cancelado no lleva link: el turno ya no existe. */
+export const KIND_HAS_LINK: Record<MessageKind, boolean> = {
+  confirmation: true,
+  reminder: true,
+  rescheduled: true,
+  cancelled: false,
+};
+
+export type MessageData = {
   clientName: string;
   serviceName: string;
   date: string;
   time: string;
   businessName: string;
   today: string;
+  /** Código del link "Mi turno" (si se pasa, el mensaje termina con el link). */
+  manageToken?: string | null;
+  /** Mensajes propios del negocio. */
+  templates?: MessageTemplates;
 };
+
+/** Link "Mi turno" del cliente: ahí confirma, cancela o cambia el horario. */
+export function clientTurnUrl(token: string): string {
+  return `${SITE_URL}/t/${token}`;
+}
+
+/** Línea que la app agrega siempre al final (menos en el cancelado). */
+export function turnLinkLine(url: string): string {
+  return `Confirmá, cambiá o cancelá tu turno acá: ${url}`;
+}
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
-/** "a" + "el lunes 23" → "al lunes 23" · "de" + "el lunes 23" → "del lunes 23" · "a" + "mañana" → "a mañana" */
-function withPreposition(prep: "a" | "de", day: string) {
-  return day.startsWith("el ") ? `${prep === "a" ? "al" : "del"} ${day.slice(3)}` : `${prep} ${day}`;
+/**
+ * Completa una plantilla. {dia} es "hoy" · "mañana" · "el lunes 30", y se
+ * contrae con la palabra de antes: "a {dia}" → "al lunes 30", "de {dia}" → "del lunes 30".
+ * Lo que no sea un dato conocido queda tal cual.
+ */
+export function fillTemplate(template: string, d: Omit<MessageData, "templates" | "manageToken">): string {
+  const day = relativeDay(d.date, d.today);
+  const values: Record<string, string> = {
+    nombre: firstName(d.clientName),
+    servicio: d.serviceName,
+    hora: d.time,
+    negocio: d.businessName,
+  };
+  return template
+    .replace(/(?<!\p{L})(a|de|A|De) \{dia\}/gu, (_, prep: string) =>
+      day.startsWith("el ") ? `${prep.toLowerCase() === "a" ? "al" : "del"} ${day.slice(3)}` : `${prep} ${day}`,
+    )
+    .replace(/\{(\p{L}+)\}/gu, (match, key: string) => (key === "dia" ? day : (values[key] ?? match)));
+}
+
+function build(kind: MessageKind, d: MessageData): string {
+  const custom = d.templates?.[kind]?.trim();
+  const text = fillTemplate(custom || DEFAULT_TEMPLATES[kind], d);
+  return KIND_HAS_LINK[kind] && d.manageToken ? `${text}\n\n${turnLinkLine(clientTurnUrl(d.manageToken))}` : text;
 }
 
 export const messages = {
-  confirmation: (d: MessageData) =>
-    `Hola ${firstName(d.clientName)}, te confirmo tu turno de ${d.serviceName} ${relativeDay(d.date, d.today)} a las ${d.time} en ${d.businessName}. ¡Te esperamos!`,
-  reminder: (d: MessageData) =>
-    `Hola ${firstName(d.clientName)}, te recuerdo tu turno de ${d.serviceName} ${relativeDay(d.date, d.today)} a las ${d.time} en ${d.businessName}.`,
-  rescheduled: (d: MessageData) =>
-    `Hola ${firstName(d.clientName)}, tu turno de ${d.serviceName} pasó ${withPreposition("a", relativeDay(d.date, d.today))} a las ${d.time}. Cualquier cosa avisame. ${d.businessName}`,
-  cancelled: (d: MessageData) =>
-    `Hola ${firstName(d.clientName)}, tu turno de ${d.serviceName} ${withPreposition("de", relativeDay(d.date, d.today))} a las ${d.time} quedó cancelado. Cuando quieras coordinamos otro. ${d.businessName}`,
+  /** Le pide al cliente que confirme que va (no le confirma nada). */
+  confirmation: (d: MessageData) => build("confirmation", d),
+  reminder: (d: MessageData) => build("reminder", d),
+  rescheduled: (d: MessageData) => build("rescheduled", d),
+  /** Sin link: el turno ya no existe. */
+  cancelled: (d: MessageData) => build("cancelled", d),
 };

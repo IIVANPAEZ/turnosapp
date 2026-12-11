@@ -74,9 +74,16 @@ describe("validaciones de formularios", () => {
       bookingMinNotice: 30,
       bookingMaxDays: 90,
       bookingAutoConfirm: false,
+      clientChangeMinHours: 12,
+      messages: { confirmation: "", reminder: "Hola {nombre}", rescheduled: "", cancelled: "" },
     };
     expect(businessSettingsSchema.safeParse(base).success).toBe(true);
     expect(businessSettingsSchema.safeParse({ ...base, bookingMaxDays: 0 }).success).toBe(false);
     expect(businessSettingsSchema.safeParse({ ...base, bookingMinNotice: 20000 }).success).toBe(false);
+    // Link "Mi turno": solo 2, 12 o 24 h · mensajes de hasta 500 caracteres.
+    expect(businessSettingsSchema.safeParse({ ...base, clientChangeMinHours: 6 }).success).toBe(false);
+    expect(
+      businessSettingsSchema.safeParse({ ...base, messages: { ...base.messages, cancelled: "x".repeat(501) } }).success,
+    ).toBe(false);
   });
 });

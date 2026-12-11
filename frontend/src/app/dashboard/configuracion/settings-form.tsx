@@ -17,15 +17,20 @@ import type { BusinessSettings } from "@/lib/auth/dal";
 import { updateBusiness } from "@/lib/business/actions";
 import {
   businessSettingsSchema,
+  CLIENT_CHANGE_OPTIONS,
   DESCRIPTION_MAX,
   MAX_DAYS_OPTIONS,
   MIN_NOTICE_OPTIONS,
 } from "@/lib/business/schemas";
+import { DEFAULT_TEMPLATES } from "@/lib/whatsapp";
+import { MessageEditor } from "./message-editor";
 
 type SettingsFormProps = {
   business: BusinessSettings;
   /** Dueño/admin: puede editar. El resto ve los datos en solo lectura. */
   canEdit: boolean;
+  /** "YYYY-MM-DD" de hoy en la zona del negocio (para los ejemplos de mensajes). */
+  today: string;
 };
 
 function toFormValues(b: BusinessSettings) {
@@ -41,10 +46,18 @@ function toFormValues(b: BusinessSettings) {
     bookingMinNotice: b.bookingMinNotice,
     bookingMaxDays: b.bookingMaxDays,
     bookingAutoConfirm: b.bookingAutoConfirm,
+    clientChangeMinHours: b.clientChangeMinHours,
+    // Si el negocio no escribió el suyo, se muestra el de TurnoPy para editarlo.
+    messages: {
+      confirmation: b.messageTemplates.confirmation ?? DEFAULT_TEMPLATES.confirmation,
+      reminder: b.messageTemplates.reminder ?? DEFAULT_TEMPLATES.reminder,
+      rescheduled: b.messageTemplates.rescheduled ?? DEFAULT_TEMPLATES.rescheduled,
+      cancelled: b.messageTemplates.cancelled ?? DEFAULT_TEMPLATES.cancelled,
+    },
   };
 }
 
-export function SettingsForm({ business, canEdit }: SettingsFormProps) {
+export function SettingsForm({ business, canEdit, today }: SettingsFormProps) {
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -71,6 +84,9 @@ export function SettingsForm({ business, canEdit }: SettingsFormProps) {
   const bookingMinNotice = useWatch({ control, name: "bookingMinNotice" });
   const bookingMaxDays = useWatch({ control, name: "bookingMaxDays" });
   const bookingAutoConfirm = useWatch({ control, name: "bookingAutoConfirm" });
+  const clientChangeMinHours = useWatch({ control, name: "clientChangeMinHours" });
+  const messages = useWatch({ control, name: "messages" });
+  const businessName = useWatch({ control, name: "name" });
   const slugStatus = useSlugAvailability(slug, savedSlug);
   const slugTaken = slugStatus.status === "taken";
   const slugChanged = slug !== savedSlug;
@@ -240,6 +256,46 @@ export function SettingsForm({ business, canEdit }: SettingsFormProps) {
               />
             </div>
           </FieldGroup>
+        </Section>
+
+        <Section
+          title="Link “Mi turno”"
+          description="Va al final de tus mensajes. Ahí el cliente confirma, cancela o cambia el horario, sin escribirte."
+        >
+          <FieldGroup>
+            <OptionChips
+              label="Hasta cuándo puede cancelar o cambiar"
+              hint="Más cerca del turno, desde el link solo puede confirmar; para lo demás te escribe."
+              options={CLIENT_CHANGE_OPTIONS}
+              value={clientChangeMinHours}
+              disabled={!canEdit}
+              onChange={(v) => setValue("clientChangeMinHours", v, { shouldDirty: true })}
+            />
+            {!bookingEnabled && (
+              <p className="text-sm text-muted-foreground">
+                Con las reservas online pausadas, tus clientes pueden confirmar y cancelar, pero no cambiar el horario.
+              </p>
+            )}
+          </FieldGroup>
+        </Section>
+
+        <Section
+          title="Mensajes de WhatsApp"
+          description="Los textos que se preparan al tocar los botones de WhatsApp. Antes de enviar, siempre los podés retocar."
+        >
+          <MessageEditor
+            values={messages}
+            onChange={(kind, value) => setValue(`messages.${kind}`, value, { shouldDirty: true, shouldValidate: true })}
+            businessName={businessName}
+            today={today}
+            disabled={!canEdit}
+            errors={{
+              confirmation: errors.messages?.confirmation?.message,
+              reminder: errors.messages?.reminder?.message,
+              rescheduled: errors.messages?.rescheduled?.message,
+              cancelled: errors.messages?.cancelled?.message,
+            }}
+          />
         </Section>
 
         <Section title="Contacto y ubicación" description="Para que tus clientes te encuentren y te escriban.">

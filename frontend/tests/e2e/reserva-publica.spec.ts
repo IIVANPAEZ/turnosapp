@@ -26,8 +26,10 @@ test("un cliente reserva desde la página pública y el negocio lo confirma", as
   await useSession(context, b.owner, baseURL!);
   await page.goto("/dashboard");
   await expect(page.getByText("Tenés 1 reserva online por confirmar")).toBeVisible();
-  await page.locator("li", { hasText: "Rosa Online" }).getByRole("button", { name: "Confirmar" }).click();
-  await expect(page.locator("li", { hasText: "Rosa Online" }).getByText("Confirmado")).toBeVisible();
+  // Solo en la tarjeta de reservas online (si la reserva cayó hoy, también aparece en "Hoy").
+  const row = page.locator("section", { hasText: /reservas? online/i }).locator("li", { hasText: "Rosa Online" });
+  await row.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await expect(row.getByText("Confirmado")).toBeVisible();
 });
 
 test("página pública: semanas con flechas, link inexistente y reservas pausadas", async ({ page }) => {

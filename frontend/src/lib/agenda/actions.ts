@@ -418,3 +418,24 @@ export async function voidPayment(paymentId: string, reason?: string): Promise<A
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "Cobro anulado." };
 }
+
+/** Inicio → avisos de clientes: "Listo" (uno) o "Marcar todo como visto". */
+export async function markClientActivitySeen(ids: string[]): Promise<AppointmentActionResult> {
+  const parsed = z.array(z.uuid()).min(1).max(50).safeParse(ids);
+  if (!parsed.success) return { ok: false, error: "No hay avisos para marcar." };
+  const current = await requireCurrent();
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("appointments")
+    .update({ client_action_seen_at: new Date().toISOString() })
+    .eq("business_id", current.business.id)
+    .in("id", parsed.data)
+    .is("client_action_seen_at", null);
+  if (error) {
+    console.error("[inicio] markClientActivitySeen:", error.code, error.message);
+    return { ok: false, error: "No pudimos marcar los avisos. Probá de nuevo." };
+  }
+  revalidatePath("/dashboard");
+  return { ok: true, message: "Listo." };
+}
