@@ -16,8 +16,9 @@ const env = Object.fromEntries(
 ) as Record<string, string>;
 
 export const SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
-/** ¿La app tiene la clave secreta? (sin ella no se puede ingresar con usuario). */
+/** ¿La app tiene la clave secreta? (sin ella no se puede ingresar con usuario ni crear las cuentas de prueba). */
 export const HAS_SECRET_KEY = !!env.SUPABASE_SECRET_KEY;
+if (!HAS_SECRET_KEY) throw new Error("Falta SUPABASE_SECRET_KEY en .env.local: las pruebas crean las cuentas con ella.");
 export const SUPABASE_KEY = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const E2E_EMAIL_LIKE = "e2e+pw-%@turnosapp-test.dev";
 export const PASSWORD = "Prueba12345";
@@ -44,6 +45,23 @@ export const anonClient = () => createClient<Database>(SUPABASE_URL, SUPABASE_KE
 
 export type Session = { client: SupabaseClient<Database>; cookies: Map<string, string>; userId: string; email: string };
 
+/** Cliente con la clave secreta (como TurnoPy cuando crea una cuenta: el registro público está cerrado). */
+export const adminClient = () =>
+  createClient<Database>(SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+
+/** Crea la cuenta como lo hace TurnoPy (Supabase → Add user, confirmada). Devuelve el email. */
+export async function createAccount(who: string, fullName: string | null = "Ivan Paez"): Promise<string> {
+  const email = e2eEmail(who);
+  const { error } = await adminClient().auth.admin.createUser({
+    email,
+    password: PASSWORD,
+    email_confirm: true,
+    user_metadata: fullName ? { full_name: fullName } : {},
+  });
+  if (error) throw new Error(`createUser: ${error.message}`);
+  return email;
+}
+
 /** Crea un usuario con sesión (cookies listas para el navegador). */
 export async function signUp(who: string, fullName = "Ivan Paez"): Promise<Session> {
   const cookies = new Map<string, string>();
@@ -53,9 +71,9 @@ export async function signUp(who: string, fullName = "Ivan Paez"): Promise<Sessi
       setAll: (cs) => cs.forEach(({ name, value }) => (value ? cookies.set(name, value) : cookies.delete(name))),
     },
   });
-  const email = e2eEmail(who);
-  const { data, error } = await client.auth.signUp({ email, password: PASSWORD, options: { data: { full_name: fullName } } });
-  if (error || !data.user) throw new Error(`signUp: ${error?.message}`);
+  const email = await createAccount(who, fullName);
+  const { data, error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (error || !data.user) throw new Error(`signIn: ${error?.message}`);
   return { client, cookies, userId: data.user.id, email };
 }
 

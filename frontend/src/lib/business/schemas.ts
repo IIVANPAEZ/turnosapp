@@ -56,6 +56,8 @@ export const onboardingSchema = z.object({
   slug: slugField,
   whatsapp: whatsappField,
   city: optionalText(80),
+  // Solo si la cuenta no tiene nombre (las crea TurnoPy desde Supabase, sin nombre): se guarda en el perfil.
+  ownerName: optionalText(80),
 });
 
 /** Reservas online: anticipación mínima (en minutos) que se puede elegir. */

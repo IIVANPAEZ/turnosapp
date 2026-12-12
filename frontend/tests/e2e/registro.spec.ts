@@ -1,15 +1,29 @@
 import { expect, test } from "@playwright/test";
-import { createBusiness, e2eEmail, HAS_SECRET_KEY, PASSWORD, useSession } from "./support";
+import { createAccount, createBusiness, PASSWORD, useSession } from "./support";
 
-test("registro → alta del negocio → panel con Primeros pasos", async ({ page }) => {
-  await page.goto("/registro");
-  await page.getByLabel("Nombre y apellido").fill("Laura Giménez");
-  await page.getByLabel("Email").fill(e2eEmail("registro"));
+/** Por ahora no hay registro público: la landing y /registro llevan a pedir la cuenta por WhatsApp. */
+test("registro cerrado: la cuenta se pide por WhatsApp", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("a", { hasText: "Quiero mi cuenta" }).first().click();
+  await page.waitForURL("**/registro");
+  await expect(page.getByRole("heading", { name: "Pedí tu cuenta" })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0); // sin formulario
+  const chat = page.locator("a", { hasText: "Pedir mi cuenta por WhatsApp" });
+  const href = decodeURIComponent((await chat.getAttribute("href"))!);
+  expect(href).toContain("https://wa.me/595994898076?text=");
+  expect(href).toContain("quiero mi cuenta de TurnoPy");
+});
+
+/** TurnoPy crea la cuenta (sin nombre); la persona entra, pone su nombre y carga su negocio. */
+test("cuenta creada por TurnoPy → ingresar → alta del negocio → panel", async ({ page }) => {
+  const email = await createAccount("alta", null);
+  await page.goto("/login");
+  await page.getByLabel("Email o usuario").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
-  await page.getByLabel("Repetí la contraseña").fill(PASSWORD);
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.getByRole("button", { name: "Ingresar" }).click();
 
   await page.waitForURL("**/onboarding");
+  await page.getByLabel("Tu nombre y apellido").fill("Laura Giménez");
   await page.getByLabel("Nombre del negocio").fill("Estudio Laura");
   await page.getByLabel("Dirección de tu página").fill(`pw-estudio-${Date.now()}`);
   await page.getByText("Belleza y estética").click();
@@ -17,36 +31,14 @@ test("registro → alta del negocio → panel con Primeros pasos", async ({ page
   await page.getByRole("button", { name: "Crear mi negocio" }).click();
 
   await page.waitForURL("**/dashboard");
+  await expect(page.getByRole("heading", { name: /, Laura$/ })).toBeVisible();
   await expect(page.getByText("Primeros pasos")).toBeVisible();
-  await expect(page.getByText("Estudio Laura").first()).toBeVisible();
 });
 
 test("sin sesión, el panel manda al login", async ({ page }) => {
   await page.goto("/dashboard/agenda");
   await page.waitForURL("**/login**");
   await expect(page.getByRole("button", { name: /Ingresar|Entrar/ })).toBeVisible();
-});
-
-/** Con la sesión abierta: "Ingresar" va al panel, pero "Crear cuenta" avisa y ofrece cerrar la sesión (no manda al panel). */
-test("crear cuenta con una sesión abierta avisa en vez de mandar al panel", async ({ page, context, baseURL }) => {
-  const b = await createBusiness("sesion");
-  await useSession(context, b.owner, baseURL!);
-
-  await page.goto("/login");
-  await page.waitForURL("**/dashboard");
-
-  await page.goto("/registro");
-  await expect(page.getByRole("heading", { name: "Ya tenés una cuenta abierta" })).toBeVisible();
-  await expect(page).toHaveURL(/\/registro$/);
-  await expect(page.getByLabel("Email")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Cerrar sesión y crear otra cuenta" }).click();
-  await expect(page.getByRole("heading", { name: "Creá tu cuenta" })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-
-  // Ya sin sesión: el panel pide ingresar.
-  await page.goto("/dashboard");
-  await page.waitForURL(/\/login/);
 });
 
 /** Recuperar contraseña: por ahora es por WhatsApp con soporte (no hay correo propio). */
@@ -62,35 +54,40 @@ test("recuperar contraseña lleva al WhatsApp de soporte", async ({ page }) => {
   await expect(page.getByRole("textbox")).toHaveCount(0); // ya no hay formulario por email
 });
 
-/** Usuario para ingresar: se sugiere con el nombre al crear la cuenta y después se ingresa con él (o con el email). */
-test("crear cuenta con usuario e ingresar con el usuario", async ({ page }) => {
-  test.skip(!HAS_SECRET_KEY, "Falta SUPABASE_SECRET_KEY en .env.local");
+/** Configuración → Tu acceso: elegir usuario y cambiar la contraseña provisoria; después se entra con ambos. */
+test("elegir usuario y cambiar la contraseña, e ingresar con ellos", async ({ page, context, baseURL }) => {
+  const b = await createBusiness("acceso");
+  await useSession(context, b.owner, baseURL!);
   const username = `pw.${Date.now().toString(36)}`;
-  await page.goto("/registro");
-  await page.getByLabel("Nombre y apellido").fill("Laura Giménez");
-  await expect(page.getByLabel(/^Usuario/)).toHaveValue("laura.gimenez");
-  await page.getByLabel("Email").fill(e2eEmail("usuario"));
-  await page.getByLabel(/^Usuario/).fill(username.toUpperCase());
-  await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
-  await page.getByLabel("Repetí la contraseña").fill(PASSWORD);
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
-  await page.waitForURL("**/onboarding");
+  const newPassword = "OtraClave-2026";
 
-  // Sin sesión: ingresar con el usuario (sin distinguir mayúsculas).
-  await page.context().clearCookies();
+  await page.goto("/dashboard/configuracion");
+  await page.getByLabel("Usuario", { exact: true }).fill(username.toUpperCase());
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText(`Listo: ya podés ingresar con “${username}”.`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+  await page.getByLabel("Contraseña actual").fill("no-es-esta");
+  await page.getByLabel("Nueva", { exact: true }).fill(newPassword);
+  await page.getByLabel("Repetí la nueva").fill(newPassword);
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(page.getByText("La contraseña actual no es correcta.")).toBeVisible();
+  await page.getByLabel("Contraseña actual").fill(PASSWORD);
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(page.getByText("Listo: tu contraseña nueva ya funciona.")).toBeVisible();
+
+  // Sin sesión: con la contraseña vieja ya no entra; un usuario que no existe da el mismo mensaje.
+  await context.clearCookies();
   await page.goto("/login");
-  await page.getByLabel("Email o usuario").fill(username.toUpperCase());
-  await page.getByLabel("Contraseña", { exact: true }).fill("otra-clave-mal");
-  await page.getByRole("button", { name: "Ingresar" }).click();
+  const login = async (who: string, password: string) => {
+    await page.getByLabel("Email o usuario").fill(who);
+    await page.getByLabel("Contraseña", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Ingresar" }).click();
+  };
+  await login(username, PASSWORD);
   await expect(page.getByText("Email/usuario o contraseña incorrectos.")).toBeVisible();
-  // Un usuario que no existe da el mismo mensaje (no se revela qué usuarios hay).
-  await page.getByLabel("Email o usuario").fill("no.existe.este.usuario");
-  await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Ingresar" }).click();
+  await login("no.existe.este.usuario", newPassword);
   await expect(page.getByText("Email/usuario o contraseña incorrectos.")).toBeVisible();
-
-  await page.getByLabel("Email o usuario").fill(username);
-  await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.waitForURL("**/onboarding");
+  await login(username.toUpperCase(), newPassword);
+  await page.waitForURL("**/dashboard");
 });

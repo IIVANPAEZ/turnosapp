@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TodayPanel } from "@/components/today/today-panel";
 import { DEMO_APPOINTMENTS, DEMO_HOURS, DEMO_NOW } from "@/components/today/demo-day";
 import { DEFAULT_TIMEZONE } from "@/lib/config";
+import { Audience, Faq, Features, FinalCta, HowItWorks, Pricing, SiteFooter } from "@/components/landing/sections";
 
 const HIGHLIGHTS = ["Listo en 2 minutos", "Sin instalar nada", "Desde el celular o la compu"];
 
@@ -15,7 +16,14 @@ export default function Home() {
       <SiteHeader />
       <main className="flex-1">
         <Hero />
+        <Audience />
+        <HowItWorks />
+        <Features />
+        <Pricing />
+        <Faq />
+        <FinalCta />
       </main>
+      <SiteFooter />
     </div>
   );
 }
@@ -28,11 +36,22 @@ function SiteHeader() {
           <Brand subtitle={null} />
         </Link>
         <nav className="flex items-center gap-1.5 sm:gap-2">
+          <div className="mr-2 hidden items-center gap-5 text-sm text-muted-foreground md:flex">
+            <a href="#funciones" className="hover:text-foreground">
+              Funciones
+            </a>
+            <a href="#precios" className="hover:text-foreground">
+              Precios
+            </a>
+            <a href="#preguntas" className="hover:text-foreground">
+              Preguntas
+            </a>
+          </div>
           <Button render={<Link href="/login" />} nativeButton={false} variant="ghost">
             Ingresar
           </Button>
           <Button render={<Link href="/registro" />} nativeButton={false}>
-            Crear cuenta
+            Quiero mi cuenta
           </Button>
         </nav>
       </div>
@@ -63,7 +82,7 @@ function Hero() {
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button render={<Link href="/registro" />} nativeButton={false} size="lg" className="h-12 px-6 text-[15px]">
-              Crear mi cuenta <ArrowRight data-icon="inline-end" />
+              Quiero mi cuenta <ArrowRight data-icon="inline-end" />
             </Button>
             <Button
               render={<Link href="/login" />}

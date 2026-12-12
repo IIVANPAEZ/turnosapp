@@ -16,9 +16,11 @@ import { slugify } from "@/lib/business/slug";
 
 type OnboardingFormProps = {
   defaultWhatsapp: string;
+  /** La cuenta no tiene nombre (la creó TurnoPy): se pide acá. */
+  askName?: boolean;
 };
 
-export function OnboardingForm({ defaultWhatsapp }: OnboardingFormProps) {
+export function OnboardingForm({ defaultWhatsapp, askName }: OnboardingFormProps) {
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   // Mientras el usuario no edite la dirección a mano, se genera desde el nombre.
@@ -34,7 +36,7 @@ export function OnboardingForm({ defaultWhatsapp }: OnboardingFormProps) {
   } = useForm({
     resolver: zodResolver(onboardingSchema),
     // category sin valor inicial: el usuario tiene que elegir un rubro.
-    defaultValues: { name: "", slug: "", whatsapp: defaultWhatsapp, city: "" },
+    defaultValues: { name: "", slug: "", whatsapp: defaultWhatsapp, city: "", ownerName: "" },
   });
 
   const slug = useWatch({ control, name: "slug" });
@@ -44,6 +46,9 @@ export function OnboardingForm({ defaultWhatsapp }: OnboardingFormProps) {
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
+    if (askName && (values.ownerName ?? "").trim().length < 2) {
+      return setError("ownerName", { message: "Escribí tu nombre y apellido" });
+    }
     startTransition(async () => {
       const result = await createBusiness(values);
       if (!result) return; // salió bien: la acción redirige al panel
@@ -60,6 +65,20 @@ export function OnboardingForm({ defaultWhatsapp }: OnboardingFormProps) {
             <CircleAlert />
             <AlertDescription>{formError}</AlertDescription>
           </Alert>
+        )}
+
+        {askName && (
+          <Field data-invalid={!!errors.ownerName}>
+            <FieldLabel htmlFor="ownerName">Tu nombre y apellido</FieldLabel>
+            <Input
+              id="ownerName"
+              placeholder="Ej.: Ana Benítez"
+              autoComplete="name"
+              aria-invalid={!!errors.ownerName}
+              {...register("ownerName")}
+            />
+            <FieldError errors={[errors.ownerName]} />
+          </Field>
         )}
 
         <Field data-invalid={!!errors.name}>

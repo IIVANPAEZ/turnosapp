@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { authErrorMessage } from "./errors";
+import { SIGNUP_OPEN } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createPublicClient } from "@/lib/supabase/public";
 import { USERNAME_RE, usernameSchema } from "./username";
 import { getCurrentUser } from "./dal";
 import { safeNext } from "./redirect";
@@ -74,6 +76,8 @@ export async function signIn(input: LoginInput, next?: string): Promise<ActionRe
 export async function signUp(input: SignUpInput): Promise<ActionResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return INVALID_DATA;
+  // Las cuentas las crea TurnoPy por ahora (ver SIGNUP_OPEN): el formulario no está a la vista.
+  if (!SIGNUP_OPEN) return { ok: false, error: "Por ahora las cuentas se piden por WhatsApp." };
   const { email, password, fullName, phone, username } = parsed.data;
 
   const supabase = await createClient();
@@ -182,4 +186,31 @@ export async function updateUsername(value: string): Promise<ActionResult> {
     ok: true,
     message: parsed.data ? `Listo: ya podés ingresar con “${parsed.data}”.` : "Listo: ingresás con tu email.",
   };
+}
+
+const changePasswordSchema = z
+  .object({ current: z.string().min(1), password: z.string().min(8).max(72), confirm: z.string() })
+  .refine((d) => d.password === d.confirm);
+
+/** Configuración → Tu acceso: cambiar la contraseña (por ejemplo, la provisoria que le pasó TurnoPy). */
+export async function changePassword(input: { current: string; password: string; confirm: string }): Promise<ActionResult> {
+  const parsed = changePasswordSchema.safeParse(input);
+  if (!parsed.success) return INVALID_DATA;
+  const user = await getCurrentUser();
+  if (!user?.email) redirect("/login?next=/dashboard/configuracion");
+
+  // La actual se comprueba con un cliente aparte (sin tocar la sesión de este navegador).
+  const check = createPublicClient();
+  const { error: wrong } = await check.auth.signInWithPassword({ email: user.email, password: parsed.data.current });
+  if (wrong) {
+    return wrong.code === "invalid_credentials"
+      ? { ok: false, error: "La contraseña actual no es correcta." }
+      : { ok: false, error: authErrorMessage(wrong) };
+  }
+  await check.auth.signOut({ scope: "local" });
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) return { ok: false, error: authErrorMessage(error) };
+  return { ok: true, message: "Listo: tu contraseña nueva ya funciona." };
 }

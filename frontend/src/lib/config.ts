@@ -20,3 +20,10 @@ export const PUBLIC_SITE_DOMAIN = SITE_URL.replace(/^https?:\/\//, "");
  * (no hay servicio de correo propio: el de Supabase solo llega al equipo).
  */
 export const SUPPORT_WHATSAPP = "0994898076";
+
+/**
+ * ¿Cualquiera puede crearse una cuenta? Por ahora NO: no hay pasarela de pago, así que las cuentas
+ * las crea TurnoPy (Supabase → Authentication → Add user) cuando el negocio paga, y la landing
+ * lleva a pedirla por WhatsApp. Además, en Supabase está apagado "Allow new users to sign up".
+ */
+export const SIGNUP_OPEN = false;

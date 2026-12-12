@@ -6,10 +6,15 @@ import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { signOutToSignUp } from "@/lib/auth/actions";
 import { SignUpForm } from "./signup-form";
+import { MessageCircle } from "lucide-react";
+import { SIGNUP_OPEN } from "@/lib/config";
+import { requestAccountLink } from "@/lib/account-request";
 
 export const metadata: Metadata = { title: "Crear cuenta" };
 
 export default function SignUpPage() {
+  // Por ahora las cuentas las crea TurnoPy: acá se explica cómo pedirla.
+  if (!SIGNUP_OPEN) return <RequestAccount />;
   // La sesión se lee en cada visita: va dentro de Suspense (cacheComponents).
   return (
     <Suspense fallback={<SignUp />}>
@@ -40,6 +45,48 @@ async function SignUpOrSession() {
         </form>
         <Button render={<Link href="/dashboard" />} nativeButton={false} variant="outline" className="h-11 w-full text-[15px]">
           Ir a mi panel
+        </Button>
+      </div>
+    </AuthCard>
+  );
+}
+
+/** Registro cerrado: la cuenta se pide por WhatsApp y TurnoPy la crea cuando el negocio paga. */
+function RequestAccount() {
+  return (
+    <AuthCard
+      title="Pedí tu cuenta"
+      description="Escribinos por WhatsApp: te contamos los planes y, cuando recibimos la transferencia, te pasamos tu cuenta lista para entrar."
+      footer={
+        <>
+          ¿Ya tenés cuenta?{" "}
+          <Link href="/login" className="font-medium text-foreground hover:underline">
+            Ingresá
+          </Link>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <ol className="flex flex-col gap-3 text-sm">
+          {[
+            "Nos escribís y elegís tu plan.",
+            "Transferís el primer mes.",
+            "Te pasamos tu email y contraseña para entrar, y cargás tu negocio en minutos.",
+          ].map((step, i) => (
+            <li key={step} className="flex items-start gap-3">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft font-mono text-xs font-semibold text-primary tabular">
+                {i + 1}
+              </span>
+              <span className="pt-0.5">{step}</span>
+            </li>
+          ))}
+        </ol>
+        <Button
+          render={<a href={requestAccountLink()} target="_blank" rel="noopener noreferrer" />}
+          nativeButton={false}
+          className="h-11 w-full bg-success text-[15px] text-primary-foreground hover:bg-[color-mix(in_oklch,var(--success),black_12%)]"
+        >
+          <MessageCircle /> Pedir mi cuenta por WhatsApp
         </Button>
       </div>
     </AuthCard>

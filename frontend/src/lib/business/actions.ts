@@ -47,11 +47,17 @@ export type CreateBusinessResult = {
 export async function createBusiness(input: OnboardingInput): Promise<CreateBusinessResult> {
   const parsed = onboardingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisá los datos del formulario." };
-  const { name, slug, category, whatsapp, city } = parsed.data;
+  const { name, slug, category, whatsapp, city, ownerName } = parsed.data;
 
-  if (!(await getCurrentUser())) redirect("/login?next=/onboarding");
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/onboarding");
 
   const supabase = await createClient();
+  // Primero el nombre de la persona: create_business lo usa como nombre visible en la agenda.
+  if (ownerName && ownerName.length >= 2) {
+    const { error: nameError } = await supabase.from("profiles").update({ full_name: ownerName }).eq("id", user.id);
+    if (nameError) console.error("[onboarding] nombre:", nameError.code, nameError.message);
+  }
   const { error } = await supabase.rpc("create_business", {
     p_name: name,
     p_slug: slug,

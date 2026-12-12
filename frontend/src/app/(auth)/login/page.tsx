@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "./login-form";
+import { SIGNUP_OPEN } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Ingresar" };
 
@@ -15,7 +16,7 @@ export default function LoginPage() {
         <>
           ¿No tenés cuenta?{" "}
           <Link href="/registro" className="font-medium text-foreground hover:underline">
-            Creá tu cuenta
+            {SIGNUP_OPEN ? "Creá tu cuenta" : "Pedí la tuya"}
           </Link>
         </>
       }

@@ -68,7 +68,7 @@ async function OnboardingContent() {
         </form>
       }
     >
-      <OnboardingForm defaultWhatsapp={profile?.phone ?? ""} />
+      <OnboardingForm defaultWhatsapp={profile?.phone ?? ""} askName={!profile?.fullName?.trim()} />
     </AuthCard>
   );
 }
