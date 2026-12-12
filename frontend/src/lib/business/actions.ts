@@ -128,7 +128,7 @@ export type UpdateBusinessResult =
 export async function updateBusiness(input: BusinessSettingsInput): Promise<UpdateBusinessResult> {
   const parsed = businessSettingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisá los datos del formulario." };
-  const { name, slug, category, description, whatsapp, address, city } = parsed.data;
+  const { name, slug, category, description, whatsapp, address, city, mapsUrl } = parsed.data;
   const { bookingEnabled, bookingMinNotice, bookingMaxDays, bookingAutoConfirm, clientChangeMinHours } = parsed.data;
   // Un mensaje vacío o igual al de TurnoPy no se guarda: así, si TurnoPy mejora el texto, le llega.
   const custom = (kind: MessageKind) => {
@@ -154,6 +154,7 @@ export async function updateBusiness(input: BusinessSettingsInput): Promise<Upda
       whatsapp: whatsapp || null,
       phone: whatsapp || null,
       address: address || null,
+      maps_url: mapsUrl || null,
       city: city || null,
       booking_enabled: bookingEnabled,
       booking_min_notice_minutes: bookingMinNotice,

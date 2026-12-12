@@ -69,6 +69,7 @@ describe("validaciones de formularios", () => {
       description: "",
       whatsapp: "",
       address: "",
+      mapsUrl: "",
       city: "",
       bookingEnabled: true,
       bookingMinNotice: 30,

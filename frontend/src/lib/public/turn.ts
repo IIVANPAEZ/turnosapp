@@ -30,6 +30,8 @@ export type ClientTurn = {
     whatsapp: string | null;
     /** "Dirección · Ciudad" */
     place: string | null;
+    /** Link de Google Maps ("Cómo llegar"); null si el negocio no lo cargó. */
+    mapsUrl: string | null;
     timezone: string;
     bookingEnabled: boolean;
   };
@@ -79,6 +81,7 @@ export const getClientTurn = cache(async (token: string): Promise<ClientTurn | n
       slug: t.business_slug,
       whatsapp: t.business_whatsapp,
       place: [t.business_address, t.business_city].filter(Boolean).join(" · ") || null,
+      mapsUrl: t.business_maps_url,
       timezone: t.timezone,
       bookingEnabled: t.booking_enabled,
     },

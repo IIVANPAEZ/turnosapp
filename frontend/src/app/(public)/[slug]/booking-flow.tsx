@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { DirectionsLink } from "@/components/business/directions-link";
 import Link from "next/link";
 import { AlertCircle, CalendarCheck2, CalendarPlus, Check, ChevronRight, Clock, Loader2, MapPin, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export type BookingBusiness = {
   timezone: string;
   whatsapp: string | null;
   place: string | null;
+  mapsUrl: string | null;
 };
 
 type BookingFlowProps = {
@@ -629,6 +631,7 @@ function SuccessScreen({
                 <MapPin className="size-3.5 shrink-0" /> {business.place}
               </p>
             )}
+            <DirectionsLink href={business.mapsUrl} className="mt-1 self-start" />
           </div>
         </div>
       </section>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { extractMapsUrl, GOOGLE_MAPS_URL_RE } from "./maps";
 import type { Database } from "@/lib/supabase/database.types";
 import { TEMPLATE_MAX } from "@/lib/whatsapp";
 import { slugProblem } from "./slug";
@@ -105,6 +106,14 @@ export const businessSettingsSchema = z.object({
   whatsapp: whatsappField,
   address: optionalText(160),
   city: optionalText(80),
+  mapsUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .transform(extractMapsUrl)
+    .refine((v) => v === "" || GOOGLE_MAPS_URL_RE.test(v), {
+      error: "Pegá el link que te da Google Maps al tocar Compartir.",
+    }),
   // Mismos límites que los CHECK de la base.
   bookingEnabled: z.boolean(),
   bookingMinNotice: z.number().int().min(0).max(10080),

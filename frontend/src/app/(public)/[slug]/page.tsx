@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CalendarOff, MapPin, MessageCircle } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
 import { BUSINESS_CATEGORIES } from "@/lib/business/schemas";
+import { DirectionsLink } from "@/components/business/directions-link";
 import { getPublicBusiness, getPublicServices, type PublicBusiness } from "@/lib/public/data";
 import { todayYMD } from "@/lib/time/zone";
 import { whatsAppLink } from "@/lib/whatsapp";
@@ -70,6 +71,7 @@ async function PublicContent({ params }: Pick<PageProps<"/[slug]">, "params">) {
               timezone: business.timezone,
               whatsapp: business.whatsapp,
               place: [business.address, business.city].filter(Boolean).join(" · ") || null,
+              mapsUrl: business.mapsUrl,
             }}
             services={services}
             today={todayYMD(business.timezone)}
@@ -99,13 +101,14 @@ function BusinessHeader({ business: b, contact }: { business: PublicBusiness; co
           </div>
       </div>
       {b.description && <p className="text-[15px] leading-relaxed text-secondary-foreground">{b.description}</p>}
-      {(place || contact) && (
+      {(place || contact || b.mapsUrl) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           {place && (
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <MapPin className="size-4 text-faint" /> {place}
             </span>
           )}
+          <DirectionsLink href={b.mapsUrl} />
           {contact && (
             <a
               href={contact}

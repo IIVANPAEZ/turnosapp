@@ -13,6 +13,7 @@ export type PublicBusiness = {
   description: string | null;
   city: string | null;
   address: string | null;
+  mapsUrl: string | null;
   whatsapp: string | null;
   timezone: string;
   bookingEnabled: boolean;
@@ -45,6 +46,7 @@ export const getPublicBusiness = cache(async (slug: string): Promise<PublicBusin
     description: b.description,
     city: b.city,
     address: b.address,
+    mapsUrl: b.maps_url,
     whatsapp: b.whatsapp,
     timezone: b.timezone,
     bookingEnabled: b.booking_enabled,

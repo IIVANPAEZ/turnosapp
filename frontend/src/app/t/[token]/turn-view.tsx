@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { DirectionsLink } from "@/components/business/directions-link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -319,6 +320,7 @@ function TurnSummary({ turn }: { turn: ClientTurn }) {
             <MapPin className="size-4 shrink-0 text-faint" /> {turn.business.place}
           </p>
         )}
+        <DirectionsLink href={turn.business.mapsUrl} className="mt-1 self-start" />
       </div>
     </div>
   );

@@ -44,6 +44,7 @@ function toFormValues(b: BusinessSettings) {
     description: b.description ?? "",
     whatsapp: b.whatsapp ?? "",
     address: b.address ?? "",
+    mapsUrl: b.mapsUrl ?? "",
     city: b.city ?? "",
     bookingEnabled: b.bookingEnabled,
     bookingMinNotice: b.bookingMinNotice,
@@ -354,6 +355,28 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
                 {...register("city")}
               />
               <FieldError errors={[errors.city]} />
+            </Field>
+
+            <Field data-invalid={!!errors.mapsUrl}>
+              <FieldLabel htmlFor="mapsUrl">
+                Ubicación en el mapa <span className="font-normal text-muted-foreground">(opcional)</span>
+              </FieldLabel>
+              <Input
+                id="mapsUrl"
+                inputMode="url"
+                autoComplete="off"
+                placeholder="https://maps.app.goo.gl/…"
+                aria-invalid={!!errors.mapsUrl}
+                {...register("mapsUrl")}
+              />
+              {errors.mapsUrl ? (
+                <FieldError errors={[errors.mapsUrl]} />
+              ) : (
+                <FieldDescription>
+                  En Google Maps buscá tu local, tocá <strong>Compartir</strong> → <strong>Copiar vínculo</strong> y pegalo acá.
+                  Tus clientes van a ver el botón “Cómo llegar”.
+                </FieldDescription>
+              )}
             </Field>
           </FieldGroup>
         </Section>

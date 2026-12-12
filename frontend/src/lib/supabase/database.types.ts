@@ -195,6 +195,7 @@ export type Database = {
           currency: string
           description: string | null
           id: string
+          maps_url: string | null
           message_cancelled: string | null
           message_confirmation: string | null
           message_reminder: string | null
@@ -222,6 +223,7 @@ export type Database = {
           currency?: string
           description?: string | null
           id?: string
+          maps_url?: string | null
           message_cancelled?: string | null
           message_confirmation?: string | null
           message_reminder?: string | null
@@ -248,6 +250,7 @@ export type Database = {
           currency?: string
           description?: string | null
           id?: string
+          maps_url?: string | null
           message_cancelled?: string | null
           message_confirmation?: string | null
           message_reminder?: string | null
@@ -598,6 +601,7 @@ export type Database = {
           booking_enabled: boolean
           business_address: string
           business_city: string
+          business_maps_url: string
           business_name: string
           business_slug: string
           business_whatsapp: string
@@ -717,6 +721,7 @@ export type Database = {
           category: Database["public"]["Enums"]["business_category"]
           city: string
           description: string
+          maps_url: string
           name: string
           slug: string
           timezone: string
