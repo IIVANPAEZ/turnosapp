@@ -33,7 +33,7 @@ export function LoginForm() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { login: "", password: "" },
   });
 
   const onSubmit = handleSubmit((values) => {
@@ -50,18 +50,20 @@ export function LoginForm() {
       <FieldGroup>
         <FormAlert result={result} />
 
-        <Field data-invalid={!!errors.email}>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+        <Field data-invalid={!!errors.login}>
+          <FieldLabel htmlFor="login">Email o usuario</FieldLabel>
           <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder="vos@ejemplo.com"
-            aria-invalid={!!errors.email}
-            {...register("email")}
+            id="login"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="vos@ejemplo.com o tu usuario"
+            aria-invalid={!!errors.login}
+            {...register("login")}
           />
-          <FieldError errors={[errors.email]} />
+          <FieldError errors={[errors.login]} />
         </Field>
 
         <Field data-invalid={!!errors.password}>

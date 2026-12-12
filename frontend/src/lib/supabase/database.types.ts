@@ -392,6 +392,7 @@ export type Database = {
           id: string
           phone: string | null
           updated_at: string
+          username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -400,6 +401,7 @@ export type Database = {
           id: string
           phone?: string | null
           updated_at?: string
+          username?: string | null
         }
         Update: {
           created_at?: string
@@ -407,6 +409,7 @@ export type Database = {
           id?: string
           phone?: string | null
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }
@@ -684,6 +687,7 @@ export type Database = {
         Returns: undefined
       }
       is_slug_available: { Args: { p_slug: string }; Returns: boolean }
+      is_username_available: { Args: { p_username: string }; Returns: boolean }
       mark_booking_link_shared: {
         Args: Record<PropertyKey, never>
         Returns: undefined

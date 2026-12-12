@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getBusinessSettings, requireBusiness } from "@/lib/auth/dal";
+import { getBusinessSettings, getCurrentProfile, requireBusiness } from "@/lib/auth/dal";
 import { todayYMD } from "@/lib/time/zone";
 import { SettingsForm } from "./settings-form";
+import { UsernameForm } from "./username-form";
 
 export const metadata: Metadata = { title: "Configuración" };
 
@@ -25,12 +26,21 @@ export default function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const [{ member, business: current }, business] = await Promise.all([requireBusiness(), getBusinessSettings()]);
+  const [{ member, business: current, user }, business, profile] = await Promise.all([
+    requireBusiness(),
+    getBusinessSettings(),
+    getCurrentProfile(),
+  ]);
   if (!business) return null; // requireBusiness ya redirige si no hay negocio
 
   const canEdit = member.role === "owner" || member.role === "admin";
   // key: si el negocio cambia en el servidor, el formulario arranca de nuevo con esos datos.
-  return <SettingsForm key={business.id} business={business} canEdit={canEdit} today={todayYMD(current.timezone)} plan={current.plan} />;
+  return (
+    <>
+      <SettingsForm key={business.id} business={business} canEdit={canEdit} today={todayYMD(current.timezone)} plan={current.plan} />
+      <UsernameForm username={profile?.username ?? null} email={user.email} />
+    </>
+  );
 }
 
 function SettingsSkeleton() {

@@ -16,6 +16,8 @@ const env = Object.fromEntries(
 ) as Record<string, string>;
 
 export const SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
+/** ¿La app tiene la clave secreta? (sin ella no se puede ingresar con usuario). */
+export const HAS_SECRET_KEY = !!env.SUPABASE_SECRET_KEY;
 export const SUPABASE_KEY = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const E2E_EMAIL_LIKE = "e2e+pw-%@turnosapp-test.dev";
 export const PASSWORD = "Prueba12345";

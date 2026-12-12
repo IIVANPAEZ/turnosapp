@@ -3,7 +3,7 @@ import type { AuthError } from "@supabase/supabase-js";
 // Traducción de los códigos de error de Supabase Auth a mensajes para el usuario.
 // Lista completa: node_modules/@supabase/auth-js/dist/module/lib/error-codes.d.ts
 const MESSAGES: Record<string, string> = {
-  invalid_credentials: "Email o contraseña incorrectos.",
+  invalid_credentials: "Email/usuario o contraseña incorrectos.",
   email_not_confirmed: "Todavía no confirmaste tu email. Revisá tu bandeja de entrada.",
   user_already_exists: "Ya existe una cuenta con ese email. Probá ingresar.",
   email_exists: "Ya existe una cuenta con ese email. Probá ingresar.",

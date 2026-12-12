@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createBusiness, e2eEmail, PASSWORD, useSession } from "./support";
+import { createBusiness, e2eEmail, HAS_SECRET_KEY, PASSWORD, useSession } from "./support";
 
 test("registro → alta del negocio → panel con Primeros pasos", async ({ page }) => {
   await page.goto("/registro");
@@ -60,4 +60,37 @@ test("recuperar contraseña lleva al WhatsApp de soporte", async ({ page }) => {
   expect(href).toContain("https://wa.me/595994898076?text=");
   expect(href).toContain("recuperar la contraseña");
   await expect(page.getByRole("textbox")).toHaveCount(0); // ya no hay formulario por email
+});
+
+/** Usuario para ingresar: se sugiere con el nombre al crear la cuenta y después se ingresa con él (o con el email). */
+test("crear cuenta con usuario e ingresar con el usuario", async ({ page }) => {
+  test.skip(!HAS_SECRET_KEY, "Falta SUPABASE_SECRET_KEY en .env.local");
+  const username = `pw.${Date.now().toString(36)}`;
+  await page.goto("/registro");
+  await page.getByLabel("Nombre y apellido").fill("Laura Giménez");
+  await expect(page.getByLabel(/^Usuario/)).toHaveValue("laura.gimenez");
+  await page.getByLabel("Email").fill(e2eEmail("usuario"));
+  await page.getByLabel(/^Usuario/).fill(username.toUpperCase());
+  await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Repetí la contraseña").fill(PASSWORD);
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.waitForURL("**/onboarding");
+
+  // Sin sesión: ingresar con el usuario (sin distinguir mayúsculas).
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Email o usuario").fill(username.toUpperCase());
+  await page.getByLabel("Contraseña", { exact: true }).fill("otra-clave-mal");
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page.getByText("Email/usuario o contraseña incorrectos.")).toBeVisible();
+  // Un usuario que no existe da el mismo mensaje (no se revela qué usuarios hay).
+  await page.getByLabel("Email o usuario").fill("no.existe.este.usuario");
+  await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page.getByText("Email/usuario o contraseña incorrectos.")).toBeVisible();
+
+  await page.getByLabel("Email o usuario").fill(username);
+  await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await page.waitForURL("**/onboarding");
 });

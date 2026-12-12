@@ -3,8 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { authErrorMessage } from "./errors";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { USERNAME_RE, usernameSchema } from "./username";
+import { getCurrentUser } from "./dal";
 import { safeNext } from "./redirect";
 import {
   forgotPasswordSchema,
@@ -18,7 +22,7 @@ import {
 } from "./schemas";
 
 /** Resultado de una acción cuando no termina en redirect. */
-export type ActionResult = { ok: true; message: string } | { ok: false; error: string };
+export type ActionResult = { ok: true; message: string } | { ok: false; error: string; field?: "username" };
 
 const INVALID_DATA: ActionResult = { ok: false, error: "Revisá los datos del formulario." };
 
@@ -32,12 +36,35 @@ async function getOrigin() {
   return `${proto}://${host}`;
 }
 
+/**
+ * Email de la cuenta con ese usuario (con la clave secreta, solo en el servidor), o null.
+ * Si no existe, se responde igual que con una contraseña incorrecta: no se revela qué usuarios hay.
+ */
+async function emailForUsername(username: string): Promise<string | null> {
+  if (!USERNAME_RE.test(username)) return null;
+  const admin = createAdminClient();
+  if (!admin) {
+    console.error("[auth] Falta SUPABASE_SECRET_KEY: no se puede ingresar con usuario.");
+    return null;
+  }
+  const { data: profile } = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
+  if (!profile) return null;
+  const { data, error } = await admin.auth.admin.getUserById(profile.id);
+  if (error) console.error("[auth] getUserById:", error.code, error.message);
+  return data.user?.email ?? null;
+}
+
 export async function signIn(input: LoginInput, next?: string): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return INVALID_DATA;
 
+  const { login, password } = parsed.data;
+  // Con "@" es un email; si no, un nombre de usuario: el servidor busca su email.
+  const email = login.includes("@") ? login : await emailForUsername(login);
+  if (!email) return { ok: false, error: authErrorMessage({ code: "invalid_credentials", message: "" }) };
+
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { ok: false, error: authErrorMessage(error) };
 
   revalidatePath("/", "layout");
@@ -47,15 +74,19 @@ export async function signIn(input: LoginInput, next?: string): Promise<ActionRe
 export async function signUp(input: SignUpInput): Promise<ActionResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return INVALID_DATA;
-  const { email, password, fullName, phone } = parsed.data;
+  const { email, password, fullName, phone, username } = parsed.data;
 
   const supabase = await createClient();
+  if (username) {
+    const { data: free } = await supabase.rpc("is_username_available", { p_username: username });
+    if (free === false) return { ok: false, field: "username", error: "Ese usuario ya está tomado. Probá con otro." };
+  }
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       // El trigger private.handle_new_user copia estos datos a public.profiles.
-      data: { full_name: fullName, phone: phone || null },
+      data: { full_name: fullName, phone: phone || null, username: username || null },
       emailRedirectTo: `${await getOrigin()}/auth/confirm?next=/onboarding`,
     },
   });
@@ -125,4 +156,30 @@ export async function signOut() {
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/login");
+}
+
+/** Configuración → Tu usuario para ingresar (vacío = sin usuario: se ingresa con el email). */
+export async function updateUsername(value: string): Promise<ActionResult> {
+  const parsed = z.union([z.literal(""), usernameSchema]).safeParse(value.trim());
+  if (!parsed.success) return { ok: false, field: "username", error: parsed.error.issues[0]?.message ?? "Revisá el usuario." };
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/dashboard/configuracion");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ username: parsed.data || null })
+    .eq("id", user.id)
+    .select("id");
+  if (error) {
+    if (error.code === "23505") return { ok: false, field: "username", error: "Ese usuario ya está tomado. Probá con otro." };
+    console.error("[auth] update username:", error.code, error.message);
+    return { ok: false, error: "No pudimos guardar el usuario. Probá de nuevo." };
+  }
+  if (!data?.length) return { ok: false, error: "No pudimos guardar el usuario. Probá de nuevo." };
+  revalidatePath("/dashboard/configuracion");
+  return {
+    ok: true,
+    message: parsed.data ? `Listo: ya podés ingresar con “${parsed.data}”.` : "Listo: ingresás con tu email.",
+  };
 }

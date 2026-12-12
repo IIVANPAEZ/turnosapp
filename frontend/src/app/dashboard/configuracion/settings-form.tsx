@@ -290,7 +290,7 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
           {!features.customMessages && (
             <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-primary-soft px-3 py-2.5 text-sm">
               <Lock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              Con tu plan Básico se envía el texto de TurnoPy. Escribilo con tus palabras con el plan Profesional.
+              Con tu plan Básico se envía el texto de TurnoPy. El recordatorio personalizado es del plan Profesional.
               <a
                 href={upgradeLink(business.name)}
                 target="_blank"
@@ -366,7 +366,7 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {features.monthlyLimit
                   ? `Hasta ${features.monthlyLimit} turnos por mes, sin cobros ni ingresos, recordatorio con el texto de TurnoPy.`
-                  : "Turnos sin límite, cobros e ingresos, historial de clientes y recordatorio con tus palabras."}
+                  : "Turnos sin límite, cobros e ingresos, historial de clientes y recordatorio personalizado."}
               </p>
             </div>
             {!features.payments && (

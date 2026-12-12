@@ -43,7 +43,7 @@ export function planFeatures(plan: Plan): PlanFeatures {
 export const PRO_HIGHLIGHTS = [
   "Cobro al finalizar e Ingresos por día, semana y mes",
   "Historial completo de cada cliente",
-  "Mensaje de recordatorio con tus palabras",
+  "Recordatorio personalizado",
   "Turnos sin límite por mes",
 ];
 

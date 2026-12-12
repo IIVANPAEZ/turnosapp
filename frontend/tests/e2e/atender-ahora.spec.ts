@@ -38,6 +38,8 @@ test("atender ahora: pasa el turno a ahora, lo inicia y, al finalizar, libera el
   context,
   baseURL,
 }) => {
+  // Espera hasta un minuto para que cambie el minuto: más margen que los 60 s de siempre.
+  test.setTimeout(150_000);
   const b = await createBusiness("ahora");
   await bookOnline(b, "Carla Ahora", "0985 333 444", 3);
   await bookOnline(b, "Diego Despues", "0985 555 666", 4);

@@ -70,6 +70,8 @@ export async function requireUser(): Promise<CurrentUser> {
 export type CurrentProfile = {
   fullName: string | null;
   phone: string | null;
+  /** Usuario para ingresar (null = solo con el email). */
+  username: string | null;
 };
 
 /** Perfil (nombre y celular) del usuario actual, o null. */
@@ -80,12 +82,12 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("full_name, phone")
+    .select("full_name, phone, username")
     .eq("id", user.id)
     .maybeSingle();
 
   if (error) throw new Error(`No se pudo leer el perfil: ${error.message}`);
-  return data ? { fullName: data.full_name, phone: data.phone } : null;
+  return data ? { fullName: data.full_name, phone: data.phone, username: data.username } : null;
 });
 
 /** Negocio del usuario actual (MVP: uno solo) y su rol en él, o null. */

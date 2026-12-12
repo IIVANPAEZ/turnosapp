@@ -11,6 +11,7 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { PasswordInput } from "@/components/auth/password-input";
 import { signUp, type ActionResult } from "@/lib/auth/actions";
 import { signUpSchema } from "@/lib/auth/schemas";
+import { suggestUsername } from "@/lib/auth/username";
 
 export function SignUpForm() {
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -19,17 +20,22 @@ export function SignUpForm() {
   const {
     register,
     handleSubmit,
+    setValue,
+    setError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { fullName: "", phone: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { fullName: "", phone: "", email: "", username: "", password: "", confirmPassword: "" },
   });
+  // El usuario se sugiere a partir del nombre hasta que la persona lo escriba ella misma.
+  const [usernameTouched, setUsernameTouched] = useState(false);
 
   const onSubmit = handleSubmit((values) => {
     setResult(null);
     startTransition(async () => {
       const r = await signUp(values);
-      if (r) setResult(r);
+      if (r && !r.ok && r.field === "username") setError("username", { message: r.error });
+      else if (r) setResult(r);
     });
   });
 
@@ -48,7 +54,11 @@ export function SignUpForm() {
             autoComplete="name"
             placeholder="María González"
             aria-invalid={!!errors.fullName}
-            {...register("fullName")}
+            {...register("fullName", {
+              onChange: (e) => {
+                if (!usernameTouched) setValue("username", suggestUsername(e.target.value));
+              },
+            })}
           />
           <FieldError errors={[errors.fullName]} />
         </Field>
@@ -81,6 +91,27 @@ export function SignUpForm() {
             {...register("email")}
           />
           <FieldError errors={[errors.email]} />
+        </Field>
+
+        <Field data-invalid={!!errors.username}>
+          <FieldLabel htmlFor="username">
+            Usuario <span className="font-normal text-muted-foreground">(opcional)</span>
+          </FieldLabel>
+          <Input
+            id="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="maria.gonzalez"
+            aria-invalid={!!errors.username}
+            {...register("username", { onChange: () => setUsernameTouched(true) })}
+          />
+          {errors.username ? (
+            <FieldError errors={[errors.username]} />
+          ) : (
+            <FieldDescription>Para ingresar sin escribir el email.</FieldDescription>
+          )}
         </Field>
 
         <Field data-invalid={!!errors.password}>

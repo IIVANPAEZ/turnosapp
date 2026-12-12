@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { usernameSchema } from "./username";
 
 // Reglas de los formularios de acceso. Se usan en el navegador (React Hook Form)
 // y se vuelven a validar en el servidor (Server Actions).
@@ -15,8 +16,14 @@ const newPassword = z
   .min(8, { error: "Usá al menos 8 caracteres" })
   .max(72, { error: "Máximo 72 caracteres" });
 
+// Ingresar: email o nombre de usuario (si tiene "@" es un email).
 export const loginSchema = z.object({
-  email,
+  login: z
+    .string()
+    .trim()
+    .min(1, { error: "Ingresá tu email o usuario" })
+    .max(254, { error: "Es demasiado largo" })
+    .transform((v) => v.toLowerCase()),
   password: z.string().min(1, { error: "Ingresá tu contraseña" }),
 });
 
@@ -33,6 +40,8 @@ export const signUpSchema = z
       .max(30, { error: "Máximo 30 caracteres" })
       .regex(/^[0-9+\s()-]*$/, { error: "Solo números, espacios y + ( ) -" }),
     email,
+    // Opcional: para ingresar sin escribir el email.
+    username: z.union([z.literal(""), usernameSchema]),
     password: newPassword,
     confirmPassword: z.string(),
   })
