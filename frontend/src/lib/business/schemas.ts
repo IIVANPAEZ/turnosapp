@@ -18,6 +18,12 @@ export const BUSINESS_CATEGORIES = [
   { value: "other", label: "Otro", hint: "Cualquier negocio con turnos" },
 ] as const satisfies ReadonlyArray<{ value: BusinessCategory; label: string; hint: string }>;
 
+/**
+ * Rubros que se ofrecen al elegir (por ahora solo estos y "Otro"). Los demás siguen siendo válidos
+ * en la base: si alguien los necesita, se vuelven a sumar acá.
+ */
+export const OFFERED_CATEGORIES: readonly BusinessCategory[] = ["beauty", "health", "professional", "tattoo", "other"];
+
 const categoryValues = BUSINESS_CATEGORIES.map((c) => c.value) as [BusinessCategory, ...BusinessCategory[]];
 
 export const DESCRIPTION_MAX = 300;

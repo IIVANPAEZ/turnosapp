@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { FieldError, FieldLegend, FieldSet } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import { BUSINESS_CATEGORIES, type BusinessCategory } from "@/lib/business/schemas";
+import { BUSINESS_CATEGORIES, OFFERED_CATEGORIES, type BusinessCategory } from "@/lib/business/schemas";
 
 const CATEGORY_ICONS: Record<BusinessCategory, LucideIcon> = {
   beauty: Sparkles,
@@ -47,7 +47,8 @@ export function CategoryPicker({ value, inputProps, error, disabled }: CategoryP
     <FieldSet data-invalid={!!error} className="@container">
       <FieldLegend variant="label">Rubro</FieldLegend>
       <div className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-3">
-        {BUSINESS_CATEGORIES.map((c) => {
+        {/* Los rubros que se ofrecen, más el actual si es uno de los que ya no se muestran. */}
+        {BUSINESS_CATEGORIES.filter((c) => OFFERED_CATEGORIES.includes(c.value) || c.value === value).map((c) => {
           const Icon = CATEGORY_ICONS[c.value];
           const selected = value === c.value;
           return (

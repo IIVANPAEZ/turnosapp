@@ -5,16 +5,13 @@ import {
   Briefcase,
   CalendarDays,
   CalendarX2,
-  Car,
   Check,
   Clock,
-  Dumbbell,
-  GraduationCap,
   Link2,
   MessageCircle,
   Paintbrush,
-  PawPrint,
   Radio,
+  Shapes,
   Smartphone,
   Sparkles,
   Stethoscope,
@@ -51,12 +48,9 @@ function SectionTitle({ id, title, detail }: { id?: string; title: string; detai
 const AUDIENCE: { icon: LucideIcon; label: string; examples: string }[] = [
   { icon: Sparkles, label: "Belleza y estética", examples: "Peluquería, barbería, uñas" },
   { icon: Stethoscope, label: "Salud", examples: "Odontología, kinesiología, nutrición" },
-  { icon: Dumbbell, label: "Bienestar y deporte", examples: "Masajes, yoga, entrenador" },
   { icon: Briefcase, label: "Profesionales", examples: "Psicólogo, abogado, contador" },
-  { icon: GraduationCap, label: "Clases", examples: "Particulares, idiomas, música" },
-  { icon: PawPrint, label: "Mascotas", examples: "Peluquería canina, veterinaria" },
-  { icon: Car, label: "Autos y técnicos", examples: "Lavadero, mecánica, service" },
   { icon: Paintbrush, label: "Tatuajes y arte", examples: "Tatuajes, piercing, maquillaje" },
+  { icon: Shapes, label: "Otros negocios", examples: "Cualquiera que trabaje con turnos" },
 ];
 
 export function Audience() {
@@ -68,9 +62,10 @@ export function Audience() {
           title="Para cualquier negocio que trabaja con turnos"
           detail="Si tus clientes te piden un horario por WhatsApp, TurnoPy te ordena el día."
         />
-        <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border lg:grid-cols-4">
+        <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border lg:grid-cols-5">
           {AUDIENCE.map(({ icon: Icon, label, examples }) => (
-            <li key={label} className="flex flex-col gap-3 bg-card p-5">
+            // 5 rubros: en 2 columnas, el último ocupa la fila entera (sin hueco gris).
+            <li key={label} className="flex flex-col gap-3 bg-card p-5 last:col-span-2 lg:last:col-span-1">
               <span className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
@@ -528,7 +523,17 @@ export function SiteFooter() {
   return (
     <footer className="bg-card">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-sm text-muted-foreground sm:px-8 md:flex-row md:items-center md:justify-between">
-        <p>TurnoPy · Hecho en Paraguay</p>
+        <p>
+          TurnoPy · Desarrollado por{" "}
+          <a
+            href="https://www.linkedin.com/in/ivan-paez-7a1915200"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Iván Páez
+          </a>
+        </p>
         <nav aria-label="Pie de página" className="flex flex-wrap gap-x-6 gap-y-2">
           <a href="#funciones" className="hover:text-foreground">
             Funciones
