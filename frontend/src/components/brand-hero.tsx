@@ -16,20 +16,31 @@ const FEATURES = [
  * En el celular queda arriba del formulario (sin la muestra, para no empujarlo);
  * en escritorio, a la izquierda.
  */
-export function BrandHero({ className }: { className?: string }) {
+export function BrandHero({ className, compact }: { className?: string; compact?: boolean }) {
   return (
     <section className={cn("glow-marca relative flex flex-col overflow-hidden", className)}>
-      <div className="relative flex flex-1 flex-col gap-8 px-6 pt-8 pb-8 sm:px-10 lg:justify-between lg:px-14 lg:py-12">
+      {/* compact (login, registro…): en el celular, logo y título chico, para que el formulario quede arriba. */}
+      <div
+        className={cn(
+          "relative flex flex-1 flex-col px-6 sm:px-10 lg:justify-between lg:gap-8 lg:px-14 lg:py-12",
+          compact ? "gap-4 pt-5 pb-5 sm:gap-8 sm:pt-8 sm:pb-8" : "gap-8 pt-8 pb-8",
+        )}
+      >
         <Brand />
 
         <div className="flex flex-col gap-6 lg:max-w-lg">
           <div>
-            <h2 className="text-[28px] leading-[1.08] font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+            <h2
+              className={cn(
+                "leading-[1.08] font-semibold tracking-tight sm:text-4xl lg:text-5xl",
+                compact ? "text-[22px]" : "text-[28px]",
+              )}
+            >
               Tu agenda,
               <br />
               <span className="text-primary">siempre en orden.</span>
             </h2>
-            <p className="mt-3 max-w-md text-sm text-muted-foreground sm:text-base">
+            <p className={cn("mt-3 max-w-md text-sm text-muted-foreground sm:text-base", compact && "hidden sm:block")}>
               Turnos, clientes y recordatorios en un solo lugar, para cualquier negocio que trabaje con turnos.
             </p>
           </div>

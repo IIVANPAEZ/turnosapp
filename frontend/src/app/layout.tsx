@@ -39,6 +39,8 @@ export const viewport: Viewport = {
   colorScheme: "light",
   // Usa toda la pantalla del iPhone; cada barra fija respeta env(safe-area-inset-*).
   viewportFit: "cover",
+  // Android: al abrir el teclado la página se achica (en vez de quedar tapada), así el campo se ve.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
