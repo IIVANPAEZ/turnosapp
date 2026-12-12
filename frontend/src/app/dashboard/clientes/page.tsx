@@ -5,6 +5,7 @@ import { getClients } from "@/lib/clients/data";
 import { getServices } from "@/lib/services/data";
 import { todayYMD } from "@/lib/time/zone";
 import { ClientsScreen } from "./clients-screen";
+import { planFeatures } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -34,6 +35,7 @@ async function ClientsContent({ searchParams }: Pick<PageProps<"/dashboard/clien
       initialOpenId={openId}
       today={todayYMD(business.timezone)}
       seesEveryone={member.role === "owner" || member.role === "admin"}
+      history={planFeatures(business.plan).clientHistory}
       services={services
         .filter((s) => s.isActive)
         .map((s) => ({ id: s.id, name: s.name, durationMinutes: s.durationMinutes, price: s.price, priceType: s.priceType }))}

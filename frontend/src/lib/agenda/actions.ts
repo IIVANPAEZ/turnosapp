@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAgenda } from "./data";
 import { localParts, shortDayLabel, todayYMD } from "@/lib/time/zone";
 import { START_EARLY_MINUTES } from "@/lib/appointments/status";
+import { planFeatures } from "@/lib/plans";
 import { formatPYG } from "@/lib/format";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/clients/schemas";
 
@@ -384,6 +385,7 @@ const PAYMENT_ERRORS: Record<string, string> = {
   invalid_amount: "Revisá el monto.",
   already_paid: "Este turno ya tiene un cobro registrado.",
   already_voided: "Ese cobro ya estaba anulado.",
+  plan_basic: "Los cobros son del plan Profesional.",
 };
 
 function paymentError(where: string, error: { code?: string; message: string }) {
@@ -401,9 +403,11 @@ export async function finishAppointment(
   method: PaymentMethod | null,
   amount: number | null,
 ): Promise<AppointmentActionResult> {
+  const current = await requireCurrent();
+  // Básico: "Finalizar cita" solo termina el turno (no se registran cobros).
+  if (!planFeatures(current.business.plan).payments) method = null;
   const parsed = paymentInput.safeParse({ id, method, amount: method ? amount : null });
   if (!parsed.success) return { ok: false, error: method ? "Revisá el monto." : "Turno inválido." };
-  await requireCurrent();
   const supabase = await createClient();
   const { error } = await supabase.rpc("finish_appointment", {
     p_appointment_id: parsed.data.id,
@@ -416,7 +420,9 @@ export async function finishAppointment(
     ok: true,
     message: parsed.data.method
       ? `Turno finalizado · cobrado ${paidLabel(parsed.data.amount!, parsed.data.method)}.`
-      : "Turno finalizado sin cobro.",
+      : planFeatures(current.business.plan).payments
+        ? "Turno finalizado sin cobro."
+        : "Turno finalizado.",
   };
 }
 
@@ -424,7 +430,8 @@ export async function finishAppointment(
 export async function recordPayment(id: string, method: PaymentMethod, amount: number): Promise<AppointmentActionResult> {
   const parsed = paymentInput.safeParse({ id, method, amount });
   if (!parsed.success || !parsed.data.method || !parsed.data.amount) return { ok: false, error: "Revisá el monto." };
-  await requireCurrent();
+  const current = await requireCurrent();
+  if (!planFeatures(current.business.plan).payments) return { ok: false, error: PAYMENT_ERRORS.plan_basic };
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_payment", {
     p_appointment_id: parsed.data.id,

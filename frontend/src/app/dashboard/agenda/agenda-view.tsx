@@ -8,6 +8,7 @@ import { STATUS_LABELS, STATUS_STYLES } from "@/lib/appointments/status";
 import type { AgendaAppointment, AgendaDay } from "@/lib/agenda/data";
 import { hhmmToMinutes, localParts, minutesToHHMM } from "@/lib/time/zone";
 import { agendaHref } from "./agenda-toolbar";
+import { usePlanFeatures } from "@/components/appointments/message-templates";
 
 /**
  * Agenda en cuadrícula: filas cada 30 min × columnas por día.
@@ -340,6 +341,7 @@ function AppointmentChip({
   onOpen?: (id: string) => void;
 }) {
   const who = multi ? a.memberName.split(" ")[0] : null;
+  const { payments } = usePlanFeatures();
   return (
     <div
       role={onOpen ? "button" : undefined}
@@ -394,7 +396,7 @@ function AppointmentChip({
             </span>
           )}
           <span className="ml-auto flex items-center gap-2">
-            {a.status === "completed" && !a.payment && <span className="text-xs text-warning">Sin cobrar</span>}
+            {payments && a.status === "completed" && !a.payment && <span className="text-xs text-warning">Sin cobrar</span>}
             <StatusChip status={a.status} />
           </span>
         </div>

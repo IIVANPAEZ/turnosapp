@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import type { MessageTemplates } from "@/lib/whatsapp";
+import { planFeatures } from "@/lib/plans";
 
 /**
  * Data Access Layer: único lugar donde el servidor resuelve "quién es el
@@ -32,6 +33,8 @@ export type CurrentBusiness = {
     category: BusinessCategory;
     timezone: string;
     currency: string;
+    /** Plan del negocio (lo cambia TurnoPy a mano). */
+    plan: Database["public"]["Enums"]["business_plan"];
   };
   member: {
     id: string;
@@ -94,7 +97,7 @@ export const getCurrentBusiness = cache(async (): Promise<CurrentBusiness | null
   const { data, error } = await supabase
     .from("business_members")
     .select(
-      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency)",
+      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency, plan)",
     )
     .eq("user_id", user.id)
     .eq("is_active", true)
@@ -165,11 +168,12 @@ export const getBusinessSettings = cache(async (): Promise<BusinessSettings | nu
     bookingAutoConfirm: data.booking_auto_confirm,
     bookingLinkSharedAt: data.booking_link_shared_at,
     clientChangeMinHours: data.client_change_min_hours,
+    // Solo el recordatorio se personaliza, y solo en Profesional/Empresa; el resto, el texto de TurnoPy.
     messageTemplates: {
-      confirmation: data.message_confirmation,
-      reminder: data.message_reminder,
-      rescheduled: data.message_rescheduled,
-      cancelled: data.message_cancelled,
+      confirmation: null,
+      reminder: planFeatures(current.business.plan).customMessages ? data.message_reminder : null,
+      rescheduled: null,
+      cancelled: null,
     },
   };
 });

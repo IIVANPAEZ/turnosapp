@@ -12,6 +12,8 @@ import { DailyChart } from "./daily-chart";
 import { PaymentsList } from "./payments-list";
 import { PeriodPicker } from "./period-picker";
 import { UnpaidList } from "./unpaid-list";
+import { planFeatures } from "@/lib/plans";
+import { UpgradeCard } from "@/components/plan/upgrade-card";
 
 export const metadata: Metadata = { title: "Ingresos" };
 
@@ -59,6 +61,20 @@ async function IncomeContent({ searchParams }: Pick<PageProps<"/dashboard/ingres
             Vos podés cobrar tus turnos al finalizarlos, y ver el cobro en cada turno.
           </p>
         </section>
+      </>
+    );
+  }
+
+  // Plan Básico: no registra cobros, así que no hay ingresos para mostrar.
+  if (!planFeatures(business.plan).payments) {
+    return (
+      <>
+        {header}
+        <UpgradeCard
+          title="Ingresos es del plan Profesional"
+          detail="Registrá cómo te pagó cada cliente al finalizar el turno y mirá cuánto cobraste por día, semana o mes, en efectivo o por transferencia, y lo que te falta cobrar."
+          businessName={business.name}
+        />
       </>
     );
   }

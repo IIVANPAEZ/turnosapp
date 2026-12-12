@@ -48,7 +48,7 @@ import {
 import { checkTime, freeSlots } from "@/lib/agenda/slots";
 import { localParts, longDayLabel, WEEKDAYS_LONG, weekdayOf } from "@/lib/time/zone";
 import { messages, whatsAppLink } from "@/lib/whatsapp";
-import { useMessageTemplates } from "@/components/appointments/message-templates";
+import { useMessageTemplates, usePlanFeatures } from "@/components/appointments/message-templates";
 import { agendaHref, type AgendaView } from "./agenda-toolbar";
 
 type AppointmentDetailProps = {
@@ -78,6 +78,7 @@ export function AppointmentDetail({
   onAttended,
 }: AppointmentDetailProps) {
   const templates = useMessageTemplates();
+  const { payments } = usePlanFeatures();
   const [panel, setPanel] = useState<Panel>("none");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -133,6 +134,9 @@ export function AppointmentDetail({
       if (!after) onChanged(result.message, a.id);
     });
 
+  // Finalizar: con cobro (Profesional) abre "¿Cómo te pagó?"; en el Básico solo termina el turno.
+  const finish = () => (payments ? setPanel("finish") : run(() => finishAppointment(a.id, null, null)));
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5">
@@ -168,7 +172,7 @@ export function AppointmentDetail({
           </p>
           {a.cancelReason && <p className="text-sm text-muted-foreground">Motivo: {a.cancelReason}</p>}
           {/* Cobro (un solo cobro por turno) */}
-          {a.status === "completed" && !a.rescheduledTo && (
+          {payments && a.status === "completed" && !a.rescheduledTo && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               {a.payment ? (
                 <>
@@ -409,7 +413,7 @@ export function AppointmentDetail({
         <div className="flex flex-col gap-2 border-t px-5 py-4">
           {inProgress && (
             <>
-              <Button onClick={() => setPanel("finish")} disabled={pending}>
+              <Button onClick={finish} disabled={pending}>
                 <CheckCheck /> Finalizar cita
               </Button>
               <button
@@ -430,13 +434,13 @@ export function AppointmentDetail({
                       {pending ? <Loader2 className="animate-spin" /> : <Play />} Iniciar cita
                     </Button>
                     {started && (
-                      <Button variant="outline" onClick={() => setPanel("finish")} disabled={pending}>
+                      <Button variant="outline" onClick={finish} disabled={pending}>
                         <CheckCheck /> Finalizar
                       </Button>
                     )}
                   </>
                 ) : started ? (
-                  <Button className="col-span-2" onClick={() => setPanel("finish")} disabled={pending}>
+                  <Button className="col-span-2" onClick={finish} disabled={pending}>
                     <CheckCheck /> Finalizar cita
                   </Button>
                 ) : a.status === "pending" ? (

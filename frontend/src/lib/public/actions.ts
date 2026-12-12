@@ -79,6 +79,11 @@ const BOOKING_ERRORS: Record<string, { code: Exclude<BookingResult, { ok: true }
   service_unavailable: { code: "closed", message: "Este servicio ya no está disponible para reservar." },
   slot_unavailable: { code: "slot", message: "Ese horario ya no está libre. Elegí otro, por favor." },
   slot_taken: { code: "slot", message: "Alguien acaba de reservar ese horario. Elegí otro, por favor." },
+  // Plan Básico del negocio: llegó a los turnos del mes.
+  monthly_limit: {
+    code: "closed",
+    message: "Este negocio no tiene más turnos online disponibles este mes. Escribile por WhatsApp para coordinar.",
+  },
   too_many_bookings: {
     code: "limit",
     message: "Ya tenés 3 reservas por venir en este negocio. Si necesitás otra, escribile por WhatsApp.",

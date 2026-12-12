@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getBusinessSettings, requireBusiness } from "@/lib/auth/dal";
 import { MessageTemplatesProvider } from "@/components/appointments/message-templates";
+import { planFeatures } from "@/lib/plans";
 import { NO_CUSTOM_TEMPLATES } from "@/lib/whatsapp";
 import { getAgenda } from "@/lib/agenda/data";
 import { getServices } from "@/lib/services/data";
@@ -36,7 +37,7 @@ async function AgendaContent({ searchParams }: Pick<PageProps<"/dashboard/agenda
   const currentYear = Number(today.slice(0, 4));
 
   return (
-    <MessageTemplatesProvider templates={settings?.messageTemplates ?? NO_CUSTOM_TEMPLATES}>
+    <MessageTemplatesProvider templates={settings?.messageTemplates ?? NO_CUSTOM_TEMPLATES} features={planFeatures(business.plan)}>
       <AgendaScreen
         toolbar={{
           date,

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { getCurrentBusiness } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { localParts } from "@/lib/time/zone";
+import { planFeatures } from "@/lib/plans";
 import { FREQUENT_VISITS, LOST_AFTER_DAYS, NEW_FOR_DAYS, type ClientTag } from "./schemas";
 
 export type ClientSummary = {
@@ -43,6 +44,8 @@ export const getClients = cache(async (): Promise<ClientSummary[]> => {
   if (error) throw new Error(`No se pudieron leer los clientes: ${error.message}`);
 
   const now = Date.now();
+  // Básico: sin historial (visitas, faltas, última visita, cobrado ni etiquetas que salen de ahí).
+  const history = planFeatures(current.business.plan).clientHistory;
   return data.map((c) => {
     const last = c.last_visit ? new Date(c.last_visit) : null;
     const next = c.next_appointment ? localParts(new Date(c.next_appointment), tz) : null;
@@ -50,18 +53,18 @@ export const getClients = cache(async (): Promise<ClientSummary[]> => {
     const lost = !!last && !next && now - last.getTime() > LOST_AFTER_DAYS * DAY;
     const tags: ClientTag[] = [];
     if (!lost && now - created < NEW_FOR_DAYS * DAY && c.visits <= 1) tags.push("new");
-    if (c.visits >= FREQUENT_VISITS) tags.push("frequent");
-    if (lost) tags.push("lost");
+    if (history && c.visits >= FREQUENT_VISITS) tags.push("frequent");
+    if (history && lost) tags.push("lost");
     return {
       id: c.id,
       name: c.full_name,
       phone: c.phone,
       notes: c.notes,
-      visits: c.visits,
-      noShows: c.no_shows,
-      lastVisit: last ? localParts(last, tz).ymd : null,
+      visits: history ? c.visits : 0,
+      noShows: history ? c.no_shows : 0,
+      lastVisit: history && last ? localParts(last, tz).ymd : null,
       next: next ? { date: next.ymd, time: next.hhmm } : null,
-      totalPaid: Number(c.total_paid),
+      totalPaid: history ? Number(c.total_paid) : 0,
       tags,
       activity: Math.max(last?.getTime() ?? 0, created, c.next_appointment ? new Date(c.next_appointment).getTime() : 0),
     };

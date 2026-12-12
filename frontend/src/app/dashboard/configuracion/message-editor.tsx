@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { RotateCcw } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -16,16 +16,10 @@ import {
   type MessageKind,
 } from "@/lib/whatsapp";
 
-const KINDS: { kind: MessageKind; label: string; when: string }[] = [
-  {
-    kind: "confirmation",
-    label: "Pedir confirmación",
-    when: "Al tocar “WhatsApp” en una reserva online por confirmar (en el Inicio).",
-  },
-  { kind: "reminder", label: "Recordatorio", when: "Al tocar “Enviar recordatorio” en un turno." },
-  { kind: "rescheduled", label: "Reprogramado", when: "Después de cambiar un turno de horario." },
-  { kind: "cancelled", label: "Cancelado", when: "Después de cancelar un turno." },
-];
+// Solo se edita el recordatorio; los demás mensajes (pedir confirmación, reprogramado, cancelado)
+// salen siempre con el texto de TurnoPy.
+const kind: MessageKind = "reminder";
+const current = { label: "Recordatorio", when: "Se prepara al tocar “Enviar recordatorio” en un turno." };
 
 const KNOWN_FIELDS = new Set<string>(TEMPLATE_FIELDS.map((f) => f.key));
 
@@ -40,15 +34,13 @@ type MessageEditorProps = {
 };
 
 /**
- * Configuración → Mensajes de WhatsApp: un mensaje a la vez, con botones para
- * insertar datos y una vista previa con datos de ejemplo.
+ * Configuración → Mensaje de recordatorio por WhatsApp: con botones para insertar
+ * datos y una vista previa con datos de ejemplo.
  */
 export function MessageEditor({ values, onChange, businessName, today, disabled, errors }: MessageEditorProps) {
-  const [kind, setKind] = useState<MessageKind>("confirmation");
   const textarea = useRef<HTMLTextAreaElement>(null);
   // Dónde dejar el cursor después de insertar un dato (se aplica al actualizarse el texto).
   const caretAfterInsert = useRef<number | null>(null);
-  const current = KINDS.find((k) => k.kind === kind)!;
   const value = values[kind];
   const isDefault = value.trim() === DEFAULT_TEMPLATES[kind] || !value.trim();
   const unknown = [...new Set([...value.matchAll(/\{(\p{L}+)\}/gu)].map((m) => m[1]))].filter((k) => !KNOWN_FIELDS.has(k));
@@ -86,33 +78,6 @@ export function MessageEditor({ values, onChange, businessName, today, disabled,
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Qué mensaje se edita */}
-      <div role="tablist" aria-label="Mensaje" className="flex flex-wrap gap-2">
-        {KINDS.map((k) => {
-          const selected = k.kind === kind;
-          const custom = values[k.kind].trim() !== DEFAULT_TEMPLATES[k.kind] && !!values[k.kind].trim();
-          return (
-            <button
-              key={k.kind}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setKind(k.kind)}
-              className={cn(
-                "flex h-9 items-center gap-2 rounded-lg border px-3 text-sm transition-colors",
-                selected
-                  ? "border-primary/70 bg-primary-soft font-medium text-primary"
-                  : "bg-inset text-muted-foreground hover:border-line-strong hover:text-foreground",
-                errors?.[k.kind] && "border-destructive/60",
-              )}
-            >
-              {k.label}
-              {custom && <span className="size-1.5 rounded-full bg-primary" aria-label="(personalizado)" />}
-            </button>
-          );
-        })}
-      </div>
-
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm text-muted-foreground">{current.when}</p>

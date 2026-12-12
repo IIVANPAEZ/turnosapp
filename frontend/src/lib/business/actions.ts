@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { planFeatures } from "@/lib/plans";
 import { getCurrentBusiness, getCurrentUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { updateMemberSchema, type UpdateMemberInput } from "./members";
@@ -153,10 +154,12 @@ export async function updateBusiness(input: BusinessSettingsInput): Promise<Upda
       booking_max_days: bookingMaxDays,
       booking_auto_confirm: bookingAutoConfirm,
       client_change_min_hours: clientChangeMinHours,
-      message_confirmation: custom("confirmation"),
-      message_reminder: custom("reminder"),
-      message_rescheduled: custom("rescheduled"),
-      message_cancelled: custom("cancelled"),
+      // Solo el recordatorio se personaliza, y solo en Profesional/Empresa. En el Básico no se toca
+      // (si antes tenía uno propio, vuelve a usarse al pasar a Profesional).
+      ...(planFeatures(current.business.plan).customMessages ? { message_reminder: custom("reminder") } : {}),
+      message_confirmation: null,
+      message_rescheduled: null,
+      message_cancelled: null,
     })
     .eq("id", current.business.id)
     .select("id");

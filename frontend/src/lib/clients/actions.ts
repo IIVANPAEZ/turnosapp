@@ -6,7 +6,8 @@ import { z } from "zod";
 import { getCurrentBusiness } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import type { AppointmentStatus } from "@/lib/appointments/status";
-import { localParts, minutesToHHMM } from "@/lib/time/zone";
+import { localParts, minutesToHHMM, todayYMD, zonedToUtc } from "@/lib/time/zone";
+import { planFeatures, upgradeLink } from "@/lib/plans";
 import { clientSchema, type ClientInput, type PaymentMethod } from "./schemas";
 
 async function requireCurrent() {
@@ -37,6 +38,8 @@ export type ClientDetail = {
   notes: string | null;
   since: string;
   appointments: ClientAppointment[];
+  /** Plan Básico: solo vienen los turnos de hoy y los próximos; link para pasar a Profesional. */
+  historyUpgradeHref: string | null;
 };
 
 /** Ficha del cliente: datos y turnos (dueño/admin: todos; profesional: los suyos). */
@@ -57,6 +60,9 @@ export async function getClientDetail(id: string): Promise<ClientDetail | null> 
     .order("starts_at", { ascending: false })
     .limit(100);
   if (!seesEveryone) apptQuery = apptQuery.eq("member_id", current.member.id);
+  // Básico: la ficha muestra los turnos de hoy y los próximos (el historial completo es de Profesional).
+  const features = planFeatures(current.business.plan);
+  if (!features.clientHistory) apptQuery = apptQuery.gte("starts_at", zonedToUtc(todayYMD(tz), "00:00", tz).toISOString());
 
   const [clientRes, apptRes] = await Promise.all([
     supabase
@@ -78,6 +84,7 @@ export async function getClientDetail(id: string): Promise<ClientDetail | null> 
     phone: c.phone,
     notes: c.notes,
     since: localParts(new Date(c.created_at), tz).ymd,
+    historyUpgradeHref: features.clientHistory ? null : upgradeLink(current.business.name),
     appointments: apptRes.data.map((a) => {
       const s = localParts(new Date(a.starts_at), tz);
       const e = localParts(new Date(a.ends_at), tz);
@@ -94,7 +101,7 @@ export async function getClientDetail(id: string): Promise<ClientDetail | null> 
         rescheduled: !!a.rescheduled_to,
         memberName: a.member?.display_name ?? "",
         online: a.source === "online",
-        payment: paid ? { amount: paid.amount, method: paid.method } : null,
+        payment: paid && features.payments ? { amount: paid.amount, method: paid.method } : null,
       };
     }),
   };

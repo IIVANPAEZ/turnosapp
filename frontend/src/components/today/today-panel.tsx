@@ -7,6 +7,7 @@ import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { FinishPanel } from "@/components/appointments/finish-panel";
+import { usePlanFeatures } from "@/components/appointments/message-templates";
 import type { PaymentMethod } from "@/lib/clients/schemas";
 import {
   isWaitingStatus,
@@ -102,6 +103,12 @@ export function TodayPanel({
   const done = [...unclosed, ...past.filter((a) => !unclosed.includes(a))];
   // Turno con el recuadro "¿Cómo te pagó?" abierto.
   const [finishing, setFinishing] = useState<string | null>(null);
+  // Básico (sin cobros): "Finalizar" termina el turno directo, sin preguntar cómo pagó.
+  const { payments } = usePlanFeatures();
+  const startFinish = async (id: string) => {
+    if (payments) return (setFinishing(id), null);
+    return onFinish ? onFinish(id, null, null) : null;
+  };
   const finishPanel = (a: TodayAppointment) =>
     finishing === a.id && onFinish ? (
       <FinishPanel
@@ -225,7 +232,7 @@ export function TodayPanel({
                     ) : (
                       <QuickActions
                         demo={!!demo}
-                        actions={[{ label: "Finalizar cita", icon: CheckCheck, primary: true, run: async () => (setFinishing(a.id), null) }]}
+                        actions={[{ label: "Finalizar cita", icon: CheckCheck, primary: true, run: () => startFinish(a.id) }]}
                       />
                     )}
                   </li>
@@ -287,7 +294,7 @@ export function TodayPanel({
                               { label: "Iniciar cita", icon: Play, primary: true, run: () => onAction!(a.id, "in_progress") },
                               ...(startsIn <= 0
                                 ? [
-                                    { label: "Finalizar", run: async () => (setFinishing(a.id), null) },
+                                    { label: "Finalizar", run: () => startFinish(a.id) },
                                     { label: "No vino", run: () => onAction!(a.id, "no_show") },
                                   ]
                                 : []),
@@ -345,7 +352,7 @@ export function TodayPanel({
                         <div className="shrink-0 sm:pl-[9.75rem] md:pl-0">
                           <QuickActions
                             actions={[
-                              { label: "Vino", icon: Check, primary: true, run: async () => (setFinishing(a.id), null) },
+                              { label: "Vino", icon: Check, primary: true, run: () => startFinish(a.id) },
                               { label: "No vino", run: () => onAction(a.id, "no_show") },
                             ]}
                           />

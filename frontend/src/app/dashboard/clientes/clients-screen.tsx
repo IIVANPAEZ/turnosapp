@@ -19,6 +19,8 @@ type ClientsScreenProps = {
   today: string;
   seesEveryone: boolean;
   services: ServiceOption[];
+  /** Con historial (Profesional): última visita, visitas, cobrado, etiquetas y orden por visitas. */
+  history: boolean;
 };
 
 type Sort = "recent" | "name" | "visits";
@@ -30,7 +32,7 @@ const PAGE = 60;
 /** Sin acentos y en minúsculas, para buscar "benitez" y encontrar "Benítez". */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, services }: ClientsScreenProps) {
+export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, services, history }: ClientsScreenProps) {
   const isMobile = useMediaQuery("(max-width: 639px)");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
@@ -130,7 +132,7 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Filtrar">
-                {(["all", "new", "frequent", "lost"] as Filter[]).map((f) => (
+                {((history ? ["all", "new", "frequent", "lost"] : ["all", "new"]) as Filter[]).map((f) => (
                   <Pill key={f} selected={filter === f} onClick={() => setFilter(f)}>
                     {f === "all" ? "Todos" : f === "lost" ? "No volvieron" : `${CLIENT_TAG_LABELS[f]}s`}
                     <span className="text-[11px] font-mono tabular opacity-70">{counts[f]}</span>
@@ -144,7 +146,9 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
                     ["name", "A–Z"],
                     ["visits", "Más visitas"],
                   ] as [Sort, string][]
-                ).map(([value, label]) => (
+                )
+                  .filter(([value]) => history || value !== "visits")
+                  .map(([value, label]) => (
                   <button
                     key={value}
                     type="button"
@@ -170,17 +174,22 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
             </p>
           ) : (
             <section className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
-              <div className="hidden grid-cols-[minmax(0,1fr)_7rem_8.5rem_4.5rem_7rem] gap-4 border-b px-4 py-2.5 text-xs text-faint md:grid">
+              <div
+                className={cn(
+                  "hidden gap-4 border-b px-4 py-2.5 text-xs text-faint md:grid",
+                  history ? "grid-cols-[minmax(0,1fr)_7rem_8.5rem_4.5rem_7rem]" : "grid-cols-[minmax(0,1fr)_8.5rem]",
+                )}
+              >
                 <span>Cliente</span>
-                <span>Última visita</span>
+                {history && <span>Última visita</span>}
                 <span>Próximo turno</span>
-                <span className="text-right">Visitas</span>
-                <span className="text-right">{seesEveryone ? "Cobrado" : "Cobrado (tuyo)"}</span>
+                {history && <span className="text-right">Visitas</span>}
+                {history && <span className="text-right">{seesEveryone ? "Cobrado" : "Cobrado (tuyo)"}</span>}
               </div>
               <ul className="divide-y">
                 {list.slice(0, shown).map((c) => (
                   <li key={c.id}>
-                    <ClientRow client={c} today={today} onOpen={() => setOpenId(c.id)} />
+                    <ClientRow client={c} today={today} history={history} onOpen={() => setOpenId(c.id)} />
                   </li>
                 ))}
               </ul>
@@ -219,12 +228,25 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
   );
 }
 
-function ClientRow({ client: c, today, onOpen }: { client: ClientSummary; today: string; onOpen: () => void }) {
+function ClientRow({
+  client: c,
+  today,
+  history,
+  onOpen,
+}: {
+  client: ClientSummary;
+  today: string;
+  history: boolean;
+  onOpen: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="grid w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 px-4 py-3 text-left transition-colors outline-none hover:bg-raised focus-visible:bg-raised md:grid-cols-[2.25rem_minmax(0,1fr)_7rem_8.5rem_4.5rem_7rem] md:gap-x-4"
+      className={cn(
+        "grid w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 px-4 py-3 text-left transition-colors outline-none hover:bg-raised focus-visible:bg-raised md:gap-x-4",
+        history ? "md:grid-cols-[2.25rem_minmax(0,1fr)_7rem_8.5rem_4.5rem_7rem]" : "md:grid-cols-[2.25rem_minmax(0,1fr)_8.5rem]",
+      )}
     >
       <span className="flex size-9 items-center justify-center rounded-full bg-raised text-sm font-medium text-muted-foreground">
         {c.name.trim().charAt(0).toUpperCase()}
@@ -243,11 +265,15 @@ function ClientRow({ client: c, today, onOpen }: { client: ClientSummary; today:
             ? `Próximo: ${c.next.date === today ? "hoy" : dayMonth(c.next.date, today)} ${c.next.time}`
             : c.lastVisit
               ? `Última visita: ${dayMonth(c.lastVisit, today)}`
-              : "Sin visitas todavía"}
+              : history
+                ? "Sin visitas todavía"
+                : "Sin turnos por venir"}
           {c.visits > 0 && ` · ${c.visits} visita${c.visits === 1 ? "" : "s"}`}
         </span>
       </span>
-      <span className="hidden text-sm text-muted-foreground md:block">{c.lastVisit ? dayMonth(c.lastVisit, today) : "—"}</span>
+      {history && (
+        <span className="hidden text-sm text-muted-foreground md:block">{c.lastVisit ? dayMonth(c.lastVisit, today) : "—"}</span>
+      )}
       <span className="hidden text-sm md:block">
         {c.next ? (
           <>
@@ -258,10 +284,14 @@ function ClientRow({ client: c, today, onOpen }: { client: ClientSummary; today:
           <span className="text-muted-foreground">—</span>
         )}
       </span>
-      <span className="hidden text-right text-sm font-mono tabular md:block">{c.visits}</span>
-      <span className="hidden text-right text-sm font-mono tabular md:block">
-        {c.totalPaid ? formatPYG(c.totalPaid) : <span className="text-faint">—</span>}
-      </span>
+      {history && (
+        <>
+          <span className="hidden text-right text-sm font-mono tabular md:block">{c.visits}</span>
+          <span className="hidden text-right text-sm font-mono tabular md:block">
+            {c.totalPaid ? formatPYG(c.totalPaid) : <span className="text-faint">—</span>}
+          </span>
+        </>
+      )}
     </button>
   );
 }

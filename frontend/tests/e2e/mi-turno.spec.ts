@@ -112,7 +112,6 @@ test("Configuración: plazo del link y mensaje propio de recordatorio", async ({
   await page.goto("/dashboard/configuracion");
 
   await page.getByRole("radio", { name: "Hasta 1 día antes" }).click();
-  await page.getByRole("tab", { name: "Recordatorio" }).click();
   const box = page.getByLabel("Mensaje: Recordatorio");
   await box.fill("¡Hola! Te esperamos");
   await page.getByRole("button", { name: "Nombre", exact: true }).click();

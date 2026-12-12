@@ -25,10 +25,16 @@ export const e2eEmail = (who: string) => `e2e+pw-${who}-${uid()}@turnosapp-test.
 
 /** SQL con la CLI de Supabase (solo para lo que la app no permite: crear personal, limpiar). */
 export function sql(query: string): string {
-  return execFileSync("supabase", ["db", "query", "--remote", "--yes", "--workdir", path.join(__dirname, "../../.."), query], {
-    encoding: "utf8",
-    timeout: 60_000,
-  });
+  try {
+    return execFileSync("supabase", ["db", "query", "--remote", "--yes", "--workdir", path.join(__dirname, "../../.."), query], {
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+  } catch (e) {
+    // Mostrar el error de la base (va en la salida de la CLI), no solo "Command failed".
+    const { stdout, stderr } = e as { stdout?: string; stderr?: string };
+    throw new Error(`SQL falló: ${`${stdout ?? ""}\n${stderr ?? ""}`.trim().slice(-800) || String(e)}`);
+  }
 }
 
 /** Visitante sin sesión (como un cliente en la página pública). */
@@ -86,8 +92,13 @@ export type Business = {
 /**
  * Negocio listo para usar: "Barbería Don Ivan", 2 servicios activos y
  * horario de lunes a sábado (08–12 y 14–19; sábado 09–13).
+ * Plan Profesional (todo habilitado), salvo que se pida otro: los negocios nuevos arrancan en Básico
+ * y el plan solo se cambia por SQL (la app no lo puede editar).
  */
-export async function createBusiness(who = "duenio"): Promise<Business> {
+export async function createBusiness(
+  who = "duenio",
+  plan: Database["public"]["Enums"]["business_plan"] = "profesional",
+): Promise<Business> {
   const owner = await signUp(who);
   const slug = `pw-${uid()}`;
   must(
@@ -102,6 +113,7 @@ export async function createBusiness(who = "duenio"): Promise<Business> {
   );
   const m = must(await owner.client.from("business_members").select("id, business_id").single(), "member");
   await owner.client.from("businesses").update({ address: "Av. España 1234" }).eq("id", m.business_id);
+  if (plan !== "basico") sql(`update public.businesses set plan = '${plan}' where id = '${m.business_id}'`);
   const svcs = must(
     await owner.client
       .from("services")

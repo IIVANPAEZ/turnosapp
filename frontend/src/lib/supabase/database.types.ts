@@ -201,6 +201,7 @@ export type Database = {
           message_rescheduled: string | null
           name: string
           phone: string | null
+          plan: Database["public"]["Enums"]["business_plan"]
           slug: string
           timezone: string
           updated_at: string
@@ -227,6 +228,7 @@ export type Database = {
           message_rescheduled?: string | null
           name: string
           phone?: string | null
+          plan?: Database["public"]["Enums"]["business_plan"]
           slug: string
           timezone?: string
           updated_at?: string
@@ -252,6 +254,7 @@ export type Database = {
           message_rescheduled?: string | null
           name?: string
           phone?: string | null
+          plan?: Database["public"]["Enums"]["business_plan"]
           slug?: string
           timezone?: string
           updated_at?: string
@@ -685,6 +688,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      monthly_appointment_count: {
+        Args: { p_business_id: string }
+        Returns: number
+      }
       public_availability: {
         Args: {
           p_days?: number
@@ -777,6 +784,7 @@ export type Database = {
         | "automotive"
         | "tattoo"
         | "other"
+      business_plan: "basico" | "profesional" | "empresa"
       member_role: "owner" | "admin" | "staff"
       payment_method: "cash" | "transfer"
       price_type: "fixed" | "from"
@@ -927,6 +935,7 @@ export const Constants = {
         "tattoo",
         "other",
       ],
+      business_plan: ["basico", "profesional", "empresa"],
       member_role: ["owner", "admin", "staff"],
       payment_method: ["cash", "transfer"],
       price_type: ["fixed", "from"],

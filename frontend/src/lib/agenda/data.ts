@@ -343,3 +343,13 @@ export const getClientActivity = cache(async (): Promise<ClientActivity[]> => {
     };
   });
 });
+
+/** Turnos del mes en curso que cuentan para el límite del Básico (sin cancelados). */
+export const getMonthlyAppointmentCount = cache(async (): Promise<number> => {
+  const current = await getCurrentBusiness();
+  if (!current) return 0;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("monthly_appointment_count", { p_business_id: current.business.id });
+  if (error) throw new Error(`No se pudieron contar los turnos del mes: ${error.message}`);
+  return data;
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { ArrowLeft, CalendarPlus, Globe, Loader2, MessageCircle, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Globe, Loader2, Lock, MessageCircle, Pencil, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -116,12 +116,14 @@ export function ClientPanel({ clientId, today, services, onNotice, onClose }: Cl
           />
         ) : (
           <>
-            {/* Números */}
-            <div className="grid grid-cols-[1fr_1fr_1.5fr] gap-2">
-              <Stat label="Visitas" value={String(visits)} />
-              <Stat label="No vino" value={String(noShows)} tone={noShows > 0 ? "warning" : undefined} />
-              <Stat label="Cobrado" value={paid ? formatPYG(paid) : "—"} />
-            </div>
+            {/* Números (con el historial completo: Profesional) */}
+            {!detail.historyUpgradeHref && (
+              <div className="grid grid-cols-[1fr_1fr_1.5fr] gap-2">
+                <Stat label="Visitas" value={String(visits)} />
+                <Stat label="No vino" value={String(noShows)} tone={noShows > 0 ? "warning" : undefined} />
+                <Stat label="Cobrado" value={paid ? formatPYG(paid) : "—"} />
+              </div>
+            )}
 
             {/* Contacto y nota */}
             <section className="flex flex-col gap-3 rounded-xl border bg-inset p-3.5">
@@ -187,17 +189,33 @@ export function ClientPanel({ clientId, today, services, onNotice, onClose }: Cl
               )}
             </section>
 
-            {/* Historial */}
+            {/* Historial (Básico: solo los de hoy) */}
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-medium">Historial</h3>
-              {history.length ? (
+              <h3 className="text-sm font-medium">{detail.historyUpgradeHref ? "Hoy" : "Historial"}</h3>
+              {detail.historyUpgradeHref && !history.length ? (
+                <p className="text-sm text-muted-foreground">No tiene otros turnos hoy.</p>
+              ) : history.length ? (
                 <ul className="divide-y rounded-xl border">
                   {history.map((a) => (
-                    <AppointmentRow key={a.id} a={a} today={today} />
+                    <AppointmentRow key={a.id} a={a} today={today} payments={!detail.historyUpgradeHref} />
                   ))}
                 </ul>
               ) : (
                 <p className="text-sm text-muted-foreground">Todavía no tiene turnos pasados.</p>
+              )}
+              {detail.historyUpgradeHref && (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-inset px-3 py-2.5 text-sm text-muted-foreground">
+                  <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+                  Sus turnos anteriores, cuántas veces vino y si faltó están en el plan Profesional.
+                  <a
+                    href={detail.historyUpgradeHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Pasar a Profesional
+                  </a>
+                </p>
               )}
             </section>
           </>
@@ -218,7 +236,18 @@ export function ClientPanel({ clientId, today, services, onNotice, onClose }: Cl
   );
 }
 
-function AppointmentRow({ a, today, highlight }: { a: ClientAppointment; today: string; highlight?: boolean }) {
+function AppointmentRow({
+  a,
+  today,
+  highlight,
+  payments = true,
+}: {
+  a: ClientAppointment;
+  today: string;
+  highlight?: boolean;
+  /** Mostrar "Cobrado / Sin cobrar" (no en el Básico, que no registra cobros). */
+  payments?: boolean;
+}) {
   const day =
     a.date === today ? "Hoy" : `${WEEKDAYS_SHORT[weekdayOf(a.date)]} ${dayMonth(a.date, today)}`;
   return (
@@ -233,7 +262,7 @@ function AppointmentRow({ a, today, highlight }: { a: ClientAppointment; today: 
           {a.online && <Globe className="size-3 shrink-0 text-primary" aria-label="Reservado online" />}
         </p>
         {a.memberName && <p className="truncate text-xs text-faint">{a.memberName}</p>}
-        {a.status === "completed" && (
+        {payments && a.status === "completed" && (
           <p className={cn("mt-0.5 text-xs", a.payment ? "text-success" : "text-warning")}>
             {a.payment
               ? `Cobrado ${formatPYG(a.payment.amount)} · ${PAYMENT_METHOD_LABELS[a.payment.method]}`

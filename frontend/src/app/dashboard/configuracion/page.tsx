@@ -30,7 +30,7 @@ async function SettingsContent() {
 
   const canEdit = member.role === "owner" || member.role === "admin";
   // key: si el negocio cambia en el servidor, el formulario arranca de nuevo con esos datos.
-  return <SettingsForm key={business.id} business={business} canEdit={canEdit} today={todayYMD(current.timezone)} />;
+  return <SettingsForm key={business.id} business={business} canEdit={canEdit} today={todayYMD(current.timezone)} plan={current.plan} />;
 }
 
 function SettingsSkeleton() {

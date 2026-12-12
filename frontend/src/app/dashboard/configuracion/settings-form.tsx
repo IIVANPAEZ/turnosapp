@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CircleAlert, Loader2, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, Loader2, Lock, MessageCircle, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -24,6 +24,7 @@ import {
 } from "@/lib/business/schemas";
 import { DEFAULT_TEMPLATES } from "@/lib/whatsapp";
 import { MessageEditor } from "./message-editor";
+import { PLAN_LABELS, planFeatures, upgradeLink, type Plan } from "@/lib/plans";
 
 type SettingsFormProps = {
   business: BusinessSettings;
@@ -31,6 +32,8 @@ type SettingsFormProps = {
   canEdit: boolean;
   /** "YYYY-MM-DD" de hoy en la zona del negocio (para los ejemplos de mensajes). */
   today: string;
+  /** Plan del negocio (lo cambia TurnoPy). */
+  plan: Plan;
 };
 
 function toFormValues(b: BusinessSettings) {
@@ -57,7 +60,8 @@ function toFormValues(b: BusinessSettings) {
   };
 }
 
-export function SettingsForm({ business, canEdit, today }: SettingsFormProps) {
+export function SettingsForm({ business, canEdit, today, plan }: SettingsFormProps) {
+  const features = planFeatures(plan);
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -280,15 +284,29 @@ export function SettingsForm({ business, canEdit, today }: SettingsFormProps) {
         </Section>
 
         <Section
-          title="Mensajes de WhatsApp"
-          description="Los textos que se preparan al tocar los botones de WhatsApp. Antes de enviar, siempre los podés retocar."
+          title="Recordatorio por WhatsApp"
+          description="El texto que se prepara al tocar “Enviar recordatorio”. Antes de enviarlo, siempre lo podés retocar."
         >
+          {!features.customMessages && (
+            <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-primary-soft px-3 py-2.5 text-sm">
+              <Lock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              Con tu plan Básico se envía el texto de TurnoPy. Escribilo con tus palabras con el plan Profesional.
+              <a
+                href={upgradeLink(business.name)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary hover:underline"
+              >
+                Pasar a Profesional
+              </a>
+            </p>
+          )}
           <MessageEditor
             values={messages}
             onChange={(kind, value) => setValue(`messages.${kind}`, value, { shouldDirty: true, shouldValidate: true })}
             businessName={businessName}
             today={today}
-            disabled={!canEdit}
+            disabled={!canEdit || !features.customMessages}
             errors={{
               confirmation: errors.messages?.confirmation?.message,
               reminder: errors.messages?.reminder?.message,
@@ -338,6 +356,30 @@ export function SettingsForm({ business, canEdit, today }: SettingsFormProps) {
               <FieldError errors={[errors.city]} />
             </Field>
           </FieldGroup>
+        </Section>
+
+        <Section title="Tu plan" description="Lo que incluye tu cuenta de TurnoPy.">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground">Plan actual</p>
+              <p className="text-lg font-semibold tracking-tight">{PLAN_LABELS[plan]}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {features.monthlyLimit
+                  ? `Hasta ${features.monthlyLimit} turnos por mes, sin cobros ni ingresos, recordatorio con el texto de TurnoPy.`
+                  : "Turnos sin límite, cobros e ingresos, historial de clientes y recordatorio con tus palabras."}
+              </p>
+            </div>
+            {!features.payments && (
+              <a
+                href={upgradeLink(business.name)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                <MessageCircle className="size-4" /> Pasar a Profesional
+              </a>
+            )}
+          </div>
         </Section>
       </fieldset>
 

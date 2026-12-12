@@ -11,7 +11,9 @@ import { WEEKDAYS } from "@/lib/schedule/constants";
 import { getTodaySchedule, getWeekHours, todayLabel } from "@/lib/schedule/data";
 import { weeklyTotal } from "@/lib/schedule/week";
 import { getServices } from "@/lib/services/data";
-import { getAgenda, getClientActivity, getPendingOnline, hasAnyAppointment } from "@/lib/agenda/data";
+import { getAgenda, getClientActivity, getMonthlyAppointmentCount, getPendingOnline, hasAnyAppointment } from "@/lib/agenda/data";
+import { planFeatures } from "@/lib/plans";
+import { PlanLimitNotice } from "@/components/plan/plan-limit-notice";
 import { todayYMD } from "@/lib/time/zone";
 import { BookingLinkCard } from "./booking-link-card";
 import { HomeToday } from "./home-today";
@@ -49,7 +51,8 @@ type Step = { label: string; hint: string; done: boolean; href?: string };
 async function Home() {
   const { business, member } = await requireBusiness();
   const todayDate = todayYMD(business.timezone);
-  const [services, week, today, [agendaToday], anyAppointment, settings, pendingOnline, clientActivity] = await Promise.all([
+  const features = planFeatures(business.plan);
+  const [services, week, today, [agendaToday], anyAppointment, settings, pendingOnline, clientActivity, monthUsed] = await Promise.all([
     getServices(),
     getWeekHours(member.id),
     getTodaySchedule(member.id),
@@ -58,6 +61,8 @@ async function Home() {
     getBusinessSettings(),
     getPendingOnline(),
     getClientActivity(),
+    // Básico: turnos del mes, para avisar antes de llegar al límite.
+    features.monthlyLimit ? getMonthlyAppointmentCount() : Promise.resolve(0),
   ]);
   const firstName = member.displayName.split(" ")[0];
   const publicUrl = `${PUBLIC_SITE_DOMAIN}/${business.slug}`;
@@ -129,7 +134,7 @@ async function Home() {
     .map((s) => ({ id: s.id, name: s.name, durationMinutes: s.durationMinutes, price: s.price, priceType: s.priceType }));
 
   return (
-    <MessageTemplatesProvider templates={settings?.messageTemplates ?? NO_CUSTOM_TEMPLATES}>
+    <MessageTemplatesProvider templates={settings?.messageTemplates ?? NO_CUSTOM_TEMPLATES} features={features}>
       <HomeActionsProvider services={serviceOptions} today={todayDate}>
         <section className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
@@ -151,6 +156,8 @@ async function Home() {
 
 
         <NewAppointmentButton className="h-12 w-full text-[15px] sm:hidden" />
+
+        {features.monthlyLimit && <PlanLimitNotice used={monthUsed} businessName={business.name} />}
 
         {/* Lo principal del inicio, a todo el ancho: en curso, próximos y atendidos (con acciones rápidas). */}
         <HomeToday
