@@ -8,7 +8,7 @@ import { getCurrentBusiness, getCurrentProfile, requireUser } from "@/lib/auth/d
 import { signOut } from "@/lib/auth/actions";
 import { OnboardingForm } from "./onboarding-form";
 
-export const metadata: Metadata = { title: "Configurá tu negocio" };
+export const metadata: Metadata = { title: "Configurá tu negocio", robots: { index: false, follow: false } };
 
 export default function OnboardingPage() {
   return (

@@ -28,7 +28,12 @@ export const metadata: Metadata = {
   // Base para los links absolutos (vista previa al compartir en WhatsApp, Instagram…).
   metadataBase: new URL(SITE_URL),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: "Gestión de turnos para cualquier negocio que trabaje con citas.",
+  description:
+    "Agenda de turnos online para negocios de Paraguay: tus clientes reservan solos desde tu link y les mandás el recordatorio por WhatsApp.",
+  applicationName: APP_NAME,
+  // Vista previa al compartir: la imagen sale de app/opengraph-image.tsx.
+  openGraph: { siteName: APP_NAME, locale: "es_PY", type: "website" },
+  twitter: { card: "summary_large_image" },
   // iPhone: "Agregar a inicio" la abre a pantalla completa (ícono: app/apple-icon.png).
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };

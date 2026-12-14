@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { APP_NAME, SUPPORT_WHATSAPP } from "@/lib/config";
 import { whatsAppLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = { title: "Recuperar contraseña" };
+export const metadata: Metadata = { title: "Recuperar contraseña", robots: { index: false, follow: false } };
 
 /**
  * Por ahora la contraseña se recupera por WhatsApp con soporte (no hay correo propio configurado).

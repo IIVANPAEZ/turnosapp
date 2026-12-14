@@ -1,22 +1,91 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Globe } from "lucide-react";
+import { ArrowRight, Banknote, CalendarCheck, Check, Globe, MessageCircle, Smartphone } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 import { TodayPanel } from "@/components/today/today-panel";
 import { DEMO_APPOINTMENTS, DEMO_HOURS, DEMO_NOW } from "@/components/today/demo-day";
-import { DEFAULT_TIMEZONE } from "@/lib/config";
-import { Audience, Faq, Features, FinalCta, HowItWorks, Pricing, SiteFooter } from "@/components/landing/sections";
+import { APP_NAME, DEFAULT_TIMEZONE, SITE_URL } from "@/lib/config";
+import {
+  Audience,
+  BeforeAfter,
+  FAQ,
+  Faq,
+  Features,
+  FinalCta,
+  HowItWorks,
+  PLANS,
+  Pricing,
+  SiteFooter,
+} from "@/components/landing/sections";
+
+const TITLE = `${APP_NAME} · Agenda de turnos online para tu negocio en Paraguay`;
+const DESCRIPTION =
+  "Tus clientes reservan solos desde tu link, vos ves el día de un vistazo y mandás el recordatorio por WhatsApp. Precios en guaraníes.";
+
+export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  // Next no combina openGraph/twitter con los del layout: se repiten siteName, locale y card.
+  openGraph: { title: TITLE, description: DESCRIPTION, url: "/", siteName: APP_NAME, locale: "es_PY", type: "website" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+};
+
+/** Datos estructurados (schema.org): qué es TurnoPy, sus planes en guaraníes y las preguntas frecuentes. */
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: APP_NAME,
+      url: SITE_URL,
+      description: DESCRIPTION,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web, Android, iOS",
+      inLanguage: "es-PY",
+      offers: PLANS.filter((p) => /\d/.test(p.price)).map((p) => ({
+        "@type": "Offer",
+        name: `Plan ${p.name}`,
+        price: p.price.replace(/\D/g, ""),
+        priceCurrency: "PYG",
+      })),
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQ.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ],
+};
 
 const HIGHLIGHTS = ["Listo en 2 minutos", "Sin instalar nada", "Desde el celular o la compu"];
+
+const TRUST = [
+  { icon: Banknote, text: "Precios en guaraníes" },
+  { icon: CalendarCheck, text: "Feriados de Paraguay cargados" },
+  { icon: MessageCircle, text: "Recordatorios por WhatsApp" },
+  { icon: Smartphone, text: "Se instala como una app" },
+];
 
 /** Página de inicio pública: presenta TurnoPy y lleva a crear cuenta o ingresar. */
 export default function Home() {
   return (
     <div className="flex min-h-screen flex-col">
+      <script
+        type="application/ld+json"
+        // "<" escapado: el texto no puede cerrar el <script> (recomendación de Next.js).
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }}
+      />
       <SiteHeader />
       <main className="flex-1">
         <Hero />
+        <TrustStrip />
         <Audience />
+        <BeforeAfter />
         <HowItWorks />
         <Features />
         <Pricing />
@@ -62,14 +131,15 @@ function SiteHeader() {
 function Hero() {
   return (
     <section className="glow-marca relative overflow-hidden border-b">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-24 lg:pb-24">
+      <div className="puntos-marca pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-24 lg:pb-24">
         <div className="flex flex-col items-start">
           <span className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 text-xs text-secondary-foreground backdrop-blur-sm">
             <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
             Para cualquier negocio que trabaje con turnos
           </span>
 
-          <h1 className="mt-5 text-[40px] leading-[1.04] font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-[42px] leading-[1.02] font-bold tracking-tight sm:text-6xl">
             Tu agenda,
             <br />
             <span className="text-primary">siempre en orden.</span>
@@ -115,10 +185,44 @@ function Hero() {
             hours={DEMO_HOURS}
             className="bg-card/80 shadow-[0_32px_80px_-32px_var(--shadow-strong)] backdrop-blur-sm"
           />
+          <ConfirmedToast />
           <OnlineBookingToast />
         </div>
       </div>
     </section>
+  );
+}
+
+/** Franja de datos concretos del producto, debajo de la portada. */
+function TrustStrip() {
+  return (
+    <section aria-label="Lo que ya trae TurnoPy" className="border-b bg-card">
+      <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-4 px-5 py-6 text-sm sm:px-8 lg:grid-cols-4">
+        {TRUST.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-center gap-2.5 font-medium text-secondary-foreground">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+              <Icon className="size-4" aria-hidden="true" />
+            </span>
+            {text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Aviso flotante de ejemplo: un cliente que confirmó desde su link "Mi turno". */
+function ConfirmedToast() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute -top-5 right-3 flex items-center gap-2.5 rounded-xl border bg-popover/95 py-2 pr-3.5 pl-2 shadow-[0_16px_40px_-16px_var(--shadow-strong)] backdrop-blur-md sm:-right-4"
+    >
+      <span className="flex size-7 items-center justify-center rounded-full bg-success-soft text-success">
+        <Check className="size-4" strokeWidth={2.5} />
+      </span>
+      <p className="text-sm font-medium">Diego confirmó su turno</p>
+    </div>
   );
 }
 
@@ -135,7 +239,7 @@ function OnlineBookingToast() {
       <div className="text-sm leading-tight">
         <p className="font-medium">Nueva reserva online</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Carla Duarte · Barba · <span className="font-mono tabular">sáb 10:30</span>
+          Carlos Duarte · Barba · <span className="font-mono tabular">sáb 10:30</span>
         </p>
       </div>
     </div>

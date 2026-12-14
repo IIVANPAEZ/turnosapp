@@ -7,6 +7,8 @@ import {
   CalendarX2,
   Check,
   Clock,
+  Copy,
+  Globe,
   Link2,
   MessageCircle,
   Paintbrush,
@@ -16,6 +18,7 @@ import {
   Sparkles,
   Stethoscope,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,7 +59,7 @@ const AUDIENCE: { icon: LucideIcon; label: string; examples: string }[] = [
 export function Audience() {
   return (
     <section aria-labelledby="para-quien" className="border-b bg-card">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <SectionTitle
           id="para-quien"
           title="Para cualquier negocio que trabaja con turnos"
@@ -82,28 +85,194 @@ export function Audience() {
 }
 
 // -----------------------------------------------------------------------------
+// Antes / Con TurnoPy
+// -----------------------------------------------------------------------------
+
+const CHAT: { text: string; mine?: boolean }[] = [
+  { text: "Hola, ¿tenés lugar mañana?" },
+  { text: "Mañana a las 10 tengo", mine: true },
+  { text: "Uh, ¿y más tarde?" },
+  { text: "A las 17", mine: true },
+  { text: "Dale, después te confirmo 👍" },
+];
+
+const PAINS = ["Horas respondiendo mensajes", "Turnos anotados en un cuaderno", "Clientes que no vienen y no avisan"];
+
+const DAY: { time: string; name: string; service: string; online?: boolean }[] = [
+  { time: "09:00", name: "Laura Giménez", service: "Corte de cabello" },
+  { time: "10:30", name: "Martín Ruiz", service: "Barba" },
+  { time: "14:30", name: "Diego Benítez", service: "Corte + barba" },
+  { time: "16:00", name: "Lucas Benítez", service: "Corte", online: true },
+];
+
+const GAINS = ["Reservan solos desde tu link", "El día ordenado en tu panel", "Confirman o cancelan sin escribirte"];
+
+export function BeforeAfter() {
+  return (
+    <section aria-labelledby="antes-despues" className="border-b">
+      <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+        <SectionTitle
+          id="antes-despues"
+          title="Del ida y vuelta por WhatsApp a una agenda ordenada"
+          detail="Lo mismo de siempre, pero sin perder tiempo ni turnos."
+        />
+        <div className="mt-10 grid gap-5 lg:grid-cols-2">
+          {/* Antes */}
+          <div className="flex flex-col rounded-3xl bg-card p-6 ring-1 ring-border sm:p-8">
+            <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Sin TurnoPy</p>
+            <div className="mt-5 flex flex-col gap-2 rounded-2xl bg-inset p-4" aria-hidden="true">
+              {CHAT.map((m) => (
+                <span
+                  key={m.text}
+                  className={cn(
+                    "max-w-[80%] rounded-xl px-3 py-1.5 text-sm shadow-sm",
+                    m.mine ? "ml-auto rounded-tr-sm bg-[#d9fdd3] text-[#111b21]" : "mr-auto rounded-tl-sm bg-card",
+                  )}
+                >
+                  {m.text}
+                </span>
+              ))}
+              <span className="mt-1 self-center rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning">
+                Nunca confirmó · el turno quedó vacío
+              </span>
+            </div>
+            <ul className="mt-6 flex flex-col gap-2.5">
+              {PAINS.map((t) => (
+                <li key={t} className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-inset">
+                    <X className="size-3" strokeWidth={3} aria-hidden="true" />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Con TurnoPy */}
+          <div className="flex flex-col rounded-3xl bg-card p-6 shadow-[0_24px_60px_-28px_var(--shadow-strong)] ring-2 ring-primary sm:p-8">
+            <p className="text-sm font-semibold tracking-wide text-primary uppercase">Con TurnoPy</p>
+            <ul className="panel-muestra mt-5 flex flex-col gap-1.5 rounded-2xl p-4" aria-hidden="true">
+              {DAY.map((a) => (
+                <li key={a.time} className="flex items-center gap-3 rounded-lg bg-card px-3 py-2 ring-1 ring-border">
+                  <span className="font-mono text-xs text-muted-foreground tabular">{a.time}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    <span className="font-medium">{a.name}</span>
+                    <span className="text-muted-foreground"> · {a.service}</span>
+                  </span>
+                  {a.online ? (
+                    <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+                      Reserva online
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
+                      Confirmado
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <ul className="mt-6 flex flex-col gap-2.5">
+              {GAINS.map((t) => (
+                <li key={t} className="flex items-center gap-2.5 text-sm font-medium">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// -----------------------------------------------------------------------------
 // Cómo funciona (es una secuencia: va numerado)
 // -----------------------------------------------------------------------------
+
+/** Muestra del paso 1: la lista de servicios. */
+function StepServices() {
+  const services = [
+    { name: "Corte de cabello", meta: "30 min · Gs. 50.000" },
+    { name: "Barba", meta: "30 min · Gs. 40.000" },
+    { name: "Corte y barba", meta: "45 min · Gs. 70.000" },
+  ];
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {services.map((sv) => (
+        <li key={sv.name} className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 ring-1 ring-border">
+          <span className="truncate text-sm font-medium">{sv.name}</span>
+          <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular">{sv.meta}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Muestra del paso 2: el link para compartir, recién copiado. */
+function StepLink() {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2.5 ring-1 ring-border">
+        <Link2 className="size-4 shrink-0 text-primary" />
+        <span className="truncate font-mono text-xs">turnopy.vercel.app/barberia-don-ivan</span>
+      </div>
+      <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-medium text-primary-foreground">
+        <Copy className="size-4" /> ¡Link copiado!
+      </span>
+    </div>
+  );
+}
+
+/** Muestra del paso 3: una reserva que entró sola. */
+function StepBooked() {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-3 rounded-lg bg-card px-3 py-2.5 ring-1 ring-border">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+          <Globe className="size-4" />
+        </span>
+        <div className="min-w-0 text-sm leading-tight">
+          <p className="font-medium">Nueva reserva online</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            Lucas Benítez · Corte · <span className="font-mono tabular">mar 10:30</span>
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center gap-3 rounded-lg bg-card/60 px-3 py-2.5 ring-1 ring-border">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success">
+          <Check className="size-4" strokeWidth={2.5} />
+        </span>
+        <p className="text-sm font-medium">Martín confirmó su turno</p>
+      </div>
+    </div>
+  );
+}
 
 const STEPS = [
   {
     title: "Cargás tus servicios y horarios",
     detail: "Qué ofrecés, cuánto dura, cuánto cuesta y cuándo atendés. Los feriados de Paraguay ya vienen cargados.",
+    sample: <StepServices />,
   },
   {
     title: "Compartís tu link",
     detail: "Lo pegás en tu WhatsApp, tu Instagram o donde quieras. Es tu página de reservas, con tu nombre.",
+    sample: <StepLink />,
   },
   {
     title: "Tus clientes reservan solos",
     detail: "Eligen servicio, día y hora libre. Vos lo ves al instante y le mandás el recordatorio con un toque.",
+    sample: <StepBooked />,
   },
 ];
 
 export function HowItWorks() {
   return (
     <section aria-labelledby="como-funciona" className="border-b">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <SectionTitle id="como-funciona" title="Empezás a recibir reservas en minutos" />
         <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
           {STEPS.map((s, i) => (
@@ -116,6 +285,9 @@ export function HowItWorks() {
               </div>
               <h3 className="text-lg font-semibold tracking-tight">{s.title}</h3>
               <p className="text-sm text-muted-foreground sm:text-base">{s.detail}</p>
+              <div className="panel-muestra mt-2 rounded-2xl p-4 ring-1 ring-primary/10" aria-hidden="true">
+                {s.sample}
+              </div>
             </li>
           ))}
         </ol>
@@ -172,7 +344,7 @@ function BookingSample() {
 /** Muestra del recordatorio por WhatsApp (el texto que usa la app). */
 function ReminderSample() {
   const text = DEFAULT_TEMPLATES.reminder
-    .replace("{nombre}", "Carla")
+    .replace("{nombre}", "Carlos")
     .replace("{servicio}", "Barba")
     .replace("{dia}", "mañana")
     .replace("{hora}", "10:30")
@@ -183,7 +355,7 @@ function ReminderSample() {
         <span className="flex size-8 items-center justify-center rounded-full bg-raised text-xs font-semibold text-muted-foreground">
           CD
         </span>
-        <span className="text-sm font-medium">Carla Duarte</span>
+        <span className="text-sm font-medium">Carlos Duarte</span>
       </div>
       <div className="ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-sm text-[#111b21] shadow-sm">
         {text}
@@ -258,7 +430,7 @@ const MORE_FEATURES: { icon: LucideIcon; title: string; detail: string }[] = [
 export function Features() {
   return (
     <section id="funciones" aria-labelledby="funciones-titulo" className="scroll-mt-20 border-b bg-card">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <SectionTitle
           id="funciones-titulo"
           title="Menos mensajes, menos turnos perdidos"
@@ -266,22 +438,33 @@ export function Features() {
         />
         <div className="mt-12 flex flex-col gap-16 lg:gap-20">
           {MAIN_FEATURES.map((f, i) => (
-            <div key={f.title} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+            <div key={f.title} className="aparece grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
               <div className={cn("max-w-md", i % 2 === 1 && "lg:order-2 lg:justify-self-end")}>
                 <h3 className="text-2xl leading-snug font-semibold tracking-tight">{f.title}</h3>
                 <p className="mt-3 text-base text-muted-foreground">{f.detail}</p>
               </div>
-              <div className={cn("w-full max-w-md justify-self-center lg:justify-self-start", i % 2 === 1 && "lg:order-1")}>
+              <div
+                className={cn(
+                  "panel-muestra w-full max-w-lg justify-self-center rounded-3xl p-5 ring-1 ring-primary/10 sm:p-8 lg:justify-self-start",
+                  i % 2 === 1 && "lg:order-1",
+                )}
+              >
                 {f.sample}
               </div>
             </div>
           ))}
         </div>
 
-        <ul className="mt-20 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <h3 className="mt-20 text-xl font-semibold tracking-tight">Y además</h3>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {MORE_FEATURES.map(({ icon: Icon, title, detail }) => (
-            <li key={title} className="flex gap-3">
-              <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <li
+              key={title}
+              className="flex flex-col gap-3 rounded-2xl bg-background/60 p-5 ring-1 ring-border transition-all hover:-translate-y-0.5 hover:bg-card hover:shadow-[0_16px_40px_-24px_var(--shadow-strong)] hover:ring-primary/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            >
+              <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
               <div>
                 <p className="font-medium">{title}</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">{detail}</p>
@@ -308,7 +491,7 @@ type PlanCard = {
   highlight?: boolean;
 };
 
-const PLANS: PlanCard[] = [
+export const PLANS: PlanCard[] = [
   {
     name: "Básico",
     price: "Gs. 89.000",
@@ -356,7 +539,7 @@ const PLANS: PlanCard[] = [
 export function Pricing() {
   return (
     <section id="precios" aria-labelledby="precios-titulo" className="scroll-mt-20 border-b">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <SectionTitle
           id="precios-titulo"
           title="Precios claros, en guaraníes"
@@ -421,7 +604,7 @@ export function Pricing() {
 // Preguntas frecuentes
 // -----------------------------------------------------------------------------
 
-const FAQ = [
+export const FAQ = [
   {
     q: "¿Mis clientes tienen que instalar algo?",
     a: "No. Reservan desde tu link en el navegador del celular, y reciben su link “Mi turno” para confirmar, cambiar o cancelar. No necesitan cuenta ni contraseña.",
@@ -455,7 +638,7 @@ const FAQ = [
 export function Faq() {
   return (
     <section id="preguntas" aria-labelledby="preguntas-titulo" className="scroll-mt-20 border-b bg-card">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16 lg:py-24">
+      <div className="aparece mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16 lg:py-24">
         <SectionTitle id="preguntas-titulo" title="Preguntas frecuentes" />
         <div className="divide-y border-y">
           {FAQ.map((f) => (
@@ -484,18 +667,27 @@ export function Faq() {
 
 export function FinalCta() {
   return (
-    <section className="glow-marca border-b">
-      <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:py-20">
+    <section className="relative overflow-hidden bg-primary text-primary-foreground">
+      {/* Brillos suaves sobre el azul rey. */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_100%_0%,rgb(56_189_248/0.28)_0%,transparent_70%),radial-gradient(50%_80%_at_0%_100%,rgb(15_29_69/0.5)_0%,transparent_70%)]"
+        aria-hidden="true"
+      />
+      <div className="aparece relative mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:py-24">
         <div className="max-w-xl">
-          <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-            Empezá a ordenar tu agenda hoy
-          </h2>
-          <p className="mt-3 text-base text-muted-foreground sm:text-lg">
+          <h2 className="text-3xl leading-tight font-bold tracking-tight sm:text-5xl">Empezá a ordenar tu agenda hoy</h2>
+          <p className="mt-3 text-base text-white/80 sm:text-lg">
             Escribinos, te pasamos tu cuenta y en minutos tenés tu link para compartir.
           </p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Button render={<Link href="/registro" />} nativeButton={false} size="lg" className="h-12 px-6 text-[15px]">
+          <Button
+            render={<Link href="/registro" />}
+            nativeButton={false}
+            size="lg"
+            variant="outline"
+            className="h-12 border-transparent bg-white px-6 text-[15px] font-semibold text-primary hover:bg-white/90 hover:text-primary"
+          >
             Quiero mi cuenta <ArrowRight data-icon="inline-end" />
           </Button>
           <Button
@@ -509,7 +701,7 @@ export function FinalCta() {
             nativeButton={false}
             size="lg"
             variant="outline"
-            className="h-12 bg-card/60 px-6 text-[15px]"
+            className="h-12 border-white/30 bg-white/10 px-6 text-[15px] text-white hover:bg-white/20 hover:text-white"
           >
             <MessageCircle /> Hablar por WhatsApp
           </Button>

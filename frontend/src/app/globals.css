@@ -191,4 +191,39 @@
       radial-gradient(90% 60% at 100% 100%, var(--glow-2) 0%, transparent 70%),
       var(--background);
   }
+  /* Grilla de puntos azul, que se desvanece hacia los bordes (portada de la landing). */
+  .puntos-marca {
+    background-image: radial-gradient(rgb(30 64 175 / 0.16) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(80% 70% at 70% 40%, black 0%, transparent 75%);
+  }
+  /* Fondo azul suave detrás de las muestras de la app (landing). */
+  .panel-muestra {
+    background:
+      radial-gradient(80% 80% at 0% 0%, rgb(30 64 175 / 0.14) 0%, transparent 70%),
+      radial-gradient(70% 70% at 100% 100%, rgb(14 165 233 / 0.12) 0%, transparent 70%),
+      var(--primary-soft);
+  }
+  /* Aparece con un fundido al entrar en pantalla. Solo CSS: donde el navegador no lo
+     soporta, o si se pidió menos movimiento, el contenido se ve normal. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .aparece {
+        animation: aparece linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 40%;
+      }
+    }
+  }
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

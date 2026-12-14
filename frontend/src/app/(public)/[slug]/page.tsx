@@ -21,7 +21,15 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   return {
     title: { absolute: `${business.name} · Reservá tu turno` },
     description,
-    openGraph: { title: `${business.name} · Reservá tu turno`, description, type: "website" },
+    alternates: { canonical: `/${business.slug}` },
+    openGraph: {
+      title: `${business.name} · Reservá tu turno`,
+      description,
+      url: `/${business.slug}`,
+      siteName: APP_NAME,
+      locale: "es_PY",
+      type: "website",
+    },
   };
 }
 

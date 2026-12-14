@@ -6,7 +6,8 @@ import { HeaderAccount, HeaderAccountSkeleton } from "@/components/layout/header
 import { BottomNav } from "@/components/layout/bottom-nav";
 
 // App instalable: el manifiesto se enlaza solo en el panel y en el acceso (no en la página pública).
-export const metadata: Metadata = { manifest: "/app.webmanifest" };
+// Panel privado: fuera de los buscadores.
+export const metadata: Metadata = { manifest: "/app.webmanifest", robots: { index: false, follow: false } };
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   // h-dvh: alto real de la pantalla del celular (sin la barra del navegador).
