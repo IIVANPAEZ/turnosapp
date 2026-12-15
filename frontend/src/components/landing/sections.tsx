@@ -217,7 +217,7 @@ function StepLink() {
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2.5 ring-1 ring-border">
         <Link2 className="size-4 shrink-0 text-primary" />
-        <span className="truncate font-mono text-xs">turnopy.vercel.app/barberia-don-ivan</span>
+        <span className="truncate font-mono text-xs">turno-py.com/barberia-don-ivan</span>
       </div>
       <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-medium text-primary-foreground">
         <Copy className="size-4" /> ¡Link copiado!
@@ -305,7 +305,7 @@ function BookingSample() {
   const slots = ["08:00", "08:30", "09:00", "10:30", "11:00", "14:00", "15:30", "16:00"];
   return (
     <div className="rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <p className="text-xs text-muted-foreground">turnopy.vercel.app/barberia-don-ivan</p>
+      <p className="text-xs text-muted-foreground">turno-py.com/barberia-don-ivan</p>
       <p className="mt-1 font-semibold">Barbería Don Ivan</p>
       <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-soft px-3 py-2.5 ring-1 ring-primary/30">
         <span className="text-sm font-medium">Corte y barba</span>
@@ -359,7 +359,7 @@ function ReminderSample() {
       </div>
       <div className="ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-sm text-[#111b21] shadow-sm">
         {text}
-        <span className="mt-2 block text-[#3b4a54]">{turnLinkLine("turnopy.vercel.app/t/…")}</span>
+        <span className="mt-2 block text-[#3b4a54]">{turnLinkLine("turno-py.com/t/…")}</span>
         <span className="mt-1 block text-right text-[10px] text-[#667781]">18:02 ✓✓</span>
       </div>
       <div className="max-w-[60%] rounded-xl rounded-tl-sm bg-card px-3 py-2 text-sm text-[#111b21] shadow-sm">

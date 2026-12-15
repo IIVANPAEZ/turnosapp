@@ -7,12 +7,12 @@ export const DEFAULT_LOCALE = "es-PY";
 
 /**
  * Dirección pública de la app (NEXT_PUBLIC_SITE_URL en Vercel / .env.local),
- * ej. "https://turnopy.vercel.app". Cuando haya dominio propio, se cambia
+ * ej. "https://www.turno-py.com". Si cambia el dominio, se cambia
  * solo la variable.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://turnopy.vercel.app").replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.turno-py.com").replace(/\/+$/, "");
 
-/** Lo que se muestra antes del link de cada negocio (ej. "turnopy.vercel.app/salon-ana"). */
+/** Lo que se muestra antes del link de cada negocio (ej. "www.turno-py.com/salon-ana"). */
 export const PUBLIC_SITE_DOMAIN = SITE_URL.replace(/^https?:\/\//, "");
 
 /**
