@@ -41,42 +41,32 @@ test("sin sesión, el panel manda al login", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Ingresar|Entrar/ })).toBeVisible();
 });
 
-/** Recuperar contraseña: por ahora es por WhatsApp con soporte (no hay correo propio). */
-test("recuperar contraseña lleva al WhatsApp de soporte", async ({ page }) => {
+/** Recuperar contraseña: formulario por email (Resend) y, de respaldo, el WhatsApp de soporte. */
+test("recuperar contraseña pide el email y ofrece WhatsApp de respaldo", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("link", { name: /olvidaste/i }).click();
   await page.waitForURL("**/recuperar");
-  const chat = page.locator("a", { hasText: "Escribir por WhatsApp" });
+  await expect(page.getByRole("textbox")).toHaveCount(1); // el email
+  const chat = page.locator("a", { hasText: "Escribinos por WhatsApp" });
   await expect(chat).toBeVisible();
   const href = decodeURIComponent((await chat.getAttribute("href"))!);
   expect(href).toContain("https://wa.me/595994898076?text=");
   expect(href).toContain("recuperar la contraseña");
-  await expect(page.getByRole("textbox")).toHaveCount(0); // ya no hay formulario por email
 });
 
-/** Configuración → Tu acceso: elegir usuario y cambiar la contraseña provisoria; después se entra con ambos. */
-test("elegir usuario y cambiar la contraseña, e ingresar con ellos", async ({ page, context, baseURL }) => {
+/** Configuración → Tu acceso: elegir usuario y después ingresar con él. La contraseña solo se cambia por email. */
+test("elegir usuario e ingresar con él", async ({ page, context, baseURL }) => {
   const b = await createBusiness("acceso");
   await useSession(context, b.owner, baseURL!);
   const username = `pw.${Date.now().toString(36)}`;
-  const newPassword = "OtraClave-2026";
 
   await page.goto("/dashboard/configuracion");
   await page.getByLabel("Usuario", { exact: true }).fill(username.toUpperCase());
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByText(`Listo: ya podés ingresar con “${username}”.`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cambiar contraseña" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
-  await page.getByLabel("Contraseña actual").fill("no-es-esta");
-  await page.getByLabel("Nueva", { exact: true }).fill(newPassword);
-  await page.getByLabel("Repetí la nueva").fill(newPassword);
-  await page.getByRole("button", { name: "Guardar contraseña" }).click();
-  await expect(page.getByText("La contraseña actual no es correcta.")).toBeVisible();
-  await page.getByLabel("Contraseña actual").fill(PASSWORD);
-  await page.getByRole("button", { name: "Guardar contraseña" }).click();
-  await expect(page.getByText("Listo: tu contraseña nueva ya funciona.")).toBeVisible();
-
-  // Sin sesión: con la contraseña vieja ya no entra; un usuario que no existe da el mismo mensaje.
+  // Sin sesión: un usuario que no existe da el mismo mensaje que una contraseña mal.
   await context.clearCookies();
   await page.goto("/login");
   const login = async (who: string, password: string) => {
@@ -84,10 +74,10 @@ test("elegir usuario y cambiar la contraseña, e ingresar con ellos", async ({ p
     await page.getByLabel("Contraseña", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Ingresar" }).click();
   };
-  await login(username, PASSWORD);
+  await login(username, "no-es-esta");
   await expect(page.getByText("Email/usuario o contraseña incorrectos.")).toBeVisible();
-  await login("no.existe.este.usuario", newPassword);
+  await login("no.existe.este.usuario", PASSWORD);
   await expect(page.getByText("Email/usuario o contraseña incorrectos.")).toBeVisible();
-  await login(username.toUpperCase(), newPassword);
+  await login(username.toUpperCase(), PASSWORD);
   await page.waitForURL("**/dashboard");
 });

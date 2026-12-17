@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
 import { AuthCard } from "@/components/auth/auth-card";
-import { Button } from "@/components/ui/button";
 import { APP_NAME, SUPPORT_WHATSAPP } from "@/lib/config";
 import { whatsAppLink } from "@/lib/whatsapp";
+import { ForgotPasswordForm } from "./forgot-password-form";
 
 export const metadata: Metadata = { title: "Recuperar contraseña", robots: { index: false, follow: false } };
 
 /**
- * Por ahora la contraseña se recupera por WhatsApp con soporte (no hay correo propio configurado).
- * El formulario por email (forgot-password-form.tsx + /auth/confirm + /actualizar-clave) queda
- * listo para cuando se conecte un servicio de correo: basta con volver a mostrarlo acá.
+ * Recuperar la contraseña por email: el link llega desde no-responder@turno-py.com (Resend como SMTP
+ * de Supabase) y pasa por /auth/confirm → /actualizar-clave. Si el mail no llega, queda el WhatsApp de soporte.
  */
 export default function ForgotPasswordPage() {
   const chat = whatsAppLink(
@@ -22,20 +20,24 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCard
       title="Recuperá tu contraseña"
-      description="Escribinos por WhatsApp y te ayudamos a entrar de nuevo. Contanos con qué email te registraste."
+      description="Te enviamos un link por email para crear una nueva."
       footer={
-        <Link href="/login" className="font-medium text-foreground hover:underline">
-          Volver a ingresar
-        </Link>
+        <div className="flex flex-col gap-2">
+          <Link href="/login" className="font-medium text-foreground hover:underline">
+            Volver a ingresar
+          </Link>
+          {chat && (
+            <span>
+              ¿No te llega el mail?{" "}
+              <a href={chat} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground hover:underline">
+                Escribinos por WhatsApp
+              </a>
+            </span>
+          )}
+        </div>
       }
     >
-      <Button
-        render={<a href={chat ?? "#"} target="_blank" rel="noopener noreferrer" />}
-        nativeButton={false}
-        className="h-11 w-full bg-success text-[15px] text-primary-foreground hover:bg-[color-mix(in_oklch,var(--success),black_12%)]"
-      >
-        <MessageCircle className="size-4" /> Escribir por WhatsApp
-      </Button>
+      <ForgotPasswordForm />
     </AuthCard>
   );
 }

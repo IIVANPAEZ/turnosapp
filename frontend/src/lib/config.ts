@@ -16,8 +16,8 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.turno-
 export const PUBLIC_SITE_DOMAIN = SITE_URL.replace(/^https?:\/\//, "");
 
 /**
- * WhatsApp de soporte de TurnoPy. Por ahora la recuperación de contraseña es por acá
- * (no hay servicio de correo propio: el de Supabase solo llega al equipo).
+ * WhatsApp de soporte de TurnoPy (planes, cobros y respaldo si no llega el mail de recuperar contraseña).
+ * Los mails de la cuenta salen por Resend (SMTP de Supabase) desde no-responder@turno-py.com.
  */
 export const SUPPORT_WHATSAPP = "0994898076";
 
