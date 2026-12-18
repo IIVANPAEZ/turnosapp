@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createBusiness, must, sql, useSession, type Business } from "./support";
+import { addDays, createBusiness, must, sql, todayPY, useSession, type Business } from "./support";
 
 /**
  * Administración (/admin): confirmar pagos, registrar un mes y extender la prueba.
@@ -161,6 +161,57 @@ test.describe("administración", () => {
 
     // Alguien que no es administrador no ve el historial.
     expect((await b.owner.client.rpc("admin_payments")).error?.code).toBe("42501");
+  });
+
+  test("seguimiento: grupos con su mensaje de WhatsApp y el uso de cada negocio", async ({ page, context, baseURL }) => {
+    const admin = await createBusiness("admin-seg");
+    sql(`insert into private.platform_admins (user_id) values ('${admin.owner.userId}')`);
+
+    // Prueba que termina en 2 días, con un turno cargado.
+    const ending = await createBusiness("seg-termina", "basico", "trial");
+    sql(`update public.businesses set access_until = now() + interval '2 days' where id = '${ending.businessId}'`);
+    const client = must(
+      await ending.owner.client.from("clients").insert({ business_id: ending.businessId, full_name: "Ana Benítez", phone: "0981 111 333" }).select("id").single(),
+      "cliente",
+    );
+    must(
+      await ending.owner.client.rpc("create_appointment", {
+        p_member_id: ending.memberId,
+        p_client_id: client.id,
+        p_service_id: ending.services.corte,
+        p_date: addDays(todayPY(), 2),
+        p_time: "09:00",
+      }),
+      "turno",
+    );
+    // Creado hace 3 días y sin ningún turno.
+    const unused = await createBusiness("seg-sinusar", "basico", "trial");
+    sql(`update public.businesses set created_at = now() - interval '3 days' where id = '${unused.businessId}'`);
+
+    await useSession(context, admin.owner, baseURL!);
+    await page.goto("/admin");
+    const filters = page.getByRole("group", { name: "Seguimiento" });
+    const row = page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true });
+
+    await filters.getByRole("button", { name: /Prueba por terminar/ }).click();
+    await search(page, ending.slug);
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("1 turno en 30 días · 1 en total · 2 servicios · entró hoy");
+    const endingHref = await row.locator("a", { hasText: "WhatsApp" }).getAttribute("href");
+    expect(decodeURIComponent(endingHref!)).toContain('Tu prueba gratis de "Barbería Don Ivan" termina el');
+    await search(page, unused.slug);
+    await expect(page.getByText("Ningún negocio coincide")).toBeVisible(); // no está en ese grupo
+
+    await filters.getByRole("button", { name: /Sin usar/ }).click();
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("0 turnos en 30 días · 0 en total");
+    const unusedHref = await row.locator("a", { hasText: "WhatsApp" }).getAttribute("href");
+    expect(decodeURIComponent(unusedHref!)).toContain("todavía no cargaste turnos");
+
+    // "Todos" vuelve a mostrar la lista completa.
+    await filters.getByRole("button", { name: /Todos/ }).click();
+    await search(page, "");
+    await expect(page.getByRole("list", { name: "Todos los negocios" }).getByRole("listitem")).not.toHaveCount(0);
   });
 
   test("cambio de plan: el Básico pagado paga la diferencia y el Profesional baja al vencer", async ({ page, context, baseURL }) => {

@@ -590,17 +590,22 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           access_until: string
+          appointments_30d: number
+          appointments_total: number
           business_whatsapp: string
           created_at: string
           id: string
           last_paid_at: string
+          last_seen_at: string
           name: string
+          online_30d: number
           owner_email: string
           owner_name: string
           owner_phone: string
           plan: Database["public"]["Enums"]["business_plan"]
           plan_requested_at: string
           requested_plan: Database["public"]["Enums"]["business_plan"]
+          services_active: number
           slug: string
         }[]
       }

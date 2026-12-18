@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Brand } from "@/components/layout/brand";
 import { AdminList, type AdminPaymentRow, type AdminRow } from "@/components/admin/admin-list";
+import { followUp, followUpMessage, timeAgo } from "@/lib/admin/follow-up";
 import { summarize } from "@/lib/admin/summary";
 import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -61,6 +62,7 @@ async function AdminContent() {
     const days = access.daysLeft === 1 ? "1 día" : `${access.daysLeft} días`;
     const renewPlan = parsePaidPlan(b.requested_plan ?? b.plan);
     const phone = b.owner_phone ?? b.business_whatsapp;
+    const kind = followUp(b);
 
     return {
       id: b.id,
@@ -69,7 +71,25 @@ async function AdminContent() {
       planLabel: PLAN_LABELS[b.plan],
       ownerName: b.owner_name,
       ownerEmail: b.owner_email,
-      whatsappHref: whatsAppLink(phone, `Hola${b.owner_name ? ` ${b.owner_name.split(" ")[0]}` : ""}, te escribo de TurnoPy por "${b.name}".`),
+      followUp: kind,
+      whatsappHref: whatsAppLink(
+        phone,
+        followUpMessage(kind, {
+          ownerName: b.owner_name,
+          businessName: b.name,
+          planLabel: PLAN_LABELS[b.plan],
+          requestedLabel: requested ? PLAN_LABELS[requested] : null,
+          until,
+          isTrial: access.isTrial,
+        }),
+      ),
+      usage: {
+        last30: b.appointments_30d,
+        online30: b.online_30d,
+        total: b.appointments_total,
+        services: b.services_active,
+        lastSeen: timeAgo(b.last_seen_at),
+      },
       status:
         until == null
           ? { label: "Sin vencimiento", tone: "neutral" }

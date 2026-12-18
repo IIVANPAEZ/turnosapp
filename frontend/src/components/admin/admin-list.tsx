@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { confirmPayment, extendAccess, undoPayment, type AdminResult } from "@/lib/admin/actions";
+import { FOLLOW_UP_LABELS, type FollowUp } from "@/lib/admin/follow-up";
 import type { AdminSummary } from "@/lib/admin/summary";
 import { formatThousands } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,17 @@ export type AdminRow = {
     fullAmount: string;
     until: string | null;
   } | null;
+  /** A quién conviene escribirle (null = nada que hacer). */
+  followUp: FollowUp | null;
+  usage: {
+    /** Turnos cargados en los últimos 30 días (y cuántos fueron reservas online). */
+    last30: number;
+    online30: number;
+    total: number;
+    services: number;
+    /** "hoy" · "hace 5 días" · "nunca" */
+    lastSeen: string;
+  };
   canExtend: boolean;
   /** Precio del mes que se registra con "Registrar pago" (null = Empresa, sin precio fijo). */
   renewAmount: string | null;
@@ -71,12 +83,14 @@ export function AdminList({
   summary: AdminSummary;
 }) {
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<FollowUp | null>(null);
   const q = fold(query.trim());
   const shown = useMemo(
     () =>
       q ? rows.filter((r) => [r.name, r.slug, r.ownerName ?? "", r.ownerEmail ?? ""].some((f) => fold(f).includes(q))) : rows,
     [rows, q],
   );
+  const listed = filter ? shown.filter((r) => r.followUp === filter) : shown;
   const shownPayments = useMemo(
     () => (q ? payments.filter((p) => [p.businessName, p.slug ?? ""].some((f) => fold(f).includes(q))) : payments),
     [payments, q],
@@ -125,14 +139,15 @@ export function AdminList({
           <TabsTrigger value="pagos">Pagos</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="negocios">
-          {shown.length === 0 ? (
+        <TabsContent value="negocios" className="flex flex-col gap-3">
+          <FollowUpFilters rows={shown} value={filter} onChange={setFilter} />
+          {listed.length === 0 ? (
             <p className="rounded-2xl bg-card px-5 py-6 text-sm text-muted-foreground ring-1 ring-border">
-              Ningún negocio coincide con “{query}”.
+              {query ? `Ningún negocio coincide con “${query}”.` : "No hay negocios en este grupo."}
             </p>
           ) : (
             <ul aria-label="Todos los negocios" className="divide-y rounded-2xl bg-card ring-1 ring-border">
-              {shown.map((r) => (
+              {listed.map((r) => (
                 <BusinessItem key={r.id} row={r} />
               ))}
             </ul>
@@ -154,6 +169,46 @@ export function AdminList({
           )}
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+const FILTERS: FollowUp[] = ["prueba-por-terminar", "plan-por-vencer", "vencido", "sin-usar"];
+
+/** Grupos para el seguimiento: cada uno filtra la lista y su WhatsApp ya trae el mensaje que corresponde. */
+function FollowUpFilters({
+  rows,
+  value,
+  onChange,
+}: {
+  rows: AdminRow[];
+  value: FollowUp | null;
+  onChange: (v: FollowUp | null) => void;
+}) {
+  const chip = (active: boolean) =>
+    cn(
+      "rounded-full px-3 py-1 text-sm font-medium ring-1 transition-colors",
+      active ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground ring-border hover:bg-raised",
+    );
+  return (
+    <div role="group" aria-label="Seguimiento" className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={value === null} className={chip(value === null)} onClick={() => onChange(null)}>
+        Todos <span className="tabular-nums opacity-70">{rows.length}</span>
+      </button>
+      {FILTERS.map((f) => {
+        const count = rows.filter((r) => r.followUp === f).length;
+        return (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={value === f}
+            className={chip(value === f)}
+            onClick={() => onChange(value === f ? null : f)}
+          >
+            {FOLLOW_UP_LABELS[f]} <span className="tabular-nums opacity-70">{count}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -300,6 +355,7 @@ function BusinessItem({ row }: { row: AdminRow }) {
             </span>
           )}
         </div>
+        <Usage usage={row.usage} />
       </div>
       <div className="flex flex-wrap gap-2 md:justify-end">
         {row.canExtend && <ActionButton label="+7 días" run={() => extendAccess(row.id, 7)} />}
@@ -310,6 +366,16 @@ function BusinessItem({ row }: { row: AdminRow }) {
       </div>
     </li>
   );
+}
+
+function Usage({ usage: u }: { usage: AdminRow["usage"] }) {
+  const parts = [
+    `${u.last30} ${u.last30 === 1 ? "turno" : "turnos"} en 30 días${u.online30 ? ` (${u.online30} online)` : ""}`,
+    `${u.total} en total`,
+    u.services === 0 ? "sin servicios" : `${u.services} ${u.services === 1 ? "servicio" : "servicios"}`,
+    u.lastSeen === "nunca" ? "nunca entró" : `entró ${u.lastSeen}`,
+  ];
+  return <p className="text-xs text-muted-foreground">{parts.join(" · ")}</p>;
 }
 
 function BusinessName({ row }: { row: AdminRow }) {
