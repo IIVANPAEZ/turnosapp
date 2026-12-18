@@ -80,7 +80,14 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
 
 ## Tarjeta "Hoy" (Inicio y login)
 
-`src/components/today/today-panel.tsx` — encabezado "Hoy · vie 11 dic" `text-xl` con pastilla "Abierto ahora" (verde) / "Cerrado ahora", horario de hoy y "Abrir agenda →". Pestañas **En curso · Próximos · Atendidos** en bandeja `h-14 bg-inset rounded-xl` (la elegida blanca con sombra), texto `text-base` y contador redondo `min-w-6` (azul en la elegida, naranja en Atendidos si hay sin cerrar); punto azul que late en "En curso" si hay alguien. **Rechazado por el usuario ("feo"): pestañas como recuadros grandes con número y línea de ayuda, y un turno "SIGUE" destacado.** Se abre sola la que importa. Filas: hora `text-lg` mono y debajo "en 32 min" (azul si falta < 1 h) o "hasta 16:30"; cliente `text-base font-semibold`; servicio `text-sm`; chip de estado. En la compu los botones rápidos (Iniciar, Vino / No vino) van a la derecha de la fila; en el celular, abajo a lo ancho (`h-11`). En curso: recuadro `bg-primary-soft/60`, barra de progreso `h-2` y "Finalizar cita". **Sin cerrar**: primero en Atendidos, recuadro naranja suave con chip "¿Vino?". Vacío: ícono en círculo azul suave + "Cargar turno". En el login va como muestra con `demo` (hora fija).
+`src/components/today/today-panel.tsx` (rediseño dic 2026, "más limpio", inspirado en una tabla de clientes que mostró el usuario). La tarjeta es un `@container` sin padding interno:
+- **Encabezado:** "Hoy · vie 18 dic" + pastilla "Abierto ahora" (verde) / "Cerrado ahora" y "Atendés 08:00–12:00 · 14:00–19:00" (sans `tabular-nums`). Sin link "Abrir agenda".
+- **Pestañas En curso · Próximos · Atendidos: centradas**, texto con contador redondo y **subrayado azul que se desliza** (`TabsPrimitive.Indicator h-0.5 bg-primary`), `gap-8`. Nada de bandeja gris ni recuadros. Punto azul que late en "En curso" si hay alguien; contador naranja en Atendidos si hay sin cerrar.
+- **Tabla** (desde `@2xl`): fila de títulos `text-[11px] font-semibold uppercase` sobre `bg-inset/60` con `border-y`, separada de las pestañas (`mt-3`; en `@2xl` las pestañas no llevan borde abajo para no duplicar la línea). Columnas `[5.5rem | cliente 1.3fr | servicio 1fr | 8.5rem estado | 15rem acciones]` (`COLS`); filas `divide-y` con `grid-cols-subgrid`. Hora en negrita y debajo "en 40 min" (azul si falta < 1 h). Acciones rápidas siempre en la última columna, a la derecha (`h-9`).
+- **Celular:** hora | cliente y servicio | estado; acciones abajo a lo ancho (`h-11`).
+- En curso: fila `bg-primary-soft/50` + barra de progreso; sin cerrar: fila `bg-warning-soft/60` con chip "¿Vino?". Vacío: ícono en círculo azul suave, sin borde punteado.
+- **Rechazado por el usuario ("feo"):** pestañas como recuadros grandes con número y línea de ayuda, un turno "SIGUE" destacado, y la bandeja gris de pestañas.
+- En la landing y el login va como muestra con `demo` (hora fija).
 
 ## Agenda (`/dashboard/agenda`)
 
@@ -123,8 +130,19 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
 
 ## Clientes, cobros e ingresos (Sprint 5)
 
-- **Lista de clientes:** una tarjeta con filas `divide-y`; en escritorio columnas Cliente / Última visita / Próximo turno / Visitas / Cobrado (montos mono a la derecha); en el celular, una línea de resumen `text-xs text-faint`. Inicial en círculo `bg-raised`. Etiquetas: Nuevo `bg-primary-soft text-primary`, Frecuente `bg-success-soft text-success`, No volvió `bg-warning-soft text-warning`. Filtros como pastillas redondas con contador mono; orden como control segmentado `bg-inset` (elegido `bg-raised`).
-- **Ficha del cliente:** `Sheet`; arriba tres números (`grid-cols-[1fr_1fr_1.5fr]`, el cobrado más ancho), tarjeta `bg-inset` con celular, Llamar, Editar (lápiz), WhatsApp verde y nota; "Próximos turnos" como tarjetas, "Historial" como lista con borde. Pie fijo: "Nuevo turno para <nombre>".
+- **Lista de clientes** (`clients-screen.tsx`, dic 2026): arriba, en una línea en la compu, buscador `lg:w-80` · pastillas de filtro (Todos, Nuevos, Frecuentes, No volvieron, con contador) · orden segmentado. Tabla con el mismo estilo que la tarjeta Hoy: títulos `text-[11px] uppercase` sobre `bg-inset/60`; columnas **Cliente (nombre `font-semibold` + celular) · Etiqueta (chips en su propia columna) · Última visita · Próximo turno · Visitas · Cobrado · acciones**. Sin círculo con inicial y sin letra mono. Acciones a la derecha como íconos `size-8` (WhatsApp verde al pasar, Nuevo turno azul); **nada de tacho de basura en la fila**. Celular: nombre, celular y una línea "Próximo: 20 dic · 08:00 · 1 visita", etiqueta a la derecha.
+- **Plan Básico en Clientes:** solo la tabla (Cliente · Etiqueta · Próximo turno). Tocar la fila muestra un aviso `bg-primary-soft` con candado ("La ficha del cliente… es del plan Profesional · Pasar a Profesional", se cierra con ✕). Cada fila suma el ícono **Editar** (abre solo el formulario) y los íconos también se ven en el celular, a la derecha de la fila.
+- **Ficha del cliente en dos partes (Profesional):**
+  - **Vista rápida** (`client-panel.tsx`, `Sheet` centrado; en el celular desde abajo con el alto de su contenido): nombre `text-xl` · "celular · Cliente desde …" · resumen en texto "5 visitas · no vino 1 · última 8 dic". Fila de botones `outline sm` con texto (**WhatsApp** en verde, **Llamar**, **Editar**). Secciones separadas por `border-t` con títulos `text-[11px] uppercase`: **Nota** (editable en el lugar: `ClientNote`) y **Próximos turnos** (lista simple `divide-y`, máx. 4). Pie: **Ver ficha completa →** (outline) + **Nuevo turno para …** (primario).
+  - **Ficha completa** (`/dashboard/clientes/ficha?id=…`, ruta fija porque la barra del panel lee la dirección): "← Clientes"; tarjeta encabezado con nombre `text-2xl`, celular y desde cuándo, botones a la derecha (en el celular, "Nuevo turno" a lo ancho) y una **franja de datos** `border-t bg-inset/50` dividida (`divide-x`): Visitas · No vino · Cobrado · Última visita (rótulo `text-[11px] uppercase`, valor `text-lg font-semibold tabular-nums`). Debajo, todo a lo ancho y apilado: **Próximos turnos** (tarjeta con filas `divide-y`) y después el **Historial** (el usuario pidió sacar la columna lateral para que el historial use todo el ancho).
+  - **Historial = línea de tiempo por mes** (elemento propio de la ficha): título del mes `text-[11px] uppercase`; cada visita con el **día grande** (`font-heading text-xl`) y el día de la semana abajo, una línea vertical `border-l` con un punto de color según cómo terminó (azul atendido, naranja no vino, rojo cancelado, celeste reprogramado, gris por venir) y a la derecha servicio · chip de estado, "12:00–12:45 · profesional" y la línea de cobro. Ahí va a ir la **nota de la visita** (paso 2).
+  - **Dos notas distintas (dic 2026, pedido del usuario: "una nota al costado no se entiende de qué cita fue"):**
+    - **"Para tener en cuenta"** (`clients.notes`): lo que vale siempre (preferencias, alergias). En la ficha completa va en una franja del encabezado, debajo del nombre; en la vista rápida, primera sección.
+    - **"Qué se hizo"** (`appointments.visit_notes`, Profesional): dentro de cada visita de la línea de tiempo, en recuadro `bg-inset/70` con borde izquierdo `border-primary/40`, lápiz para editar en el lugar. Sin nota: link azul "+ Anotar qué se hizo". También se escribe al finalizar ("+ Anotar qué se hizo" dentro de "¿Cómo te pagó?"). La vista rápida muestra **Última visita** con su nota.
+    - La nota al agendar (`appointments.notes`) se ve en itálica: "Al agendar: “…”" en el historial y entre comillas en los próximos.
+    - Las tres se editan con `InlineNote` (texto → textarea + contador + Cancelar / Guardar).
+  - Piezas compartidas en `clientes/client-bits.tsx` (`ClientNote`, `ContactActions`, `UpcomingItem`, `StatusChip`, `PaymentLine`).
+  - **Rechazado por el usuario ("horrible, poco profesional"):** tres cajas con borde para Visitas / No vino / Cobrado, la tarjeta gris con celular + botón WhatsApp grande + nota, círculo con inicial y números en letra mono.
 - **"¿Cómo te pagó?" (`FinishPanel`):** recuadro `border-primary/30 bg-card`: título + monto editable (₲ mono, en `bg-inset`) y dos botones grandes azules `min-h-16` con ícono (Efectivo / Transferencia o tarjeta); abajo "Volver" y "Finalizar sin cobrar". Se abre dentro del detalle o debajo de la fila (no otro diálogo). Es el único paso para cobrar.
 - **En curso:** chip `bg-primary text-primary-foreground` "En curso · desde las 17:07"; en la tarjeta Hoy, barra de progreso y aviso naranja si se pasó de su horario. "Iniciar cita" con ícono `Play`.
 - **Cobro en el turno:** línea verde "Cobrado ₲ … · Efectivo" + "Anular cobro" (confirmación en línea); o naranja "Sin cobrar" + "Registrar cobro".
@@ -156,7 +174,7 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
 - **Listas de ítems:** una sola tarjeta con filas `divide-y`; acciones secundarias en menú `⋯` (`DropdownMenu`); borrar siempre con `AlertDialog`.
 - **Avisos de resultado:** línea `aria-live` arriba de la lista (`bg-success-soft` / `bg-destructive/10`) que se oculta a los 4 s.
 - **Horas:** `TimeSelect` (select nativo estilizado, cada 15 min) — en el celular abre la ruedita del sistema. **Fechas:** `Calendar` (react-day-picker, `locale={es}`, `weekStartsOn={1}`, celdas `--cell-size: --spacing(10)`).
-- **Montos y horas** siempre en `font-mono tabular` (`₲ 150.000`, `08:00`); formatear con `src/lib/format.ts` (no Intl, para que servidor y navegador coincidan).
+- **Montos y horas:** en tablas, listas y fichas, letra normal con `tabular-nums` (desde dic 2026; la mono en tablas se veía "de código"). La mono queda para números grandes sueltos (hora de "Mi turno", total de Ingresos) y la agenda. Formatear con `src/lib/format.ts` (no Intl, para que servidor y navegador coincidan).
 
 ## Evitar
 
@@ -166,3 +184,5 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
 - Rosa/ciruela como color de la interfaz.
 - Bordes fuertes o sombras dramáticas.
 - Botones o campos de menos de 32px de alto.
+- Cajas con borde para mostrar 2–3 números sueltos: van en una línea de texto ("5 visitas · última 8 dic") o en una franja con divisores.
+- Tarjetas dentro de tarjetas para agrupar: separar con `border-t` y un título chico en mayúscula.

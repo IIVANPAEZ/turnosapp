@@ -162,7 +162,8 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    /* Palabras larguísimas (links, textos sin espacios) se cortan en vez de salirse de su caja. */
+    @apply bg-background text-foreground wrap-break-word;
   }
   html {
     @apply font-sans;

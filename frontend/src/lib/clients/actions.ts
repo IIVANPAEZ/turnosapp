@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { AppointmentStatus } from "@/lib/appointments/status";
 import { localParts, minutesToHHMM, todayYMD, zonedToUtc } from "@/lib/time/zone";
 import { planFeatures, UPGRADE_HREF } from "@/lib/plans";
-import { clientSchema, type ClientInput, type PaymentMethod } from "./schemas";
+import { clientSchema, VISIT_NOTES_MAX, type ClientInput, type PaymentMethod } from "./schemas";
 
 async function requireCurrent() {
   const current = await getCurrentBusiness();
@@ -30,6 +30,10 @@ export type ClientAppointment = {
   memberName: string;
   online: boolean;
   payment: { amount: number; method: PaymentMethod } | null;
+  /** Nota al agendar ("trae estudios"). */
+  notes: string | null;
+  /** Qué se hizo en la visita (Profesional; nota interna del equipo). */
+  visitNotes: string | null;
 };
 
 export type ClientDetail = {
@@ -41,6 +45,8 @@ export type ClientDetail = {
   appointments: ClientAppointment[];
   /** Plan Básico: solo vienen los turnos de hoy y los próximos; link para pasar a Profesional. */
   historyUpgradeHref: string | null;
+  /** Profesional (rol): solo vienen sus turnos con este cliente. */
+  ownOnly: boolean;
 };
 
 /** Ficha del cliente: datos y turnos (dueño/admin: todos; profesional: los suyos). */
@@ -54,7 +60,7 @@ export async function getClientDetail(id: string): Promise<ClientDetail | null> 
   let apptQuery = supabase
     .from("appointments")
     .select(
-      "id, starts_at, ends_at, status, service_name, price, price_type, rescheduled_to, source, member:business_members (display_name), payments (amount, method, voided_at)",
+      "id, starts_at, ends_at, status, service_name, price, price_type, rescheduled_to, source, notes, visit_notes, member:business_members (display_name), payments (amount, method, voided_at)",
     )
     .eq("business_id", current.business.id)
     .eq("client_id", id)
@@ -86,6 +92,7 @@ export async function getClientDetail(id: string): Promise<ClientDetail | null> 
     notes: c.notes,
     since: localParts(new Date(c.created_at), tz).ymd,
     historyUpgradeHref: features.clientHistory ? null : UPGRADE_HREF,
+    ownOnly: !seesEveryone,
     appointments: apptRes.data.map((a) => {
       const s = localParts(new Date(a.starts_at), tz);
       const e = localParts(new Date(a.ends_at), tz);
@@ -103,6 +110,8 @@ export async function getClientDetail(id: string): Promise<ClientDetail | null> 
         memberName: a.member?.display_name ?? "",
         online: a.source === "online",
         payment: paid && features.payments ? { amount: paid.amount, method: paid.method } : null,
+        notes: a.notes,
+        visitNotes: features.clientHistory ? a.visit_notes : null,
       };
     }),
   };
@@ -145,4 +154,29 @@ export async function updateClient(input: ClientInput): Promise<UpdateClientResu
 
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "Cliente actualizado." };
+}
+
+/** Guarda "qué se hizo" en una visita (Profesional). Vacío = borra la nota. */
+export async function updateVisitNotes(appointmentId: string, text: string): Promise<UpdateClientResult> {
+  if (!z.uuid().safeParse(appointmentId).success) return { ok: false, error: "Turno inválido." };
+  const clean = text.trim();
+  if (clean.length > VISIT_NOTES_MAX) return { ok: false, error: `Hasta ${VISIT_NOTES_MAX} letras.` };
+  const current = await requireCurrent();
+  if (!planFeatures(current.business.plan).clientHistory) {
+    return { ok: false, error: "Las notas de cada visita son del plan Profesional." };
+  }
+  const supabase = await createClient();
+  // RLS: dueño/admin, o el profesional de ese turno.
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({ visit_notes: clean || null })
+    .eq("business_id", current.business.id)
+    .eq("id", appointmentId)
+    .select("id");
+  if (error || !data?.length) {
+    if (error) console.error("[clientes] visit notes:", error.code, error.message);
+    return { ok: false, error: "No pudimos guardar la nota. Solo puede editarla quien atendió el turno o el dueño." };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: clean ? "Nota de la visita guardada." : "Nota de la visita borrada." };
 }

@@ -104,9 +104,11 @@ export function AppointmentDetail({
   // Finalizar = cobrar: el recuadro devuelve el error (o null) para mostrarlo ahí mismo.
   const submitPayment =
     (kind: "finish" | "pay") =>
-    async (method: "cash" | "transfer" | null, amount: number | null) => {
+    async (method: "cash" | "transfer" | null, amount: number | null, visitNote?: string) => {
       const result =
-        kind === "finish" ? await finishAppointment(a.id, method, amount) : await recordPayment(a.id, method!, amount!);
+        kind === "finish"
+          ? await finishAppointment(a.id, method, amount, visitNote)
+          : await recordPayment(a.id, method!, amount!);
       if (!result.ok) return result.error;
       setPanel("none");
       onChanged(result.message, a.id);
@@ -170,7 +172,7 @@ export function AppointmentDetail({
               {formatPYG(a.price)}
             </span>
           </p>
-          {a.cancelReason && <p className="text-sm text-muted-foreground">Motivo: {a.cancelReason}</p>}
+          {a.cancelReason && <p className="text-sm wrap-anywhere text-muted-foreground">Motivo: {a.cancelReason}</p>}
           {/* Cobro (un solo cobro por turno) */}
           {payments && a.status === "completed" && !a.rescheduledTo && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -238,7 +240,7 @@ export function AppointmentDetail({
               {/* La ficha del cliente es del Profesional. */}
               {a.clientId && clientHistory && (
                 <Link
-                  href={`/dashboard/clientes?cliente=${a.clientId}`}
+                  href={`/dashboard/clientes/ficha?id=${a.clientId}`}
                   className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Ver ficha del cliente <ArrowRight className="size-3" />
@@ -301,7 +303,7 @@ export function AppointmentDetail({
               </div>
             </div>
           ) : (
-            <p className={cn("text-sm", a.notes ? "" : "text-faint")}>{a.notes ?? "Sin nota."}</p>
+            <p className={cn("text-sm wrap-anywhere whitespace-pre-line", a.notes ? "" : "text-faint")}>{a.notes ?? "Sin nota."}</p>
           )}
         </section>
 
@@ -317,7 +319,13 @@ export function AppointmentDetail({
 
         {/* Finalizar = cobrar */}
         {panel === "finish" && (
-          <FinishPanel price={a.price} allowSkip onSubmit={submitPayment("finish")} onCancel={() => setPanel("none")} />
+          <FinishPanel
+            price={a.price}
+            allowSkip
+            withNote={clientHistory}
+            onSubmit={submitPayment("finish")}
+            onCancel={() => setPanel("none")}
+          />
         )}
         {panel === "pay" && (
           <FinishPanel

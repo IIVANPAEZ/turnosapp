@@ -40,6 +40,7 @@ export type Database = {
           status: Database["public"]["Enums"]["appointment_status"]
           status_changed_at: string
           updated_at: string
+          visit_notes: string | null
         }
         ComputedFields: never
         Insert: {
@@ -67,6 +68,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["appointment_status"]
           status_changed_at?: string
           updated_at?: string
+          visit_notes?: string | null
         }
         Update: {
           business_id?: string
@@ -93,6 +95,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["appointment_status"]
           status_changed_at?: string
           updated_at?: string
+          visit_notes?: string | null
         }
         Relationships: [
           {

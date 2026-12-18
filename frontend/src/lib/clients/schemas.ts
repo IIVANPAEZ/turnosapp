@@ -39,3 +39,6 @@ export const LOST_AFTER_DAYS = 60;
 export const FREQUENT_VISITS = 4;
 /** Días desde el alta en que sigue siendo "Nuevo". */
 export const NEW_FOR_DAYS = 30;
+
+/** "Qué se hizo" en una visita (appointments.visit_notes, check de la base). */
+export const VISIT_NOTES_MAX = 1000;

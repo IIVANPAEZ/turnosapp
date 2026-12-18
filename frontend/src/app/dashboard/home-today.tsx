@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePlanFeatures } from "@/components/appointments/message-templates";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TodayPanel } from "@/components/today/today-panel";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -39,6 +40,7 @@ export function HomeToday({ day, dateLabel, timeZone, today, businessName, hours
     price: a.price,
   }));
 
+  const { clientHistory } = usePlanFeatures();
   const sheetClass = cn("gap-0 p-0", isMobile ? "max-h-[94dvh] rounded-t-2xl" : "sm:max-w-md");
 
   return (
@@ -58,8 +60,9 @@ export function HomeToday({ day, dateLabel, timeZone, today, businessName, hours
           setNotice(result.message);
           return null;
         }}
-        onFinish={async (id, method, amount) => {
-          const result = await finishAppointment(id, method, amount);
+        visitNotes={clientHistory}
+        onFinish={async (id, method, amount, note) => {
+          const result = await finishAppointment(id, method, amount, note);
           if (!result.ok) return result.error;
           setNotice(result.message);
           return null;

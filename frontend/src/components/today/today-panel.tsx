@@ -44,7 +44,9 @@ type TodayPanelProps = {
   /** Iniciar / No vino. Devuelve un error si no se pudo. */
   onAction?: (id: string, status: "in_progress" | "no_show") => Promise<string | null>;
   /** Finalizar cita con el cobro (method null = sin cobrar). Devuelve un error si no se pudo. */
-  onFinish?: (id: string, method: PaymentMethod | null, amount: number | null) => Promise<string | null>;
+  onFinish?: (id: string, method: PaymentMethod | null, amount: number | null, visitNote?: string) => Promise<string | null>;
+  /** "Anotar qué se hizo" al finalizar (Profesional). */
+  visitNotes?: boolean;
   /** "Cargar turno" (cuando no hay turnos por venir). */
   onCreate?: () => void;
   className?: string;
@@ -82,6 +84,7 @@ export function TodayPanel({
   onOpen,
   onAction,
   onFinish,
+  visitNotes,
   onCreate,
   className,
 }: TodayPanelProps) {
@@ -114,9 +117,10 @@ export function TodayPanel({
       <FinishPanel
         price={a.price ?? 0}
         allowSkip
+        withNote={visitNotes}
         onCancel={() => setFinishing(null)}
-        onSubmit={async (method, amount) => {
-          const err = await onFinish(a.id, method, amount);
+        onSubmit={async (method, amount, note) => {
+          const err = await onFinish(a.id, method, amount, note);
           if (!err) setFinishing(null);
           return err;
         }}

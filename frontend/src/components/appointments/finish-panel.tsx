@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Banknote, CreditCard, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatThousands } from "@/lib/format";
-import type { PaymentMethod } from "@/lib/clients/schemas";
+import { VISIT_NOTES_MAX, type PaymentMethod } from "@/lib/clients/schemas";
 
 type FinishPanelProps = {
   /** Monto precargado (precio del turno). */
@@ -12,10 +12,12 @@ type FinishPanelProps = {
   /** Título: "¿Cómo te pagó?" al finalizar, "Registrar cobro" después. */
   title?: string;
   /** Guarda; devuelve un error para mostrar, o null si salió bien. */
-  onSubmit: (method: PaymentMethod | null, amount: number | null) => Promise<string | null>;
+  onSubmit: (method: PaymentMethod | null, amount: number | null, visitNote?: string) => Promise<string | null>;
   onCancel: () => void;
   /** Muestra "Finalizar sin cobrar". */
   allowSkip?: boolean;
+  /** Al finalizar (Profesional): "Anotar qué se hizo" (queda en la ficha del cliente). */
+  withNote?: boolean;
   className?: string;
 };
 
@@ -23,8 +25,10 @@ type FinishPanelProps = {
  * Finalizar cita = cobrar: monto (editable) + Efectivo / Transferencia o tarjeta,
  * todo en un toque. Se usa en el detalle del turno y en la tarjeta "Hoy".
  */
-export function FinishPanel({ price, title = "¿Cómo te pagó?", onSubmit, onCancel, allowSkip, className }: FinishPanelProps) {
+export function FinishPanel({ price, title = "¿Cómo te pagó?", onSubmit, onCancel, allowSkip, withNote, className }: FinishPanelProps) {
   const [digits, setDigits] = useState(price > 0 ? String(price) : "");
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState<PaymentMethod | "skip" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -35,7 +39,7 @@ export function FinishPanel({ price, title = "¿Cómo te pagó?", onSubmit, onCa
     setError(null);
     setBusy(method ?? "skip");
     startTransition(async () => {
-      const err = await onSubmit(method, method ? amount : null);
+      const err = await onSubmit(method, method ? amount : null, withNote ? note.trim() || undefined : undefined);
       if (err) setError(err);
       setBusy(null);
     });
@@ -57,6 +61,32 @@ export function FinishPanel({ price, title = "¿Cómo te pagó?", onSubmit, onCa
           />
         </label>
       </div>
+      {withNote &&
+        (noteOpen ? (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="visit-note" className="text-xs font-medium text-muted-foreground">
+              ¿Qué se hizo? <span className="font-normal">(opcional, queda en la ficha del cliente)</span>
+            </label>
+            <textarea
+              id="visit-note"
+              autoFocus
+              rows={3}
+              maxLength={VISIT_NOTES_MAX}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ej.: Limpieza completa. Volver en 6 meses."
+              className="w-full resize-none rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNoteOpen(true)}
+            className="w-fit text-sm font-medium text-primary hover:underline"
+          >
+            + Anotar qué se hizo
+          </button>
+        ))}
       <div className="grid grid-cols-2 gap-2">
         <MethodButton icon={Banknote} label="Efectivo" busy={busy === "cash"} disabled={pending} onClick={() => submit("cash")} />
         <MethodButton

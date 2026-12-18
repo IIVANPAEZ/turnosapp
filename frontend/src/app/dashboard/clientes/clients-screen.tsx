@@ -256,7 +256,10 @@ export function ClientsScreen({ clients, initialOpenId, today, seesEveryone, ser
       <Sheet open={!!openId} onOpenChange={(o) => !o && close()}>
         <SheetContent
           side={isMobile ? "bottom" : "center"}
-          className={cn("gap-0 p-0", isMobile ? "rounded-t-2xl data-[side=bottom]:h-[94dvh]" : "sm:max-w-lg")}
+          className={cn("gap-0 p-0", isMobile
+              ? // Vista rápida: el alto de lo que muestra; "Nuevo turno" (largo) llega al máximo y se desplaza.
+                cn("rounded-t-2xl", openMode === "view" ? "data-[side=bottom]:h-auto data-[side=bottom]:max-h-[94dvh]" : "data-[side=bottom]:h-[94dvh]")
+              : "sm:max-w-lg")}
         >
           {openId && (
             <ClientPanel

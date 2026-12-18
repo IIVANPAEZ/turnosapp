@@ -22,11 +22,18 @@ test.describe("agenda: iniciar y finalizar con el cobro", () => {
     const amount = page.getByLabel("Monto cobrado");
     await expect(amount).toHaveValue("60.000");
     await amount.fill("55000");
+    // Nota de la visita en el mismo paso (queda en la ficha del cliente).
+    await page.getByRole("button", { name: "+ Anotar qué se hizo" }).click();
+    await page.getByLabel(/¿Qué se hizo\?/).fill("Corte y barba. Volver en 3 semanas.");
     await page.getByRole("button", { name: "Efectivo" }).click();
     await expect(page.getByText("Turno finalizado · cobrado ₲ 55.000 · efectivo.")).toBeVisible();
 
-    const a = must(await b.owner.client.from("appointments").select("status, payments(amount, method, voided_at)").eq("id", apptId).single(), "turno");
+    const a = must(
+      await b.owner.client.from("appointments").select("status, visit_notes, payments(amount, method, voided_at)").eq("id", apptId).single(),
+      "turno",
+    );
     expect(a.status).toBe("completed");
+    expect(a.visit_notes).toBe("Corte y barba. Volver en 3 semanas.");
     expect(a.payments).toEqual([{ amount: 55000, method: "cash", voided_at: null }]);
 
     // Anular el cobro y registrarlo de nuevo (transferencia o tarjeta)

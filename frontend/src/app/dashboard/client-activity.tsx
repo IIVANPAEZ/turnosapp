@@ -109,7 +109,7 @@ function Row({
           {item.memberName && ` · ${item.memberName}`}
         </p>
         {item.action === "cancelled" && item.cancelReason && (
-          <p className="mt-0.5 text-xs text-muted-foreground">Motivo: “{item.cancelReason}”</p>
+          <p className="mt-0.5 text-xs wrap-anywhere text-muted-foreground">Motivo: “{item.cancelReason}”</p>
         )}
         <p className="mt-0.5 text-[11px] text-faint">{item.when}</p>
       </div>

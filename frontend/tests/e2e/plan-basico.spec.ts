@@ -76,8 +76,9 @@ test.describe("plan Básico", () => {
     await page.getByRole("button", { name: "Nuevo turno para Lucia Basico Editada" }).click();
     await expect(sheet.getByText("Para Lucia Basico Editada.")).toBeVisible();
 
-    // Con ?cliente= (link viejo) no abre la ficha: muestra el aviso.
-    await page.goto(`/dashboard/clientes?cliente=${appt.client_id}`);
+    // Con ?cliente= (link viejo) o la ficha completa: no abre, muestra el aviso.
+    await page.goto(`/dashboard/clientes/ficha?id=${appt.client_id}`);
+    await expect(page).toHaveURL(/\/dashboard\/clientes\?cliente=/);
     await expect(page.getByText(/La ficha del cliente.*es del plan Profesional/)).toBeVisible();
     await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(0);
   });

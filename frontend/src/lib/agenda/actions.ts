@@ -10,7 +10,7 @@ import { localParts, shortDayLabel, todayYMD } from "@/lib/time/zone";
 import { START_EARLY_MINUTES } from "@/lib/appointments/status";
 import { planFeatures } from "@/lib/plans";
 import { formatPYG } from "@/lib/format";
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/clients/schemas";
+import { VISIT_NOTES_MAX, PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/clients/schemas";
 
 export type ClientOption = { id: string; name: string; phone: string | null };
 
@@ -398,11 +398,15 @@ function paymentError(where: string, error: { code?: string; message: string }) 
 const paidLabel = (amount: number, method: PaymentMethod) =>
   `${formatPYG(amount)} · ${PAYMENT_METHOD_LABELS[method].toLowerCase()}`;
 
-/** Finaliza el turno y registra cómo pagó (method null = "Finalizar sin cobrar"). */
+/**
+ * Finaliza el turno y registra cómo pagó (method null = "Finalizar sin cobrar").
+ * visitNote: "qué se hizo" (Profesional), se guarda después de finalizar.
+ */
 export async function finishAppointment(
   id: string,
   method: PaymentMethod | null,
   amount: number | null,
+  visitNote?: string,
 ): Promise<AppointmentActionResult> {
   const current = await requireCurrent();
   // Básico: "Finalizar cita" solo termina el turno (no se registran cobros).
@@ -416,14 +420,29 @@ export async function finishAppointment(
     p_amount: parsed.data.amount ?? undefined,
   });
   if (error) return paymentError("finish_appointment", error);
+
+  let noteFailed = false;
+  const note = visitNote?.trim().slice(0, VISIT_NOTES_MAX);
+  if (note && planFeatures(current.business.plan).clientHistory) {
+    const { data, error: noteError } = await supabase
+      .from("appointments")
+      .update({ visit_notes: note })
+      .eq("id", parsed.data.id)
+      .eq("business_id", current.business.id)
+      .select("id");
+    if (noteError) console.error("[agenda] visit notes:", noteError.code, noteError.message);
+    noteFailed = !!noteError || !data?.length;
+  }
+
   revalidatePath("/dashboard", "layout");
+  const noteSuffix = noteFailed ? " La nota no se guardó: agregala desde la ficha del cliente." : "";
   return {
     ok: true,
-    message: parsed.data.method
+    message: (parsed.data.method
       ? `Turno finalizado · cobrado ${paidLabel(parsed.data.amount!, parsed.data.method)}.`
       : planFeatures(current.business.plan).payments
         ? "Turno finalizado sin cobro."
-        : "Turno finalizado.",
+        : "Turno finalizado.") + noteSuffix,
   };
 }
 

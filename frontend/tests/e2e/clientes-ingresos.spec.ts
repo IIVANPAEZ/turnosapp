@@ -19,9 +19,52 @@ test("clientes: buscar sin tildes y ver la ficha con el cobro", async ({ page, c
   await expect(rows).toHaveCount(1);
   await rows.first().click();
   const sheet = page.locator('[data-slot="sheet-content"]:visible');
+  // Vista rápida: datos, nota y próximos (el historial está en la ficha completa).
   await expect(sheet.getByText("Ana Benítez").first()).toBeVisible();
-  await expect(sheet.getByText("Cobrado ₲ 60.000 · Efectivo")).toBeVisible();
+  await expect(sheet.getByText("1 visita · última")).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Nuevo turno para Ana/ })).toBeVisible();
+
+  // "Para tener en cuenta": editable ahí mismo, sin ir al formulario completo.
+  await sheet.getByRole("button", { name: /Agregar algo para tener en cuenta/ }).click();
+  await sheet.getByLabel("Escribir para tener en cuenta").fill("Prefiere la tarde.");
+  await sheet.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText("Guardado en “Para tener en cuenta”.")).toBeVisible();
+  await expect(sheet.getByText("Prefiere la tarde.")).toBeVisible();
+  expect(sql(`select notes from public.clients where id = '${ana.id}'`)).toContain("Prefiere la tarde.");
+
+  // Última visita con "+ Anotar qué se hizo".
+  const ultima = sheet.getByRole("region", { name: "Última visita" });
+  await expect(ultima.getByText("Corte de cabello")).toBeVisible();
+  await expect(ultima.getByRole("button", { name: "+ Anotar qué se hizo" })).toBeVisible();
+
+  // Ficha completa: historial con el cobro, y la nota.
+  await sheet.getByRole("button", { name: "Ver ficha completa" }).click();
+  await page.waitForURL(`**/dashboard/clientes/ficha?id=${ana.id}`);
+  await expect(page.getByRole("heading", { name: "Ana Benítez" })).toBeVisible();
+  const historial = page.getByRole("region", { name: "Historial" });
+  await expect(historial.getByText("Corte de cabello")).toBeVisible();
+  await expect(historial.getByText("Cobrado ₲ 60.000 · Efectivo")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Para tener en cuenta" }).getByText("Prefiere la tarde.")).toBeVisible();
+
+  // Nota de la visita desde el historial: se agrega y se edita en el lugar.
+  await historial.getByRole("button", { name: "+ Anotar qué se hizo" }).click();
+  await historial.getByLabel("Escribir qué se hizo").fill("Corte clásico, máquina 2.");
+  await historial.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText("Nota de la visita guardada.")).toBeVisible();
+  await expect(historial.getByText("Corte clásico, máquina 2.")).toBeVisible();
+  expect(sql(`select visit_notes from public.appointments where id = '${id}'`)).toContain("Corte clásico, máquina 2.");
+
+  // Una palabra larguísima sin espacios no se sale del historial.
+  await historial.getByRole("button", { name: "Editar: Qué se hizo" }).click();
+  await historial.getByLabel("Escribir qué se hizo").fill(`Corte ${"x".repeat(200)} listo.`);
+  await historial.getByRole("button", { name: "Guardar", exact: true }).click();
+  const larga = historial.getByText(/listo\.$/);
+  await expect(larga).toBeVisible();
+  const [box, area] = await Promise.all([larga.boundingBox(), historial.boundingBox()]);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(area!.x + area!.width);
+  await page.getByRole("link", { name: "Clientes" }).first().click();
+  await page.waitForURL(/\/dashboard\/clientes$/);
+  await page.getByLabel("Buscar cliente").fill("benitez");
 
   // Desde la fila: WhatsApp y "Nuevo turno" (abre la ficha directo en el formulario).
   await page.keyboard.press("Escape");
