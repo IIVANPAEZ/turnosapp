@@ -55,12 +55,13 @@ export function useSlugAvailability(slug: string, currentSlug?: string): SlugSta
 export function SlugInput(props: React.ComponentProps<typeof Input>) {
   return (
     <div className="flex items-center rounded-lg border border-input bg-card transition-colors hover:border-line-strong focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25">
-      <span className="pl-3 font-mono text-[13px] text-faint select-none">{PUBLIC_SITE_DOMAIN}/</span>
+      {/* El dominio no se achica ni se parte: el campo toma el resto del ancho. */}
+      <span className="shrink-0 pl-3 text-sm whitespace-nowrap text-muted-foreground select-none">{PUBLIC_SITE_DOMAIN}/</span>
       <Input
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        className="border-0 bg-transparent pl-0.5 font-mono text-[13px] hover:border-0 focus-visible:ring-0 md:text-[13px]"
+        className="min-w-0 flex-1 border-0 bg-transparent pl-0 font-medium hover:border-0 focus-visible:ring-0"
         {...props}
       />
     </div>

@@ -97,12 +97,18 @@ const CHAT: { text: string; mine?: boolean }[] = [
 
 const PAINS = ["Horas respondiendo mensajes", "Turnos anotados en un cuaderno", "Clientes que no vienen y no avisan"];
 
-const DAY: { time: string; name: string; service: string; online?: boolean }[] = [
-  { time: "09:00", name: "Laura Giménez", service: "Corte de cabello" },
-  { time: "10:30", name: "Martín Ruiz", service: "Barba" },
-  { time: "14:30", name: "Diego Benítez", service: "Corte + barba" },
-  { time: "16:00", name: "Lucas Benítez", service: "Corte", online: true },
+const DAY: { time: string; when: string; name: string; service: string; status: "confirmed" | "pending" | "online" }[] = [
+  { time: "14:30", when: "en 20 min", name: "Diego Benítez", service: "Corte + barba", status: "confirmed" },
+  { time: "15:45", when: "en 1 h 35", name: "Daniela Ríos", service: "Manicura", status: "confirmed" },
+  { time: "16:30", when: "en 2 h 20", name: "Lucas Benítez", service: "Corte", status: "online" },
+  { time: "17:00", when: "en 2 h 50", name: "Carlos Duarte", service: "Barba", status: "pending" },
 ];
+
+const DAY_CHIP = {
+  confirmed: { label: "Confirmado", className: "bg-success-soft text-success" },
+  pending: { label: "Por confirmar", className: "bg-primary-soft text-primary" },
+  online: { label: "Reserva online", className: "bg-primary-soft text-primary" },
+};
 
 const GAINS = ["Reservan solos desde tu link", "El día ordenado en tu panel", "Confirman o cancelan sin escribirte"];
 
@@ -150,26 +156,41 @@ export function BeforeAfter() {
           {/* Con TurnoPy */}
           <div className="flex flex-col rounded-3xl bg-card p-6 shadow-[0_24px_60px_-28px_var(--shadow-strong)] ring-2 ring-primary sm:p-8">
             <p className="text-sm font-semibold tracking-wide text-primary uppercase">Con TurnoPy</p>
-            <ul className="panel-muestra mt-5 flex flex-col gap-1.5 rounded-2xl p-4" aria-hidden="true">
-              {DAY.map((a) => (
-                <li key={a.time} className="flex items-center gap-3 rounded-lg bg-card px-3 py-2 ring-1 ring-border">
-                  <span className="font-mono text-xs text-muted-foreground tabular">{a.time}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    <span className="font-medium">{a.name}</span>
-                    <span className="text-muted-foreground"> · {a.service}</span>
-                  </span>
-                  {a.online ? (
-                    <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
-                      Reserva online
+            {/* Muestra con el mismo estilo que la tarjeta "Hoy" del panel. */}
+            <div className="mt-5 overflow-hidden rounded-2xl bg-card ring-1 ring-border" aria-hidden="true">
+              <div className="flex items-center justify-between gap-3 px-4 pt-3">
+                <p className="text-sm">
+                  <span className="font-semibold">Hoy</span> <span className="text-muted-foreground">· viernes</span>
+                </p>
+                <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">● Abierto ahora</span>
+              </div>
+              <div className="mt-2 flex justify-center gap-6 border-b px-4 text-xs">
+                <span className="py-2 text-muted-foreground">En curso</span>
+                <span className="border-b-2 border-primary py-2 font-medium">
+                  Próximos <span className="ml-0.5 rounded-full bg-primary-soft px-1.5 text-[10px] text-primary">4</span>
+                </span>
+                <span className="py-2 text-muted-foreground">Atendidos</span>
+              </div>
+              <ul className="divide-y">
+                {DAY.map((a) => (
+                  <li key={a.time} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
+                    <span className="leading-tight">
+                      <span className="block text-sm font-semibold tabular-nums">{a.time}</span>
+                      <span className={cn("block text-[11px]", a.when === "en 20 min" ? "text-primary" : "text-muted-foreground")}>
+                        {a.when}
+                      </span>
                     </span>
-                  ) : (
-                    <span className="shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
-                      Confirmado
+                    <span className="min-w-0 leading-tight">
+                      <span className="block truncate text-sm font-semibold">{a.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{a.service}</span>
                     </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", DAY_CHIP[a.status].className)}>
+                      {DAY_CHIP[a.status].label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <ul className="mt-6 flex flex-col gap-2.5">
               {GAINS.map((t) => (
                 <li key={t} className="flex items-center gap-2.5 text-sm font-medium">
@@ -203,7 +224,7 @@ function StepServices() {
       {services.map((sv) => (
         <li key={sv.name} className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 ring-1 ring-border">
           <span className="truncate text-sm font-medium">{sv.name}</span>
-          <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular">{sv.meta}</span>
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{sv.meta}</span>
         </li>
       ))}
     </ul>
@@ -216,7 +237,7 @@ function StepLink() {
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2.5 ring-1 ring-border">
         <Link2 className="size-4 shrink-0 text-primary" />
-        <span className="truncate font-mono text-xs">turno-py.com/barberia-don-ivan</span>
+        <span className="truncate text-sm font-medium">turno-py.com/barberia-don-ivan</span>
       </div>
       <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-medium text-primary-foreground">
         <Copy className="size-4" /> ¡Link copiado!
@@ -236,7 +257,7 @@ function StepBooked() {
         <div className="min-w-0 text-sm leading-tight">
           <p className="font-medium">Nueva reserva online</p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            Lucas Benítez · Corte · <span className="font-mono tabular">mar 10:30</span>
+            Lucas Benítez · Corte · <span className="tabular-nums">mar 10:30</span>
           </p>
         </div>
       </div>
@@ -281,7 +302,7 @@ export function HowItWorks() {
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-sm font-semibold text-primary-foreground tabular">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums">
                   {i + 1}
                 </span>
                 {i < STEPS.length - 1 && <span className="hidden h-px flex-1 bg-line-strong md:block" aria-hidden="true" />}
@@ -312,7 +333,7 @@ function BookingSample() {
       <p className="mt-1 font-semibold">Barbería Don Ivan</p>
       <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-soft px-3 py-2.5 ring-1 ring-primary/30">
         <span className="text-sm font-medium">Corte y barba</span>
-        <span className="font-mono text-xs text-muted-foreground tabular">45 min · Gs. 70.000</span>
+        <span className="text-xs text-muted-foreground tabular-nums">45 min · Gs. 70.000</span>
       </div>
       <div className="mt-4 flex gap-1.5">
         {["Lun 14", "Mar 15", "Mié 16", "Jue 17"].map((d, i) => (
@@ -332,7 +353,7 @@ function BookingSample() {
           <span
             key={t}
             className={cn(
-              "rounded-lg py-1.5 text-center font-mono text-xs tabular ring-1",
+              "rounded-lg py-1.5 text-center text-xs font-medium tabular-nums ring-1",
               t === "10:30" ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border",
             )}
           >
@@ -400,6 +421,47 @@ function ManageSample() {
   );
 }
 
+/** Muestra de la ficha del cliente: "Para tener en cuenta" y qué se hizo en cada visita (Profesional). */
+function ClientRecordSample() {
+  const visits = [
+    { day: "8", weekday: "mar", service: "Limpieza", note: "Limpieza completa. Volver en 6 meses para control." },
+    { day: "12", weekday: "jue", service: "Consulta", note: "Dolor en una muela de abajo. Se pidió radiografía." },
+  ];
+  return (
+    <div className="overflow-hidden rounded-2xl bg-card shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
+      <div className="px-5 pt-4 pb-3">
+        <p className="text-lg font-semibold">Sofía Ramírez</p>
+        <p className="text-xs text-muted-foreground tabular-nums">0981 900 003 · 6 visitas · última 8 dic</p>
+      </div>
+      <div className="border-y bg-inset/50 px-5 py-2.5">
+        <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">Para tener en cuenta</p>
+        <p className="text-sm">Alérgica a la penicilina. Prefiere la tarde.</p>
+      </div>
+      <ol className="flex flex-col gap-3 px-5 py-4">
+        {visits.map((v, i) => (
+          <li key={v.day} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3">
+            <span className="pt-0.5 text-center leading-none">
+              <span className="block font-heading text-lg font-semibold tabular-nums">{v.day}</span>
+              <span className="mt-1 block text-[10px] text-faint uppercase">{v.weekday}</span>
+            </span>
+            <div className={cn("relative border-l pl-4", i === visits.length - 1 && "border-transparent")}>
+              <span className="absolute top-1.5 -left-[5px] size-2.5 rounded-full bg-primary ring-4 ring-card" />
+              <p className="flex items-center justify-between gap-2 text-sm font-medium">
+                {v.service}
+                <span className="rounded-full bg-raised px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">Finalizado</span>
+              </p>
+              <div className="mt-1.5 rounded-lg border-l-2 border-primary/40 bg-inset/70 px-3 py-1.5">
+                <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">Qué se hizo</p>
+                <p className="text-xs leading-relaxed">{v.note}</p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 const MAIN_FEATURES = [
   {
     title: "Tus clientes reservan solos, a cualquier hora",
@@ -419,14 +481,20 @@ const MAIN_FEATURES = [
       "Cada cliente recibe su link “Mi turno”. Si no puede ir, elige otro horario o cancela, y vos lo ves al instante en tu panel. El lugar queda libre para otro.",
     sample: <ManageSample />,
   },
+  {
+    title: "La ficha de cada cliente, con lo que se hizo en cada visita",
+    detail:
+      "Al finalizar la cita anotás qué se hizo, y queda en su historial. La próxima vez que venga lo ves de un vistazo, junto con lo que hay que tener en cuenta: preferencias, alergias, cómo ubicarlo. Ideal para consultorios. Plan Profesional.",
+    sample: <ClientRecordSample />,
+  },
 ];
 
 const MORE_FEATURES: { icon: LucideIcon; title: string; detail: string }[] = [
   { icon: CalendarDays, title: "Agenda por día y semana", detail: "Cada turno con su estado: por confirmar, confirmado, en curso." },
   { icon: Radio, title: "Panel en vivo", detail: "Las reservas nuevas aparecen solas, sin recargar." },
-  { icon: Users, title: "Tus clientes ordenados", detail: "Se agregan solos, con su celular, notas y turnos." },
+  { icon: Users, title: "Tus clientes ordenados", detail: "Se agregan solos. WhatsApp y nuevo turno a un toque desde la lista." },
   { icon: Clock, title: "Horarios a tu medida", detail: "Pausa del mediodía, días libres y feriados de Paraguay." },
-  { icon: BarChart3, title: "Ingresos", detail: "Cuánto cobraste, en efectivo o transferencia. Plan Profesional." },
+  { icon: BarChart3, title: "Cobros e ingresos", detail: "Cobrás al finalizar la cita y ves cuánto ganaste por día, semana y mes. Plan Profesional." },
   { icon: Smartphone, title: "En el celular o la compu", detail: "Se instala como una app. Tus clientes no instalan nada." },
 ];
 
@@ -505,7 +573,7 @@ export const PLANS: PlanCard[] = [
       "Página de reservas con tu link",
       "“Mi turno”: el cliente confirma, cambia o cancela",
       "Recordatorios por WhatsApp a un toque",
-      "Clientes con sus turnos de hoy y próximos",
+      "Lista de clientes con WhatsApp y nuevo turno a un toque",
       `Hasta ${BASIC_MONTHLY_LIMIT} turnos por mes`,
     ],
     cta: { label: "Elegir Básico", href: "/registro?plan=basico" },
@@ -519,7 +587,7 @@ export const PLANS: PlanCard[] = [
       "Todo lo del Básico",
       "Turnos sin límite",
       "Cobros al finalizar e Ingresos por día, semana y mes",
-      "Historial completo de cada cliente",
+      "Ficha de cada cliente: historial y qué se hizo en cada visita",
       "Recordatorio personalizado",
       "Soporte prioritario por WhatsApp",
     ],
@@ -637,12 +705,16 @@ export const FAQ = [
     a: "Te avisamos antes de llegar. Al llegar, se pausan las reservas online hasta el mes siguiente; los turnos que cargás vos siguen funcionando. Con Profesional no hay límite.",
   },
   {
+    q: "¿Puedo anotar qué se hizo en cada visita?",
+    a: "Sí, con el plan Profesional. Al finalizar la cita anotás qué se hizo (por ejemplo, el tratamiento o lo que hay que controlar) y queda en la ficha del cliente, visita por visita. Esas notas las ve solo tu equipo: no salen en los mensajes ni en la página de reservas.",
+  },
+  {
     q: "¿Funciona en el celular?",
     a: "Sí, está pensado para usarse en el celular entre un cliente y otro. También anda en la compu, y la podés instalar como una app.",
   },
   {
     q: "¿Quién ve mis datos?",
-    a: "Solo vos y la gente de tu negocio. Cada negocio ve únicamente sus turnos y sus clientes.",
+    a: "Solo vos y la gente de tu negocio. Cada negocio ve únicamente sus turnos, sus clientes y sus notas.",
   },
 ];
 

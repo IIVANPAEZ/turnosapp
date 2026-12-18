@@ -8,7 +8,8 @@ import type { Database } from "@/lib/supabase/database.types";
  * la base de datos también controla lo que el Básico no puede hacer (cobros, reservas sobre el límite).
  *
  * Básico: agenda, reservas online, "Mi turno", recordatorios; sin cobros ni ingresos, recordatorio con
- * el texto de TurnoPy, ficha del cliente con sus turnos de hoy y próximos, hasta 150 turnos por mes.
+ * el texto de TurnoPy, lista de clientes sin ficha (la ficha con historial y notas de visita es de Profesional),
+ * hasta 150 turnos por mes.
  * Profesional y Empresa: todo, sin límite.
  */
 export type Plan = Database["public"]["Enums"]["business_plan"];
@@ -29,7 +30,7 @@ export type PlanFeatures = {
   payments: boolean;
   /** Mensaje de recordatorio propio. */
   customMessages: boolean;
-  /** Ficha del cliente con los turnos pasados (si no: hoy y próximos). */
+  /** Ficha del cliente: historial, "Qué se hizo" en cada visita (si no: solo la lista de clientes). */
   clientHistory: boolean;
   /** Turnos por mes (null = sin límite). */
   monthlyLimit: number | null;
@@ -43,7 +44,7 @@ export function planFeatures(plan: Plan): PlanFeatures {
 /** Lo que tiene Profesional y no el Básico (para los avisos). */
 export const PRO_HIGHLIGHTS = [
   "Cobro al finalizar e Ingresos por día, semana y mes",
-  "Historial completo de cada cliente",
+  "Ficha de cada cliente: historial y qué se hizo en cada visita",
   "Recordatorio personalizado",
   "Turnos sin límite por mes",
 ];

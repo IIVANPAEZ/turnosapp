@@ -259,7 +259,7 @@ function OnlineBookingToast() {
       <div className="text-sm leading-tight">
         <p className="font-medium">Nueva reserva online</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Carlos Duarte · Barba · <span className="font-mono tabular">sáb 10:30</span>
+          Carlos Duarte · Barba · <span className="tabular-nums">sáb 10:30</span>
         </p>
       </div>
     </div>
