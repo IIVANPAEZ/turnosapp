@@ -62,7 +62,7 @@ export function Audience() {
         <SectionTitle
           id="para-quien"
           title="Para cualquier negocio que trabaja con turnos"
-          detail="Si tus clientes te piden un horario por WhatsApp, TurnoPy te ordena el día."
+          detail="Barberías, peluquerías, consultorios, estudios y más: si tus clientes te piden un horario por WhatsApp, TurnoPy te ordena el día."
         />
         <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border lg:grid-cols-5">
           {AUDIENCE.map(({ icon: Icon, label, examples }) => (
@@ -272,7 +272,11 @@ export function HowItWorks() {
   return (
     <section aria-labelledby="como-funciona" className="border-b">
       <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-        <SectionTitle id="como-funciona" title="Empezás a recibir reservas en minutos" />
+        <SectionTitle
+          id="como-funciona"
+          title="Empezás a recibir reservas en minutos"
+          detail="Así funciona el agendamiento de turnos online con TurnoPy."
+        />
         <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative flex flex-col gap-3">
@@ -604,6 +608,14 @@ export function Pricing() {
 // -----------------------------------------------------------------------------
 
 export const FAQ = [
+  {
+    q: "¿Qué es un sistema de turnos online?",
+    a: "Es una agenda en internet donde tus clientes eligen el servicio, el día y el horario libre, y reservan solos, sin escribirte. TurnoPy además te muestra el día ordenado, te avisa de cada reserva y te ayuda a mandar el recordatorio por WhatsApp.",
+  },
+  {
+    q: "¿Cuánto cuesta y hay prueba gratis?",
+    a: "Probás TurnoPy gratis 14 días, sin tarjeta. Después, el plan Básico cuesta Gs. 89.000 por mes y el Profesional Gs. 159.000 por mes.",
+  },
   {
     q: "¿Mis clientes tienen que instalar algo?",
     a: "No. Reservan desde tu link en el navegador del celular, y reciben su link “Mi turno” para confirmar, cambiar o cancelar. No necesitan cuenta ni contraseña.",

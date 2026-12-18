@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -42,7 +43,15 @@ export default function PublicBookingPage({ params }: PageProps<"/[slug]">) {
         <PublicContent params={params} />
       </Suspense>
       <footer className="pt-8 text-center text-xs text-faint">
-        Reservas con <span className="font-medium text-muted-foreground">{APP_NAME}</span>
+        {/* Lleva a la landing: cada página de reservas que se comparte suma visitas y enlaces a TurnoPy. */}
+        Reservas con{" "}
+        <Link href="/" className="font-medium text-muted-foreground hover:text-primary hover:underline">
+          {APP_NAME}
+        </Link>
+        {" · "}
+        <Link href="/" className="hover:text-primary hover:underline">
+          Sistema de turnos online
+        </Link>
       </footer>
     </main>
   );

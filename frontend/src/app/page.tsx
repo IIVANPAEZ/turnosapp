@@ -19,9 +19,10 @@ import {
   SiteFooter,
 } from "@/components/landing/sections";
 
-const TITLE = `${APP_NAME} · Agenda de turnos online para tu negocio en Paraguay`;
+// Lo que la gente busca en Google: "sistema de turnos", "agenda/agendamiento de turnos", "turnos online", "Paraguay".
+const TITLE = `Sistema de turnos online y agenda para tu negocio en Paraguay · ${APP_NAME}`;
 const DESCRIPTION =
-  "Tus clientes reservan solos desde tu link, vos ves el día de un vistazo y mandás el recordatorio por WhatsApp. Precios en guaraníes.";
+  "Agendamiento de turnos online para barberías, peluquerías, consultorios y más. Tus clientes reservan solos desde tu link y les recordás por WhatsApp. Precios en guaraníes, 14 días gratis.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -36,6 +37,19 @@ export const metadata: Metadata = {
 const JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      name: APP_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/icon.png`,
+      areaServed: { "@type": "Country", name: "Paraguay" },
+    },
+    {
+      "@type": "WebSite",
+      name: APP_NAME,
+      url: SITE_URL,
+      inLanguage: "es-PY",
+    },
     {
       "@type": "SoftwareApplication",
       name: APP_NAME,
@@ -134,20 +148,21 @@ function Hero() {
       <div className="puntos-marca pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-24 lg:pb-24">
         <div className="flex flex-col items-start">
-          <span className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 text-xs text-secondary-foreground backdrop-blur-sm">
+          {/* El H1 (lo que más pesa para Google) lleva lo que se busca; la frase grande es el lema. */}
+          <h1 className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 font-sans text-xs font-normal text-secondary-foreground backdrop-blur-sm">
             <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-            Para cualquier negocio que trabaje con turnos
-          </span>
+            Sistema de turnos online en Paraguay
+          </h1>
 
-          <h1 className="mt-5 text-[42px] leading-[1.02] font-bold tracking-tight sm:text-6xl">
+          <p className="mt-5 font-heading text-[42px] leading-[1.02] font-bold tracking-tight sm:text-6xl">
             Tu agenda,
             <br />
             <span className="text-primary">siempre en orden.</span>
-          </h1>
+          </p>
 
           <p className="mt-5 max-w-lg text-base text-muted-foreground sm:text-lg">
-            Tus clientes reservan solos desde tu link, vos ves el día de un vistazo y les mandás el recordatorio
-            por WhatsApp con un toque.
+            Agenda de turnos online para cualquier negocio: tus clientes reservan solos desde tu link, vos ves el
+            día de un vistazo y les mandás el recordatorio por WhatsApp con un toque.
           </p>
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
