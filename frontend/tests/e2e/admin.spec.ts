@@ -101,11 +101,11 @@ test.describe("administración", () => {
     expect(added).toBeGreaterThanOrEqual(28 * DAY_MS);
     expect(added).toBeLessThanOrEqual(31 * DAY_MS);
     // Ya no está en la prueba: en la lista figura activo.
-    await expect(page.getByRole("listitem", { name: "Barbería Don Ivan" })).toContainText("Activo hasta el");
+    await expect(page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true })).toContainText("Activo hasta el");
 
     // +7 días de prueba.
     await search(page, extra.slug);
-    const row = page.getByRole("listitem", { name: "Barbería Don Ivan" });
+    const row = page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true });
     await expect(row).toContainText("Prueba · quedan 14 días");
     await confirmTwice(page, row, "+7 días");
     await expect(row).toContainText("Prueba · quedan 21 días");
@@ -121,6 +121,46 @@ test.describe("administración", () => {
     // El buscador no encuentra lo que no existe.
     await search(page, "no-existe-este-negocio");
     await expect(page.getByText("Ningún negocio coincide")).toBeVisible();
+  });
+
+  test("historial de pagos: queda anotado, suma en el resumen y se puede deshacer", async ({ page, context, baseURL }) => {
+    const admin = await createBusiness("admin-hist");
+    sql(`insert into private.platform_admins (user_id) values ('${admin.owner.userId}')`);
+    const b = await createBusiness("hist", "basico", "trial");
+    must(await b.owner.client.rpc("request_plan", { p_plan: "profesional" }), "pedir plan");
+    const before = await readBusiness(b);
+
+    await useSession(context, admin.owner, baseURL!);
+    await page.goto("/admin");
+    const cobrado = page.locator("dl > div", { hasText: "Cobrado en" });
+    const totalBefore = Number((await cobrado.locator("dd").first().innerText()).replace(/\D/g, ""));
+
+    await search(page, b.slug);
+    const card = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    await confirmTwice(page, card, "Confirmar pago · Gs. 159.000");
+    await expect(card).toHaveCount(0);
+
+    // Suma en "Cobrado en …" y aparece en el historial.
+    await expect
+      .poll(async () => Number((await cobrado.locator("dd").first().innerText()).replace(/\D/g, "")))
+      .toBe(totalBefore + 159_000);
+    await page.getByRole("tab", { name: "Pagos" }).click();
+    const payment = page.getByRole("listitem", { name: "Pago de Barbería Don Ivan", exact: true });
+    await expect(payment).toContainText("Profesional · Mes completo");
+    await expect(payment).toContainText("Gs. 159.000");
+
+    // Deshacer: vuelve a la prueba con el pedido pendiente.
+    await confirmTwice(page, payment, "Deshacer");
+    await expect(payment).toContainText("Deshecho");
+    const after = await readBusiness(b);
+    expect(after).toEqual(before);
+    await expect(page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" })).toHaveCount(1);
+    await expect
+      .poll(async () => Number((await cobrado.locator("dd").first().innerText()).replace(/\D/g, "")))
+      .toBe(totalBefore);
+
+    // Alguien que no es administrador no ve el historial.
+    expect((await b.owner.client.rpc("admin_payments")).error?.code).toBe("42501");
   });
 
   test("cambio de plan: el Básico pagado paga la diferencia y el Profesional baja al vencer", async ({ page, context, baseURL }) => {

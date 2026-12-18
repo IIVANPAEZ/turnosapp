@@ -41,3 +41,19 @@ export async function extendAccess(businessId: string, days: number): Promise<Ad
   revalidatePath("/admin");
   return { ok: true };
 }
+
+/** Deshacer un pago confirmado por error (solo el último de cada negocio). */
+export async function undoPayment(paymentId: string): Promise<AdminResult> {
+  if (!(await getCurrentUser())) redirect("/login?next=/admin");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_undo_payment", { p_payment_id: paymentId });
+  if (error) {
+    if (error.message.includes("not_last")) {
+      return { ok: false, error: "Solo se puede deshacer el último pago de cada negocio." };
+    }
+    if (error.message.includes("not_undoable")) return { ok: false, error: "Este pago ya no se puede deshacer." };
+    return failure(error, "deshacer pago");
+  }
+  revalidatePath("/admin");
+  return { ok: true };
+}

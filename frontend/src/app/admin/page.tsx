@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Brand } from "@/components/layout/brand";
-import { AdminList, type AdminRow } from "@/components/admin/admin-list";
+import { AdminList, type AdminPaymentRow, type AdminRow } from "@/components/admin/admin-list";
+import { summarize } from "@/lib/admin/summary";
 import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -20,7 +21,7 @@ import { whatsAppLink } from "@/lib/whatsapp";
 export const metadata: Metadata = { title: "Administración", robots: { index: false, follow: false } };
 
 /**
- * Administración de TurnoPy: pagos pendientes y todos los negocios.
+ * Administración de TurnoPy: resumen, pagos pendientes, todos los negocios e historial de pagos.
  * Solo para los usuarios de private.platform_admins: a cualquier otro la base le responde 42501
  * y la página contesta "no encontrada", como si no existiera.
  */
@@ -43,10 +44,13 @@ export default function AdminPage() {
 async function AdminContent() {
   await requireUser();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_businesses");
-  if (error) {
-    if (error.code === "42501") notFound();
-    throw new Error(`No se pudieron leer los negocios: ${error.message}`);
+  const [{ data, error }, payments] = await Promise.all([
+    supabase.rpc("admin_businesses"),
+    supabase.rpc("admin_payments"),
+  ]);
+  if (error || payments.error) {
+    if (error?.code === "42501" || payments.error?.code === "42501") notFound();
+    throw new Error(`No se pudieron leer los datos: ${(error ?? payments.error)!.message}`);
   }
 
   const rows = data.map((b): AdminRow => {
@@ -90,7 +94,21 @@ async function AdminContent() {
     };
   });
 
-  return <AdminList rows={rows} />;
+  const paymentRows = payments.data.map(
+    (p): AdminPaymentRow => ({
+      id: p.id,
+      date: formatShortDate(p.created_at),
+      businessName: p.business_name,
+      slug: p.slug,
+      planLabel: PLAN_LABELS[p.plan],
+      modeLabel: p.mode === "diferencia" ? "Diferencia" : "Mes completo",
+      amount: p.amount == null ? "—" : formatGs(p.amount),
+      undone: p.undone_at != null,
+      canUndo: p.can_undo,
+    }),
+  );
+
+  return <AdminList rows={rows} payments={paymentRows} summary={summarize(data, payments.data)} />;
 }
 
 function AdminSkeleton() {

@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { Clock, Loader2, MessageCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { confirmPayment, extendAccess, type AdminResult } from "@/lib/admin/actions";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { confirmPayment, extendAccess, undoPayment, type AdminResult } from "@/lib/admin/actions";
+import type { AdminSummary } from "@/lib/admin/summary";
+import { formatThousands } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type AdminRow = {
@@ -31,6 +34,20 @@ export type AdminRow = {
   renewAmount: string | null;
 };
 
+export type AdminPaymentRow = {
+  id: string;
+  date: string;
+  businessName: string;
+  /** null = el negocio se borró. */
+  slug: string | null;
+  planLabel: string;
+  modeLabel: string;
+  amount: string;
+  undone: boolean;
+  /** Es el último pago (no deshecho) del negocio. */
+  canUndo: boolean;
+};
+
 const TONES: Record<AdminRow["status"]["tone"], string> = {
   neutral: "bg-raised text-muted-foreground",
   info: "bg-primary-soft text-primary",
@@ -44,27 +61,32 @@ function fold(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-export function AdminList({ rows }: { rows: AdminRow[] }) {
+export function AdminList({
+  rows,
+  payments,
+  summary,
+}: {
+  rows: AdminRow[];
+  payments: AdminPaymentRow[];
+  summary: AdminSummary;
+}) {
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => {
-    const q = fold(query.trim());
-    if (!q) return rows;
-    return rows.filter((r) =>
-      [r.name, r.slug, r.ownerName ?? "", r.ownerEmail ?? ""].some((field) => fold(field).includes(q)),
-    );
-  }, [rows, query]);
+  const q = fold(query.trim());
+  const shown = useMemo(
+    () =>
+      q ? rows.filter((r) => [r.name, r.slug, r.ownerName ?? "", r.ownerEmail ?? ""].some((f) => fold(f).includes(q))) : rows,
+    [rows, q],
+  );
+  const shownPayments = useMemo(
+    () => (q ? payments.filter((p) => [p.businessName, p.slug ?? ""].some((f) => fold(f).includes(q))) : payments),
+    [payments, q],
+  );
   const pending = shown.filter((r) => r.pending);
 
   return (
     <div className="flex w-full max-w-5xl flex-col gap-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Administración</h1>
-          <p className="mt-1 text-muted-foreground">
-            {rows.length} {rows.length === 1 ? "negocio" : "negocios"} ·{" "}
-            {rows.filter((r) => r.pending).length} con pago pendiente
-          </p>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Administración</h1>
         <label className="relative w-full sm:w-80">
           <span className="sr-only">Buscar negocio</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -77,6 +99,8 @@ export function AdminList({ rows }: { rows: AdminRow[] }) {
           />
         </label>
       </div>
+
+      <SummaryCards summary={summary} total={rows.length} />
 
       <section aria-labelledby="pendientes" className="flex flex-col gap-3">
         <h2 id="pendientes" className="text-lg font-semibold">
@@ -95,23 +119,119 @@ export function AdminList({ rows }: { rows: AdminRow[] }) {
         )}
       </section>
 
-      <section aria-labelledby="todos" className="flex flex-col gap-3">
-        <h2 id="todos" className="text-lg font-semibold">
-          Todos los negocios
-        </h2>
-        {shown.length === 0 ? (
-          <p className="rounded-2xl bg-card px-5 py-6 text-sm text-muted-foreground ring-1 ring-border">
-            Ningún negocio coincide con “{query}”.
-          </p>
-        ) : (
-          <ul className="divide-y rounded-2xl bg-card ring-1 ring-border">
-            {shown.map((r) => (
-              <BusinessItem key={r.id} row={r} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <Tabs defaultValue="negocios" className="gap-4">
+        <TabsList className="h-10 w-full rounded-lg bg-inset p-1 ring-1 ring-border/50 ring-inset sm:w-80 group-data-horizontal/tabs:h-10">
+          <TabsTrigger value="negocios">Negocios</TabsTrigger>
+          <TabsTrigger value="pagos">Pagos</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="negocios">
+          {shown.length === 0 ? (
+            <p className="rounded-2xl bg-card px-5 py-6 text-sm text-muted-foreground ring-1 ring-border">
+              Ningún negocio coincide con “{query}”.
+            </p>
+          ) : (
+            <ul aria-label="Todos los negocios" className="divide-y rounded-2xl bg-card ring-1 ring-border">
+              {shown.map((r) => (
+                <BusinessItem key={r.id} row={r} />
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+
+        <TabsContent value="pagos" className="flex flex-col gap-4">
+          <MonthTotals summary={summary} />
+          {shownPayments.length === 0 ? (
+            <p className="rounded-2xl bg-card px-5 py-6 text-sm text-muted-foreground ring-1 ring-border">
+              {query ? "Ningún pago coincide con la búsqueda." : "Todavía no confirmaste ningún pago."}
+            </p>
+          ) : (
+            <ul aria-label="Historial de pagos" className="divide-y rounded-2xl bg-card ring-1 ring-border">
+              {shownPayments.map((p) => (
+                <PaymentItem key={p.id} payment={p} />
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
+  );
+}
+
+function SummaryCards({ summary: s, total }: { summary: AdminSummary; total: number }) {
+  const month = s.months[0];
+  const cards = [
+    { label: "Pagando", value: String(s.paying), detail: `Gs. ${formatThousands(s.monthlyRevenue)} por mes` },
+    {
+      label: "En prueba",
+      value: String(s.trial),
+      detail: s.trialEndingSoon ? `${s.trialEndingSoon} terminan en 3 días o menos` : "Ninguna por terminar",
+    },
+    { label: "Vencidos", value: String(s.expired), detail: `De ${total} ${total === 1 ? "negocio" : "negocios"}` },
+    {
+      label: `Cobrado en ${month.label.split(" ")[0]}`,
+      value: `Gs. ${formatThousands(month.total)}`,
+      detail: month.count === 1 ? "1 pago" : `${month.count} pagos`,
+    },
+    { label: "Nuevos", value: String(s.newThisWeek), detail: "En los últimos 7 días" },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {cards.map((c) => (
+        <div key={c.label} className="flex flex-col gap-1 rounded-2xl bg-card p-4 ring-1 ring-border last:col-span-2 sm:last:col-span-1">
+          <dt className="text-sm text-muted-foreground">{c.label}</dt>
+          <dd className="text-2xl font-semibold tracking-tight tabular-nums">{c.value}</dd>
+          <dd className="text-xs text-muted-foreground">{c.detail}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function MonthTotals({ summary }: { summary: AdminSummary }) {
+  const max = Math.max(...summary.months.map((m) => m.total), 1);
+  return (
+    <section aria-label="Cobrado por mes" className="rounded-2xl bg-card p-5 ring-1 ring-border">
+      <h3 className="text-sm font-medium text-muted-foreground">Cobrado por mes</h3>
+      <ul className="mt-3 flex flex-col gap-2">
+        {summary.months.map((m) => (
+          <li key={m.key} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 text-sm">
+            <span className="first-letter:uppercase">{m.label}</span>
+            <span className="h-2 rounded-full bg-raised" aria-hidden="true">
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${(m.total / max) * 100}%` }} />
+            </span>
+            <span className="text-right font-medium tabular-nums">Gs. {formatThousands(m.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PaymentItem({ payment: p }: { payment: AdminPaymentRow }) {
+  return (
+    <li
+      className={cn("flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between", p.undone && "opacity-60")}
+      aria-label={`Pago de ${p.businessName}`}
+    >
+      <div className="min-w-0">
+        <p className="truncate font-medium">
+          {p.businessName}
+          {p.slug && <span className="ml-2 text-sm font-normal text-muted-foreground">/{p.slug}</span>}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {p.date} · {p.planLabel} · {p.modeLabel}
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className={cn("font-semibold tabular-nums", p.undone && "line-through")}>{p.amount}</span>
+        {p.undone ? (
+          <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Deshecho</span>
+        ) : (
+          p.canUndo && <ActionButton label="Deshacer" run={() => undoPayment(p.id)} />
+        )}
+      </div>
+    </li>
   );
 }
 

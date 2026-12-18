@@ -606,12 +606,28 @@ export type Database = {
       }
       admin_confirm_payment: {
         Args: { p_business_id: string; p_mode: string }
-        Returns: undefined
+        Returns: string
       }
       admin_extend_access: {
         Args: { p_business_id: string; p_days: number }
         Returns: undefined
       }
+      admin_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          business_id: string
+          business_name: string
+          can_undo: boolean
+          created_at: string
+          id: string
+          mode: string
+          plan: Database["public"]["Enums"]["business_plan"]
+          slug: string
+          undone_at: string
+        }[]
+      }
+      admin_undo_payment: { Args: { p_payment_id: string }; Returns: undefined }
       book_appointment: {
         Args: {
           p_date: string
