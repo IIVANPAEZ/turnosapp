@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import type { MessageTemplates } from "@/lib/whatsapp";
-import { planFeatures } from "@/lib/plans";
+import { accessInfo, planFeatures, type AccessInfo } from "@/lib/plans";
 
 /**
  * Data Access Layer: único lugar donde el servidor resuelve "quién es el
@@ -35,6 +35,10 @@ export type CurrentBusiness = {
     currency: string;
     /** Plan del negocio (lo cambia TurnoPy a mano). */
     plan: Database["public"]["Enums"]["business_plan"];
+    /** Prueba gratis / vencimiento (businesses.access_until, lo extiende TurnoPy a mano). */
+    access: AccessInfo;
+    /** Plan pago que eligió y espera la confirmación del pago (null = nada pendiente). */
+    requestedPlan: Database["public"]["Enums"]["business_plan"] | null;
   };
   member: {
     id: string;
@@ -99,7 +103,7 @@ export const getCurrentBusiness = cache(async (): Promise<CurrentBusiness | null
   const { data, error } = await supabase
     .from("business_members")
     .select(
-      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency, plan)",
+      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency, plan, access_until, created_at, requested_plan)",
     )
     .eq("user_id", user.id)
     .eq("is_active", true)
@@ -108,8 +112,9 @@ export const getCurrentBusiness = cache(async (): Promise<CurrentBusiness | null
   if (error) throw new Error(`No se pudo leer el negocio: ${error.message}`);
   if (!data?.business) return null;
 
+  const { access_until, created_at, requested_plan, ...business } = data.business;
   return {
-    business: data.business,
+    business: { ...business, access: accessInfo(access_until, created_at), requestedPlan: requested_plan },
     member: {
       id: data.id,
       role: data.role,
@@ -221,12 +226,18 @@ export const getBusinessMembers = cache(async (): Promise<BusinessMember[]> => {
 });
 
 /**
- * Para páginas del panel: exige sesión y negocio.
- * Sin sesión → /login · sin negocio → /onboarding.
+ * Para páginas del panel: exige sesión, negocio y acceso vigente.
+ * Sin sesión → /login · sin negocio → /onboarding · prueba o plan vencido → /plan.
  */
 export async function requireBusiness(): Promise<CurrentBusiness & { user: CurrentUser }> {
   const user = await requireUser();
   const current = await getCurrentBusiness();
   if (!current) redirect("/onboarding");
+  requireAccess(current);
   return { ...current, user };
+}
+
+/** Para Server Actions y páginas del panel: con la prueba o el plan vencido, manda a elegir plan. */
+export function requireAccess(current: CurrentBusiness): void {
+  if (current.business.access.expired) redirect("/plan");
 }

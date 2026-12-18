@@ -1,8 +1,9 @@
-import { Check, MessageCircle, Sparkles } from "lucide-react";
-import { PRO_HIGHLIGHTS, upgradeLink } from "@/lib/plans";
+import Link from "next/link";
+import { Check, Sparkles } from "lucide-react";
+import { PLAN_PRICES, PRO_HIGHLIGHTS, UPGRADE_HREF } from "@/lib/plans";
 
-/** Lo que el Básico no incluye: qué trae Profesional y cómo pasarse (por WhatsApp a TurnoPy). */
-export function UpgradeCard({ title, detail, businessName }: { title: string; detail: string; businessName: string }) {
+/** Lo que el Básico no incluye: qué trae Profesional y cómo pasarse (Elegí tu plan, con el Profesional marcado). */
+export function UpgradeCard({ title, detail }: { title: string; detail: string }) {
   return (
     <section className="flex flex-col gap-5 rounded-xl bg-card p-6 shadow-[var(--card-shadow)] ring-1 ring-border sm:p-8">
       <div className="flex items-start gap-4">
@@ -22,15 +23,13 @@ export function UpgradeCard({ title, detail, businessName }: { title: string; de
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <a
-          href={upgradeLink(businessName)}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href={UPGRADE_HREF}
           className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
-          <MessageCircle className="size-4" /> Pasar a Profesional
-        </a>
-        <span className="text-sm text-muted-foreground">Gs. 159.000 por mes. Te lo activamos por WhatsApp.</span>
+          <Sparkles className="size-4" /> Pasar a Profesional
+        </Link>
+        <span className="text-sm text-muted-foreground">{PLAN_PRICES.profesional} por mes, por transferencia.</span>
       </div>
     </section>
   );

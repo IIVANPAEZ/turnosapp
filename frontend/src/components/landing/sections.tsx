@@ -26,7 +26,6 @@ import { cn } from "@/lib/utils";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { BASIC_MONTHLY_LIMIT } from "@/lib/plans";
 import { DEFAULT_TEMPLATES, turnLinkLine, whatsAppLink } from "@/lib/whatsapp";
-import { requestAccountLink } from "@/lib/account-request";
 
 /* Secciones de la página de inicio (debajo de la portada). Muestras hechas con los textos reales de la app. */
 
@@ -505,7 +504,7 @@ export const PLANS: PlanCard[] = [
       "Clientes con sus turnos de hoy y próximos",
       `Hasta ${BASIC_MONTHLY_LIMIT} turnos por mes`,
     ],
-    cta: { label: "Quiero el Básico", href: requestAccountLink("Básico"), external: true },
+    cta: { label: "Elegir Básico", href: "/registro?plan=basico" },
   },
   {
     name: "Profesional",
@@ -520,7 +519,7 @@ export const PLANS: PlanCard[] = [
       "Recordatorio personalizado",
       "Soporte prioritario por WhatsApp",
     ],
-    cta: { label: "Quiero el Profesional", href: requestAccountLink("Profesional"), external: true },
+    cta: { label: "Elegir Profesional", href: "/registro?plan=profesional" },
     highlight: true,
   },
   {
@@ -543,7 +542,7 @@ export function Pricing() {
         <SectionTitle
           id="precios-titulo"
           title="Precios claros, en guaraníes"
-          detail="Pagás mes a mes por transferencia bancaria. Nos escribís, transferís el primer mes y te pasamos tu cuenta lista para entrar."
+          detail="Empezás con 14 días gratis, sin tarjeta. Después pagás mes a mes por transferencia bancaria."
         />
         <div className="mt-10 grid gap-5 lg:grid-cols-3 lg:items-stretch">
           {PLANS.map((p) => (
@@ -592,8 +591,8 @@ export function Pricing() {
           ))}
         </div>
         <p className="mt-6 text-sm text-muted-foreground">
-          ¿Empezaste con Básico? Pasás a Profesional cuando quieras: nos escribís y lo activamos apenas recibimos la
-          transferencia.
+          Creás tu cuenta, cargás tu negocio y elegís tu plan. Si elegís uno pago, lo usás mientras confirmamos tu
+          transferencia. ¿Empezaste con Básico? Pasás a Profesional cuando quieras.
         </p>
       </div>
     </section>
@@ -615,11 +614,11 @@ export const FAQ = [
   },
   {
     q: "¿Cómo pago?",
-    a: "Por transferencia bancaria, mes a mes. Nos escribís por WhatsApp, te pasamos los datos y, al recibir la transferencia, te mandamos tu cuenta para entrar.",
+    a: "Por transferencia bancaria, mes a mes. Al elegir tu plan nos escribís por WhatsApp, te pasamos los datos y lo activamos apenas recibimos la transferencia. Mientras tanto ya usás TurnoPy.",
   },
   {
     q: "¿Puedo cambiar de plan?",
-    a: "Sí. Escribinos por WhatsApp y lo cambiamos. Al pasar a Profesional, los cobros e ingresos se registran desde ese día.",
+    a: "Sí. Elegís el otro plan desde tu panel y lo activamos al confirmar el pago. Al pasar a Profesional, los cobros e ingresos se registran desde ese día.",
   },
   {
     q: `¿Qué pasa si llego a ${BASIC_MONTHLY_LIMIT} turnos en el mes con el Básico?`,
@@ -677,18 +676,18 @@ export function FinalCta() {
         <div className="max-w-xl">
           <h2 className="text-3xl leading-tight font-bold tracking-tight sm:text-5xl">Empezá a ordenar tu agenda hoy</h2>
           <p className="mt-3 text-base text-white/80 sm:text-lg">
-            Escribinos, te pasamos tu cuenta y en minutos tenés tu link para compartir.
+            Creá tu cuenta gratis y en minutos tenés tu link para compartir. 14 días sin pagar nada.
           </p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <Button
-            render={<Link href="/registro" />}
+            render={<Link href="/registro?plan=prueba" />}
             nativeButton={false}
             size="lg"
             variant="outline"
             className="h-12 border-transparent bg-white px-6 text-[15px] font-semibold text-primary hover:bg-white/90 hover:text-primary"
           >
-            Quiero mi cuenta <ArrowRight data-icon="inline-end" />
+            Probá gratis 14 días <ArrowRight data-icon="inline-end" />
           </Button>
           <Button
             render={

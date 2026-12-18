@@ -18,9 +18,11 @@ type OnboardingFormProps = {
   defaultWhatsapp: string;
   /** La cuenta no tiene nombre (la creó TurnoPy): se pide acá. */
   askName?: boolean;
+  /** Plan que eligió en la landing / el registro (?plan=): "prueba", "basico", "profesional" o null. */
+  chosenPlan?: string | null;
 };
 
-export function OnboardingForm({ defaultWhatsapp, askName }: OnboardingFormProps) {
+export function OnboardingForm({ defaultWhatsapp, askName, chosenPlan }: OnboardingFormProps) {
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   // Mientras el usuario no edite la dirección a mano, se genera desde el nombre.
@@ -50,8 +52,8 @@ export function OnboardingForm({ defaultWhatsapp, askName }: OnboardingFormProps
       return setError("ownerName", { message: "Escribí tu nombre y apellido" });
     }
     startTransition(async () => {
-      const result = await createBusiness(values);
-      if (!result) return; // salió bien: la acción redirige al panel
+      const result = await createBusiness(values, chosenPlan);
+      if (!result) return; // salió bien: la acción redirige (al panel o a elegir plan)
       if (result.field) setError(result.field, { message: result.error });
       else setFormError(result.error);
     });

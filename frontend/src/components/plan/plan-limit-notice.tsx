@@ -1,9 +1,10 @@
-import { CircleAlert, MessageCircle } from "lucide-react";
+import Link from "next/link";
+import { CircleAlert, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BASIC_LIMIT_WARNING, BASIC_MONTHLY_LIMIT, upgradeLink } from "@/lib/plans";
+import { BASIC_LIMIT_WARNING, BASIC_MONTHLY_LIMIT, UPGRADE_HREF } from "@/lib/plans";
 
 /** Inicio (plan Básico): aviso al acercarse o llegar a los turnos del mes. */
-export function PlanLimitNotice({ used, businessName }: { used: number; businessName: string }) {
+export function PlanLimitNotice({ used }: { used: number }) {
   if (used < BASIC_LIMIT_WARNING) return null;
   const full = used >= BASIC_MONTHLY_LIMIT;
   const left = BASIC_MONTHLY_LIMIT - used;
@@ -28,14 +29,12 @@ export function PlanLimitNotice({ used, businessName }: { used: number; business
           Con Profesional no tenés límite.
         </p>
       </div>
-      <a
-        href={upgradeLink(businessName)}
-        target="_blank"
-        rel="noopener noreferrer"
+      <Link
+        href={UPGRADE_HREF}
         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
       >
-        <MessageCircle className="size-4" /> Pasar a Profesional
-      </a>
+        <Sparkles className="size-4" /> Pasar a Profesional
+      </Link>
     </section>
   );
 }

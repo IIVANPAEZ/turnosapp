@@ -73,7 +73,6 @@ async function IncomeContent({ searchParams }: Pick<PageProps<"/dashboard/ingres
         <UpgradeCard
           title="Ingresos es del plan Profesional"
           detail="Registrá cómo te pagó cada cliente al finalizar el turno y mirá cuánto cobraste por día, semana o mes, en efectivo o por transferencia, y lo que te falta cobrar."
-          businessName={business.name}
         />
       </>
     );

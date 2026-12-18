@@ -4,7 +4,7 @@ import type { Database } from "./database.types";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./env";
 
 /** Rutas que exigen sesión iniciada. */
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding"];
+const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/plan"];
 /**
  * Rutas solo para visitantes: con sesión iniciada van directo al panel.
  * "/registro" NO está: con sesión muestra un aviso ("Ya tenés una cuenta abierta")

@@ -22,8 +22,9 @@ export const PUBLIC_SITE_DOMAIN = SITE_URL.replace(/^https?:\/\//, "");
 export const SUPPORT_WHATSAPP = "0994898076";
 
 /**
- * ¿Cualquiera puede crearse una cuenta? Por ahora NO: no hay pasarela de pago, así que las cuentas
- * las crea TurnoPy (Supabase → Authentication → Add user) cuando el negocio paga, y la landing
- * lleva a pedirla por WhatsApp. Además, en Supabase está apagado "Allow new users to sign up".
+ * ¿Cualquiera puede crearse una cuenta? Sí: el negocio se registra solo, arranca con la prueba
+ * gratis y elige su plan (el pago se confirma a mano, ver /plan/pago). Va junto con Supabase:
+ * "Allow new users to sign up" y "Confirm email" encendidos. En false, /registro explica cómo
+ * pedir la cuenta por WhatsApp.
  */
-export const SIGNUP_OPEN = false;
+export const SIGNUP_OPEN = true;

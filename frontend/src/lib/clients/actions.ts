@@ -3,16 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentBusiness } from "@/lib/auth/dal";
+import { getCurrentBusiness, requireAccess } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import type { AppointmentStatus } from "@/lib/appointments/status";
 import { localParts, minutesToHHMM, todayYMD, zonedToUtc } from "@/lib/time/zone";
-import { planFeatures, upgradeLink } from "@/lib/plans";
+import { planFeatures, UPGRADE_HREF } from "@/lib/plans";
 import { clientSchema, type ClientInput, type PaymentMethod } from "./schemas";
 
 async function requireCurrent() {
   const current = await getCurrentBusiness();
   if (!current) redirect("/login?next=/dashboard/clientes");
+  requireAccess(current);
   return current;
 }
 
@@ -84,7 +85,7 @@ export async function getClientDetail(id: string): Promise<ClientDetail | null> 
     phone: c.phone,
     notes: c.notes,
     since: localParts(new Date(c.created_at), tz).ymd,
-    historyUpgradeHref: features.clientHistory ? null : upgradeLink(current.business.name),
+    historyUpgradeHref: features.clientHistory ? null : UPGRADE_HREF,
     appointments: apptRes.data.map((a) => {
       const s = localParts(new Date(a.starts_at), tz);
       const e = localParts(new Date(a.ends_at), tz);

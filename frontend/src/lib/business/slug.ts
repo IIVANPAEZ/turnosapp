@@ -13,7 +13,7 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "app", "auth", "ayuda", "actualizar-clave", "assets",
   "configuracion", "cuenta", "dashboard", "login", "logout", "onboarding",
-  "perfil", "precios", "privacidad", "public", "recuperar", "registro",
+  "perfil", "plan", "planes", "precios", "privacidad", "public", "recuperar", "registro",
   "reservar", "soporte", "static", "terminos", "turnos", "www",
 ]);
 

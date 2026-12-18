@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentBusiness } from "@/lib/auth/dal";
+import { getCurrentBusiness, requireAccess } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { TIME_OPTIONS, WEEKDAYS, type WeekHours } from "./constants";
 import { weekHasProblems, weekToRows } from "./week";
@@ -23,6 +23,7 @@ type Editor =
 async function requireEditor(memberId?: string): Promise<Editor> {
   const current = await getCurrentBusiness();
   if (!current) redirect(`/login?next=${PATH}`);
+  requireAccess(current);
   const isManager = current.member.role === "owner" || current.member.role === "admin";
   if (memberId && !isManager && memberId !== current.member.id) {
     return { error: "No tenés permiso para cambiar este horario." };

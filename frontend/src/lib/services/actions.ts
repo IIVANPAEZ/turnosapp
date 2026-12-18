@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentBusiness } from "@/lib/auth/dal";
+import { getCurrentBusiness, requireAccess } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { serviceSchema, type ServiceInput } from "./schemas";
 import { SERVICE_TEMPLATES } from "./templates";
@@ -17,6 +17,7 @@ const SERVICES_PATH = "/dashboard/servicios";
 async function requireManager(): Promise<{ businessId: string } | { error: string }> {
   const current = await getCurrentBusiness();
   if (!current) redirect(`/login?next=${SERVICES_PATH}`);
+  requireAccess(current);
   if (current.member.role !== "owner" && current.member.role !== "admin") {
     return { error: "Solo el dueño o un administrador pueden cambiar los servicios." };
   }
@@ -162,6 +163,7 @@ export async function deleteService(id: string): Promise<ServiceActionResult> {
 export async function addServiceTemplates(keys: string[]): Promise<ServiceActionResult> {
   const current = await getCurrentBusiness();
   if (!current) redirect(`/login?next=${SERVICES_PATH}`);
+  requireAccess(current);
   const manager = await requireManager();
   if ("error" in manager) return { ok: false, error: manager.error };
 

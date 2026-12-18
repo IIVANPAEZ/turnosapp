@@ -9,24 +9,27 @@ import { SignUpForm } from "./signup-form";
 import { MessageCircle } from "lucide-react";
 import { SIGNUP_OPEN } from "@/lib/config";
 import { requestAccountLink } from "@/lib/account-request";
+import { parsePaidPlan, PLAN_LABELS, TRIAL_DAYS } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Crear cuenta" };
 
-export default function SignUpPage() {
-  // Por ahora las cuentas las crea TurnoPy: acá se explica cómo pedirla.
+export default function SignUpPage({ searchParams }: PageProps<"/registro">) {
+  // Registro cerrado (SIGNUP_OPEN = false): las cuentas las crea TurnoPy y acá se explica cómo pedirla.
   if (!SIGNUP_OPEN) return <RequestAccount />;
   // La sesión se lee en cada visita: va dentro de Suspense (cacheComponents).
   return (
-    <Suspense fallback={<SignUp />}>
-      <SignUpOrSession />
+    <Suspense fallback={<SignUp plan={null} />}>
+      <SignUpOrSession searchParams={searchParams} />
     </Suspense>
   );
 }
 
 /** Con una sesión abierta no se muestra el formulario: se avisa y se ofrece cerrarla (no se manda al panel). */
-async function SignUpOrSession() {
+async function SignUpOrSession({ searchParams }: { searchParams: PageProps<"/registro">["searchParams"] }) {
+  // Plan elegido en la landing (?plan=prueba|basico|profesional): sigue hasta "Elegí tu plan".
+  const { plan } = await searchParams;
   const user = await getCurrentUser();
-  if (!user) return <SignUp />;
+  if (!user) return <SignUp plan={typeof plan === "string" ? plan : null} />;
 
   return (
     <AuthCard
@@ -93,11 +96,16 @@ function RequestAccount() {
   );
 }
 
-function SignUp() {
+function SignUp({ plan }: { plan: string | null }) {
+  const paid = parsePaidPlan(plan);
   return (
     <AuthCard
       title="Creá tu cuenta"
-      description="En el siguiente paso configurás tu negocio."
+      description={
+        paid
+          ? `Elegiste el plan ${PLAN_LABELS[paid]}. Creá tu cuenta y configurá tu negocio; después te contamos cómo pagarlo.`
+          : `Probá TurnoPy gratis ${TRIAL_DAYS} días, sin tarjeta. En el siguiente paso configurás tu negocio.`
+      }
       footer={
         <>
           ¿Ya tenés cuenta?{" "}
@@ -107,7 +115,7 @@ function SignUp() {
         </>
       }
     >
-      <SignUpForm />
+      <SignUpForm plan={plan} />
     </AuthCard>
   );
 }

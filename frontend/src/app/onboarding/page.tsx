@@ -10,7 +10,7 @@ import { OnboardingForm } from "./onboarding-form";
 
 export const metadata: Metadata = { title: "Configurá tu negocio", robots: { index: false, follow: false } };
 
-export default function OnboardingPage() {
+export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (
     <main className="glow-marca flex min-h-screen flex-col items-center gap-8 px-4 py-8 sm:py-12">
       <div className="flex w-full max-w-xl items-center justify-between gap-4">
@@ -20,14 +20,14 @@ export default function OnboardingPage() {
       <div className="w-full max-w-xl rounded-2xl border bg-card/80 p-6 shadow-[0_24px_60px_-30px_var(--shadow-strong)] backdrop-blur-sm sm:p-8">
         {/* Lee la sesión: con cacheComponents tiene que ir dentro de Suspense. */}
         <Suspense fallback={<OnboardingSkeleton />}>
-          <OnboardingContent />
+          <OnboardingContent searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
   );
 }
 
-/** Indicador "Cuenta ✓ → Tu negocio". */
+/** Indicador "Cuenta ✓ → Tu negocio → Tu plan". */
 function Steps() {
   return (
     <ol className="hidden items-center gap-2 text-xs sm:flex" aria-label="Pasos">
@@ -44,12 +44,22 @@ function Steps() {
         </span>
         Tu negocio
       </li>
+      <li className="h-px w-6 bg-line-strong" aria-hidden="true" />
+      <li className="flex items-center gap-1.5 text-muted-foreground">
+        <span className="flex size-5 items-center justify-center rounded-full bg-raised font-mono tabular text-[10px]">
+          3
+        </span>
+        Tu plan
+      </li>
     </ol>
   );
 }
 
-async function OnboardingContent() {
+async function OnboardingContent({ searchParams }: { searchParams: PageProps<"/onboarding">["searchParams"] }) {
   await requireUser();
+  // Plan elegido en la landing (?plan=prueba|basico|profesional): sigue hasta "Elegí tu plan".
+  const { plan } = await searchParams;
+  const chosenPlan = typeof plan === "string" ? plan : null;
   if (await getCurrentBusiness()) redirect("/dashboard");
 
   const profile = await getCurrentProfile();
@@ -68,7 +78,11 @@ async function OnboardingContent() {
         </form>
       }
     >
-      <OnboardingForm defaultWhatsapp={profile?.phone ?? ""} askName={!profile?.fullName?.trim()} />
+      <OnboardingForm
+        defaultWhatsapp={profile?.phone ?? ""}
+        askName={!profile?.fullName?.trim()}
+        chosenPlan={chosenPlan}
+      />
     </AuthCard>
   );
 }

@@ -62,7 +62,7 @@ const JSON_LD = {
   ],
 };
 
-const HIGHLIGHTS = ["Listo en 2 minutos", "Sin instalar nada", "Desde el celular o la compu"];
+const HIGHLIGHTS = ["14 días gratis, sin tarjeta", "Listo en 2 minutos", "Sin instalar nada"];
 
 const TRUST = [
   { icon: Banknote, text: "Precios en guaraníes" },
@@ -119,8 +119,8 @@ function SiteHeader() {
           <Button render={<Link href="/login" />} nativeButton={false} variant="ghost">
             Ingresar
           </Button>
-          <Button render={<Link href="/registro" />} nativeButton={false}>
-            Quiero mi cuenta
+          <Button render={<Link href="/registro?plan=prueba" />} nativeButton={false}>
+            Probá gratis
           </Button>
         </nav>
       </div>
@@ -151,8 +151,13 @@ function Hero() {
           </p>
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Button render={<Link href="/registro" />} nativeButton={false} size="lg" className="h-12 px-6 text-[15px]">
-              Quiero mi cuenta <ArrowRight data-icon="inline-end" />
+            <Button
+              render={<Link href="/registro?plan=prueba" />}
+              nativeButton={false}
+              size="lg"
+              className="h-12 px-6 text-[15px]"
+            >
+              Probá gratis 14 días <ArrowRight data-icon="inline-end" />
             </Button>
             <Button
               render={<Link href="/login" />}

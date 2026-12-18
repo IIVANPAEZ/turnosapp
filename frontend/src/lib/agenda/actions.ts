@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentBusiness } from "@/lib/auth/dal";
+import { getCurrentBusiness, requireAccess } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { getAgenda } from "./data";
 import { localParts, shortDayLabel, todayYMD } from "@/lib/time/zone";
@@ -17,6 +17,7 @@ export type ClientOption = { id: string; name: string; phone: string | null };
 async function requireCurrent() {
   const current = await getCurrentBusiness();
   if (!current) redirect("/login?next=/dashboard/agenda");
+  requireAccess(current);
   return current;
 }
 

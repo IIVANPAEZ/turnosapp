@@ -182,6 +182,7 @@ export type Database = {
       }
       businesses: {
         Row: {
+          access_until: string | null
           address: string | null
           booking_auto_confirm: boolean
           booking_enabled: boolean
@@ -203,6 +204,8 @@ export type Database = {
           name: string
           phone: string | null
           plan: Database["public"]["Enums"]["business_plan"]
+          plan_requested_at: string | null
+          requested_plan: Database["public"]["Enums"]["business_plan"] | null
           slug: string
           timezone: string
           updated_at: string
@@ -210,6 +213,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_until?: string | null
           address?: string | null
           booking_auto_confirm?: boolean
           booking_enabled?: boolean
@@ -231,12 +235,15 @@ export type Database = {
           name: string
           phone?: string | null
           plan?: Database["public"]["Enums"]["business_plan"]
+          plan_requested_at?: string | null
+          requested_plan?: Database["public"]["Enums"]["business_plan"] | null
           slug: string
           timezone?: string
           updated_at?: string
           whatsapp?: string | null
         }
         Update: {
+          access_until?: string | null
           address?: string | null
           booking_auto_confirm?: boolean
           booking_enabled?: boolean
@@ -258,6 +265,8 @@ export type Database = {
           name?: string
           phone?: string | null
           plan?: Database["public"]["Enums"]["business_plan"]
+          plan_requested_at?: string | null
+          requested_plan?: Database["public"]["Enums"]["business_plan"] | null
           slug?: string
           timezone?: string
           updated_at?: string
@@ -747,6 +756,10 @@ export type Database = {
           p_note?: string
         }
         Returns: string
+      }
+      request_plan: {
+        Args: { p_plan: Database["public"]["Enums"]["business_plan"] }
+        Returns: undefined
       }
       reschedule_appointment: {
         Args: {

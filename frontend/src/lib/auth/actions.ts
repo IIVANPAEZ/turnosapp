@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { authErrorMessage } from "./errors";
 import { SIGNUP_OPEN } from "@/lib/config";
+import { parsePaidPlan } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { USERNAME_RE, usernameSchema } from "./username";
 import { getCurrentUser } from "./dal";
@@ -72,12 +73,15 @@ export async function signIn(input: LoginInput, next?: string): Promise<ActionRe
   redirect(safeNext(next));
 }
 
-export async function signUp(input: SignUpInput): Promise<ActionResult> {
+export async function signUp(input: SignUpInput, plan?: string | null): Promise<ActionResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return INVALID_DATA;
-  // Las cuentas las crea TurnoPy por ahora (ver SIGNUP_OPEN): el formulario no está a la vista.
+  // Con el registro cerrado (SIGNUP_OPEN = false) el formulario no está a la vista.
   if (!SIGNUP_OPEN) return { ok: false, error: "Por ahora las cuentas se piden por WhatsApp." };
   const { email, password, fullName, phone, username } = parsed.data;
+  // El plan elegido en la landing sigue hasta "Elegí tu plan" (pasando por el link del email).
+  const choice = plan === "prueba" || parsePaidPlan(plan) ? plan : null;
+  const onboarding = choice ? `/onboarding?plan=${choice}` : "/onboarding";
 
   const supabase = await createClient();
   if (username) {
@@ -90,7 +94,8 @@ export async function signUp(input: SignUpInput): Promise<ActionResult> {
     options: {
       // El trigger private.handle_new_user copia estos datos a public.profiles.
       data: { full_name: fullName, phone: phone || null, username: username || null },
-      emailRedirectTo: `${await getOrigin()}/auth/confirm?next=/onboarding`,
+      // La plantilla del email usa {{ .RedirectTo }} + token_hash (sirve aunque se abra en otro dispositivo).
+      emailRedirectTo: `${await getOrigin()}/auth/confirm?next=${encodeURIComponent(onboarding)}`,
     },
   });
   if (error) return { ok: false, error: authErrorMessage(error) };
@@ -98,7 +103,7 @@ export async function signUp(input: SignUpInput): Promise<ActionResult> {
   // Con la confirmación de email apagada, Supabase ya devuelve la sesión.
   if (data.session) {
     revalidatePath("/", "layout");
-    redirect("/onboarding");
+    redirect(onboarding);
   }
 
   return {

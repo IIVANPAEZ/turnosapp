@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { planFeatures } from "@/lib/plans";
-import { getCurrentBusiness, getCurrentUser } from "@/lib/auth/dal";
+import { parsePaidPlan, planFeatures, type PaidPlan } from "@/lib/plans";
+import { getCurrentBusiness, getCurrentUser, requireAccess } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { updateMemberSchema, type UpdateMemberInput } from "./members";
 import {
@@ -43,8 +43,11 @@ export type CreateBusinessResult = {
   field?: keyof OnboardingInput;
 };
 
-/** Crea el negocio y deja al usuario actual como dueño. Si sale bien, redirige al panel. */
-export async function createBusiness(input: OnboardingInput): Promise<CreateBusinessResult> {
+/**
+ * Crea el negocio y deja al usuario actual como dueño (arranca con los 14 días de prueba).
+ * Después: si eligió la prueba en la landing, al panel; si no, a "Elegí tu plan" (con el plan pago marcado).
+ */
+export async function createBusiness(input: OnboardingInput, chosenPlan?: string | null): Promise<CreateBusinessResult> {
   const parsed = onboardingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisá los datos del formulario." };
   const { name, slug, category, whatsapp, city, ownerName } = parsed.data;
@@ -84,7 +87,9 @@ export async function createBusiness(input: OnboardingInput): Promise<CreateBusi
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  if (chosenPlan === "prueba") redirect("/dashboard");
+  const paid = parsePaidPlan(chosenPlan);
+  redirect(paid ? `/plan?bienvenida=1&plan=${paid}` : "/plan?bienvenida=1");
 }
 
 export type UpdateMemberResult = { ok: true; message: string } | { ok: false; error: string };
@@ -138,6 +143,7 @@ export async function updateBusiness(input: BusinessSettingsInput): Promise<Upda
 
   const current = await getCurrentBusiness();
   if (!current) redirect("/login?next=/dashboard/configuracion");
+  requireAccess(current);
   if (current.member.role !== "owner" && current.member.role !== "admin") {
     return { ok: false, error: "Solo el dueño o un administrador pueden cambiar estos datos." };
   }
@@ -199,4 +205,33 @@ export async function markBookingLinkShared(): Promise<void> {
     return;
   }
   revalidatePath("/dashboard");
+}
+
+/**
+ * "Elegí tu plan" (después del alta o desde el aviso de la prueba).
+ * Plan pago → queda pendiente hasta que TurnoPy confirme la transferencia y va a "Pagá tu plan".
+ * Prueba (null) → cancela lo pendiente, si había, y vuelve al panel.
+ * Con el acceso vencido también se puede pedir un plan (por eso no pasa por requireAccess).
+ */
+export async function choosePlan(choice: PaidPlan | null): Promise<{ ok: false; error: string }> {
+  const plan = choice === null ? null : parsePaidPlan(choice);
+  if (choice !== null && !plan) return { ok: false, error: "Elegí un plan válido." };
+
+  const current = await getCurrentBusiness();
+  if (!current) redirect("/login?next=/plan");
+  if (!plan && current.business.access.expired) redirect("/plan");
+
+  if (plan || current.business.requestedPlan) {
+    const supabase = await createClient();
+    // p_plan null = sin plan pendiente (la función lo acepta; el tipo generado no lo refleja).
+    const { error } = await supabase.rpc("request_plan", { p_plan: plan as PaidPlan });
+    if (error) {
+      if (error.code === "42501") return { ok: false, error: "Solo el dueño o un administrador pueden elegir el plan." };
+      console.error("[plan] request_plan:", error.code, error.message);
+      return { ok: false, error: "No pudimos guardar tu elección. Probá de nuevo en unos minutos." };
+    }
+  }
+
+  revalidatePath("/", "layout");
+  redirect(plan ? "/plan/pago" : "/dashboard");
 }

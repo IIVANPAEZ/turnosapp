@@ -13,7 +13,8 @@ import { signUp, type ActionResult } from "@/lib/auth/actions";
 import { signUpSchema } from "@/lib/auth/schemas";
 import { suggestUsername } from "@/lib/auth/username";
 
-export function SignUpForm() {
+/** plan: el que eligió en la landing (?plan=); se lleva hasta el onboarding. */
+export function SignUpForm({ plan }: { plan: string | null }) {
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -33,7 +34,7 @@ export function SignUpForm() {
   const onSubmit = handleSubmit((values) => {
     setResult(null);
     startTransition(async () => {
-      const r = await signUp(values);
+      const r = await signUp(values, plan);
       if (r && !r.ok && r.field === "username") setError("username", { message: r.error });
       else if (r) setResult(r);
     });

@@ -157,7 +157,7 @@ async function Home() {
 
         <NewAppointmentButton className="h-12 w-full text-[15px] sm:hidden" />
 
-        {features.monthlyLimit && <PlanLimitNotice used={monthUsed} businessName={business.name} />}
+        {features.monthlyLimit && <PlanLimitNotice used={monthUsed} />}
 
         {/* Lo principal del inicio, a todo el ancho: en curso, próximos y atendidos (con acciones rápidas). */}
         <HomeToday

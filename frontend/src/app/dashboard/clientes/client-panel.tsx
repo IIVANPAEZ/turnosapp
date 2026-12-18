@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { ArrowLeft, CalendarPlus, Globe, Loader2, Lock, MessageCircle, Pencil, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -207,14 +208,9 @@ export function ClientPanel({ clientId, today, services, onNotice, onClose }: Cl
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-inset px-3 py-2.5 text-sm text-muted-foreground">
                   <Lock className="size-3.5 shrink-0" aria-hidden="true" />
                   Sus turnos anteriores, cuántas veces vino y si faltó están en el plan Profesional.
-                  <a
-                    href={detail.historyUpgradeHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-primary hover:underline"
-                  >
+                  <Link href={detail.historyUpgradeHref} className="font-medium text-primary hover:underline">
                     Pasar a Profesional
-                  </a>
+                  </Link>
                 </p>
               )}
             </section>

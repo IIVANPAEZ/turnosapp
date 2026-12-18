@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CircleAlert, Loader2, Lock, MessageCircle, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { Check, CircleAlert, Loader2, Lock, Sparkles, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/business/schemas";
 import { DEFAULT_TEMPLATES } from "@/lib/whatsapp";
 import { MessageEditor } from "./message-editor";
-import { PLAN_LABELS, planFeatures, upgradeLink, type Plan } from "@/lib/plans";
+import { PLAN_LABELS, planFeatures, UPGRADE_HREF, type Plan } from "@/lib/plans";
 
 type SettingsFormProps = {
   business: BusinessSettings;
@@ -292,14 +293,9 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
             <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-primary-soft px-3 py-2.5 text-sm">
               <Lock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               Con tu plan Básico se envía el texto de TurnoPy. El recordatorio personalizado es del plan Profesional.
-              <a
-                href={upgradeLink(business.name)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-primary hover:underline"
-              >
+              <Link href={UPGRADE_HREF} className="font-medium text-primary hover:underline">
                 Pasar a Profesional
-              </a>
+              </Link>
             </p>
           )}
           <MessageEditor
@@ -393,14 +389,12 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
               </p>
             </div>
             {!features.payments && (
-              <a
-                href={upgradeLink(business.name)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href={UPGRADE_HREF}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
               >
-                <MessageCircle className="size-4" /> Pasar a Profesional
-              </a>
+                <Sparkles className="size-4" /> Pasar a Profesional
+              </Link>
             )}
           </div>
         </Section>

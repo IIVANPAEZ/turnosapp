@@ -1,21 +1,23 @@
 import { expect, test } from "@playwright/test";
 import { createAccount, createBusiness, PASSWORD, useSession } from "./support";
 
-/** Por ahora no hay registro público: la landing y /registro llevan a pedir la cuenta por WhatsApp. */
-test("registro cerrado: la cuenta se pide por WhatsApp", async ({ page }) => {
+/** Registro abierto: la landing lleva a crear la cuenta con el plan elegido (los datos de pago no se publican). */
+test("landing → registro con el plan elegido", async ({ page }) => {
   await page.goto("/");
-  await page.locator("a", { hasText: "Quiero mi cuenta" }).first().click();
-  await page.waitForURL("**/registro");
-  await expect(page.getByRole("heading", { name: "Pedí tu cuenta" })).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0); // sin formulario
-  const chat = page.locator("a", { hasText: "Pedir mi cuenta por WhatsApp" });
-  const href = decodeURIComponent((await chat.getAttribute("href"))!);
-  expect(href).toContain("https://wa.me/595994898076?text=");
-  expect(href).toContain("quiero mi cuenta de TurnoPy");
+  await page.locator("a", { hasText: "Probá gratis 14 días" }).first().click();
+  await page.waitForURL("**/registro?plan=prueba");
+  await expect(page.getByRole("heading", { name: "Creá tu cuenta" })).toBeVisible();
+  await expect(page.getByText("Probá TurnoPy gratis 14 días, sin tarjeta.")).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+
+  await page.goto("/#precios");
+  await page.locator("a", { hasText: "Elegir Básico" }).click();
+  await page.waitForURL("**/registro?plan=basico");
+  await expect(page.getByText("Elegiste el plan Básico.")).toBeVisible();
 });
 
-/** TurnoPy crea la cuenta (sin nombre); la persona entra, pone su nombre y carga su negocio. */
-test("cuenta creada por TurnoPy → ingresar → alta del negocio → panel", async ({ page }) => {
+/** Alta del negocio sin plan elegido: "Elegí tu plan" con la prueba gratis, que lleva al panel. */
+test("cuenta → alta del negocio → Elegí tu plan → prueba gratis → panel", async ({ page }) => {
   const email = await createAccount("alta", null);
   await page.goto("/login");
   await page.getByLabel("Email o usuario").fill(email);
@@ -30,9 +32,14 @@ test("cuenta creada por TurnoPy → ingresar → alta del negocio → panel", as
   await expect(page.getByText("Disponible", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Crear mi negocio" }).click();
 
+  await page.waitForURL("**/plan?bienvenida=1");
+  await expect(page.getByRole("heading", { name: "¡Tu negocio está listo! Elegí cómo seguir" })).toBeVisible();
+  await page.getByRole("button", { name: "Empezar la prueba gratis" }).click();
+
   await page.waitForURL("**/dashboard");
   await expect(page.getByRole("heading", { name: /, Laura$/ })).toBeVisible();
   await expect(page.getByText("Primeros pasos")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "de prueba gratis" })).toContainText("Te quedan 14 días");
 });
 
 test("sin sesión, el panel manda al login", async ({ page }) => {
