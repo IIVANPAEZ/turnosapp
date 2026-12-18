@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { parsePaidPlan, planFeatures, type PaidPlan } from "@/lib/plans";
-import { getCurrentBusiness, getCurrentUser, requireAccess } from "@/lib/auth/dal";
+import { formatGs, parsePaidPlan, paymentQuote, PLAN_LABELS, planFeatures, TRIAL_DAYS, type PaidPlan } from "@/lib/plans";
+import { notifyAdmin } from "@/lib/admin/notify";
+import { PUBLIC_SITE_DOMAIN } from "@/lib/config";
+import { getCurrentBusiness, getCurrentProfile, getCurrentUser, requireAccess } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { updateMemberSchema, type UpdateMemberInput } from "./members";
 import {
@@ -86,9 +88,24 @@ export async function createBusiness(input: OnboardingInput, chosenPlan?: string
     return { ok: false, error: "No pudimos crear tu negocio. Probá de nuevo en unos minutos." };
   }
 
+  const paid = parsePaidPlan(chosenPlan);
+  const profile = ownerName ? null : await getCurrentProfile();
+  notifyAdmin(
+    `Nuevo negocio: ${name}`,
+    [
+      ["Negocio", name],
+      ["Dirección", `${PUBLIC_SITE_DOMAIN}/${slug}`],
+      ["Dueño", ownerName || profile?.fullName],
+      ["Email", user.email],
+      ["WhatsApp", whatsapp],
+      ["Ciudad", city],
+      ["Eligió", paid ? `Plan ${PLAN_LABELS[paid]} (va a pagar)` : `Prueba gratis de ${TRIAL_DAYS} días`],
+    ],
+    user.email,
+  );
+
   revalidatePath("/", "layout");
   if (chosenPlan === "prueba") redirect("/dashboard");
-  const paid = parsePaidPlan(chosenPlan);
   redirect(paid ? `/plan?bienvenida=1&plan=${paid}` : "/plan?bienvenida=1");
 }
 
@@ -230,6 +247,33 @@ export async function choosePlan(choice: PaidPlan | null): Promise<{ ok: false; 
       console.error("[plan] request_plan:", error.code, error.message);
       return { ok: false, error: "No pudimos guardar tu elección. Probá de nuevo en unos minutos." };
     }
+  }
+
+  if (plan) {
+    const { business } = current;
+    const quote = paymentQuote(plan, business.plan, business.access);
+    const user = await getCurrentUser();
+    notifyAdmin(
+      plan === business.plan && !business.access.isTrial
+        ? `Renovación pendiente: ${business.name} (plan ${PLAN_LABELS[plan]})`
+        : `Pago pendiente: ${business.name} eligió el plan ${PLAN_LABELS[plan]}`,
+      [
+        ["Negocio", business.name],
+        ["Dirección", `${PUBLIC_SITE_DOMAIN}/${business.slug}`],
+        ["Email", user?.email],
+        ["Plan actual", PLAN_LABELS[business.plan]],
+        ["Pidió", PLAN_LABELS[plan]],
+        [
+          "A cobrar",
+          quote.kind === "diferencia"
+            ? `${formatGs(quote.amount)} (diferencia, mantiene su vencimiento)`
+            : quote.kind === "al-vencer"
+              ? `${formatGs(quote.amount)} cuando venza su plan actual`
+              : `${formatGs(quote.amount)} (mes completo)`,
+        ],
+      ],
+      user?.email ?? null,
+    );
   }
 
   revalidatePath("/", "layout");
