@@ -92,7 +92,7 @@ test.describe("prueba gratis de 14 días", () => {
     await page.getByRole("button", { name: "Elegir Profesional" }).click();
     await page.waitForURL("**/plan/pago");
     sql(
-      `update public.businesses set plan = requested_plan, access_until = greatest(now(), coalesce(access_until, now())) + interval '1 month', requested_plan = null, plan_requested_at = null where id = '${b.businessId}'`,
+      `update public.businesses set plan = requested_plan, access_until = greatest(now(), coalesce(access_until, now())) + interval '1 month', last_paid_at = now(), requested_plan = null, plan_requested_at = null where id = '${b.businessId}'`,
     );
     await page.goto("/dashboard");
     await expect(page.getByRole("status").filter({ hasText: /Esperando|prueba gratis|Tu plan vence/ })).toHaveCount(0);
@@ -135,16 +135,14 @@ test.describe("prueba gratis de 14 días", () => {
     await expect(page.getByRole("link", { name: "Volver al panel" })).toHaveCount(0);
 
     // TurnoPy recibe la transferencia: extiende un mes. Vuelve el panel, sin aviso (faltan más de 5 días).
-    setAccess(b, "now() + interval '1 month'");
+    sql(`update public.businesses set access_until = now() + interval '1 month', last_paid_at = now() where id = '${b.businessId}'`);
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole("status").filter({ hasText: /prueba gratis|Tu plan vence/ })).toHaveCount(0);
     expect(await tryBookOnline(b)).toBeNull();
 
-    // Plan pago por vencer (un negocio de hace más de un mes): avisa y ofrece renovar.
-    sql(
-      `update public.businesses set created_at = now() - interval '40 days', access_until = now() + interval '3 days' - interval '1 hour' where id = '${b.businessId}'`,
-    );
+    // Plan pago por vencer: avisa y ofrece renovar.
+    setAccess(b, "now() + interval '3 days' - interval '1 hour'");
     await page.reload();
     const banner = page.getByRole("status").filter({ hasText: "Tu plan vence" });
     await expect(banner).toContainText("Tu plan vence en 3 días.");

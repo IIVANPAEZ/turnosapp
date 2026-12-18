@@ -196,6 +196,7 @@ export type Database = {
           currency: string
           description: string | null
           id: string
+          last_paid_at: string | null
           maps_url: string | null
           message_cancelled: string | null
           message_confirmation: string | null
@@ -227,6 +228,7 @@ export type Database = {
           currency?: string
           description?: string | null
           id?: string
+          last_paid_at?: string | null
           maps_url?: string | null
           message_cancelled?: string | null
           message_confirmation?: string | null
@@ -257,6 +259,7 @@ export type Database = {
           currency?: string
           description?: string | null
           id?: string
+          last_paid_at?: string | null
           maps_url?: string | null
           message_cancelled?: string | null
           message_confirmation?: string | null
@@ -582,6 +585,32 @@ export type Database = {
           p_start_time?: string
         }
         Returns: string
+      }
+      admin_businesses: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          access_until: string
+          business_whatsapp: string
+          created_at: string
+          id: string
+          last_paid_at: string
+          name: string
+          owner_email: string
+          owner_name: string
+          owner_phone: string
+          plan: Database["public"]["Enums"]["business_plan"]
+          plan_requested_at: string
+          requested_plan: Database["public"]["Enums"]["business_plan"]
+          slug: string
+        }[]
+      }
+      admin_confirm_payment: {
+        Args: { p_business_id: string; p_mode: string }
+        Returns: undefined
+      }
+      admin_extend_access: {
+        Args: { p_business_id: string; p_days: number }
+        Returns: undefined
       }
       book_appointment: {
         Args: {

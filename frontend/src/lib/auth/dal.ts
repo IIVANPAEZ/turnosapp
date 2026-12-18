@@ -33,9 +33,9 @@ export type CurrentBusiness = {
     category: BusinessCategory;
     timezone: string;
     currency: string;
-    /** Plan del negocio (lo cambia TurnoPy a mano). */
+    /** Plan del negocio (lo cambia TurnoPy al confirmar un pago, en /admin). */
     plan: Database["public"]["Enums"]["business_plan"];
-    /** Prueba gratis / vencimiento (businesses.access_until, lo extiende TurnoPy a mano). */
+    /** Prueba gratis / vencimiento (businesses.access_until y last_paid_at; los cambia TurnoPy en /admin). */
     access: AccessInfo;
     /** Plan pago que eligió y espera la confirmación del pago (null = nada pendiente). */
     requestedPlan: Database["public"]["Enums"]["business_plan"] | null;
@@ -103,7 +103,7 @@ export const getCurrentBusiness = cache(async (): Promise<CurrentBusiness | null
   const { data, error } = await supabase
     .from("business_members")
     .select(
-      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency, plan, access_until, created_at, requested_plan)",
+      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency, plan, access_until, last_paid_at, requested_plan)",
     )
     .eq("user_id", user.id)
     .eq("is_active", true)
@@ -112,9 +112,9 @@ export const getCurrentBusiness = cache(async (): Promise<CurrentBusiness | null
   if (error) throw new Error(`No se pudo leer el negocio: ${error.message}`);
   if (!data?.business) return null;
 
-  const { access_until, created_at, requested_plan, ...business } = data.business;
+  const { access_until, last_paid_at, requested_plan, ...business } = data.business;
   return {
-    business: { ...business, access: accessInfo(access_until, created_at), requestedPlan: requested_plan },
+    business: { ...business, access: accessInfo(access_until, last_paid_at), requestedPlan: requested_plan },
     member: {
       id: data.id,
       role: data.role,

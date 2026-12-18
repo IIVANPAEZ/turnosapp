@@ -1,0 +1,104 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { Brand } from "@/components/layout/brand";
+import { AdminList, type AdminRow } from "@/components/admin/admin-list";
+import { requireUser } from "@/lib/auth/dal";
+import { createClient } from "@/lib/supabase/server";
+import {
+  accessInfo,
+  formatGs,
+  formatShortDate,
+  parsePaidPlan,
+  paymentQuote,
+  PLAN_LABELS,
+  PLAN_PRICE_GS,
+} from "@/lib/plans";
+import { whatsAppLink } from "@/lib/whatsapp";
+
+export const metadata: Metadata = { title: "Administración", robots: { index: false, follow: false } };
+
+/**
+ * Administración de TurnoPy: pagos pendientes y todos los negocios.
+ * Solo para los usuarios de private.platform_admins: a cualquier otro la base le responde 42501
+ * y la página contesta "no encontrada", como si no existiera.
+ */
+export default function AdminPage() {
+  return (
+    <main className="flex min-h-screen flex-col items-center gap-8 px-4 py-8 sm:py-12">
+      <div className="flex w-full max-w-5xl items-center justify-between gap-4">
+        <Brand subtitle="Administración" />
+        <Link href="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-foreground">
+          Ir a mi panel
+        </Link>
+      </div>
+      <Suspense fallback={<AdminSkeleton />}>
+        <AdminContent />
+      </Suspense>
+    </main>
+  );
+}
+
+async function AdminContent() {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_businesses");
+  if (error) {
+    if (error.code === "42501") notFound();
+    throw new Error(`No se pudieron leer los negocios: ${error.message}`);
+  }
+
+  const rows = data.map((b): AdminRow => {
+    const access = accessInfo(b.access_until, b.last_paid_at);
+    const requested = parsePaidPlan(b.requested_plan);
+    const quote = requested ? paymentQuote(requested, b.plan, access) : null;
+    const until = access.until ? formatShortDate(access.until) : null;
+    const days = access.daysLeft === 1 ? "1 día" : `${access.daysLeft} días`;
+    const renewPlan = parsePaidPlan(b.requested_plan ?? b.plan);
+    const phone = b.owner_phone ?? b.business_whatsapp;
+
+    return {
+      id: b.id,
+      name: b.name,
+      slug: b.slug,
+      planLabel: PLAN_LABELS[b.plan],
+      ownerName: b.owner_name,
+      ownerEmail: b.owner_email,
+      whatsappHref: whatsAppLink(phone, `Hola${b.owner_name ? ` ${b.owner_name.split(" ")[0]}` : ""}, te escribo de TurnoPy por "${b.name}".`),
+      status:
+        until == null
+          ? { label: "Sin vencimiento", tone: "neutral" }
+          : access.expired
+            ? { label: access.isTrial ? "Prueba vencida" : `Vencido el ${until}`, tone: "danger" }
+            : access.isTrial
+              ? { label: `Prueba · quedan ${days}`, tone: access.daysLeft! <= 3 ? "warning" : "info" }
+              : { label: `Activo hasta el ${until}`, tone: "success" },
+      pending:
+        requested && quote
+          ? {
+              planLabel: PLAN_LABELS[requested],
+              since: b.plan_requested_at ? formatShortDate(b.plan_requested_at) : null,
+              kind: quote.kind,
+              amount: formatGs(quote.amount),
+              fullAmount: formatGs(PLAN_PRICE_GS[requested]),
+              until,
+            }
+          : null,
+      canExtend: until != null,
+      renewAmount: renewPlan ? formatGs(PLAN_PRICE_GS[renewPlan]) : null,
+    };
+  });
+
+  return <AdminList rows={rows} />;
+}
+
+function AdminSkeleton() {
+  return (
+    <div className="flex w-full max-w-5xl animate-pulse flex-col gap-6" aria-busy="true">
+      <div className="h-8 w-1/3 rounded bg-raised" />
+      <div className="h-40 rounded-2xl bg-card ring-1 ring-border" />
+      <div className="h-80 rounded-2xl bg-card ring-1 ring-border" />
+    </div>
+  );
+}

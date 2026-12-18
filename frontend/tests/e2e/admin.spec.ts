@@ -1,0 +1,153 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createBusiness, must, sql, useSession, type Business } from "./support";
+
+/**
+ * Administración (/admin): confirmar pagos, registrar un mes y extender la prueba.
+ * Solo para private.platform_admins; los usuarios de prueba se borran al final (y su fila con ellos).
+ */
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+async function readBusiness(b: Business) {
+  return must(
+    await b.owner.client
+      .from("businesses")
+      .select("plan, access_until, last_paid_at, requested_plan")
+      .eq("id", b.businessId)
+      .single(),
+    "negocio",
+  );
+}
+
+/** Negocio que ya pagó el plan dado, vigente por 20 días más. */
+async function paidBusiness(who: string, plan: "basico" | "profesional") {
+  const b = await createBusiness(who, plan, "trial");
+  sql(
+    `update public.businesses set last_paid_at = now() - interval '10 days', access_until = now() + interval '20 days' where id = '${b.businessId}'`,
+  );
+  return b;
+}
+
+/** Busca un negocio por su dirección (todos los de prueba se llaman igual). */
+async function search(page: Page, slug: string) {
+  await page.getByRole("searchbox", { name: "Buscar negocio" }).fill(slug);
+}
+
+/** Botón que pide un segundo toque. */
+async function confirmTwice(page: Page, scope: ReturnType<Page["getByRole"]>, name: string | RegExp) {
+  await scope.getByRole("button", { name }).click();
+  await scope.getByRole("button", { name: "¿Seguro? Tocá de nuevo" }).click();
+}
+
+test.describe("administración", () => {
+  test("alguien que no es administrador no ve la pantalla ni puede usar las funciones", async ({ page, context, baseURL }) => {
+    const b = await createBusiness("noadmin", "basico", "trial");
+    expect((await b.owner.client.rpc("admin_businesses")).error?.code).toBe("42501");
+    const confirm = await b.owner.client.rpc("admin_confirm_payment", { p_business_id: b.businessId, p_mode: "mes" });
+    expect(confirm.error?.code).toBe("42501");
+    const extend = await b.owner.client.rpc("admin_extend_access", { p_business_id: b.businessId, p_days: 7 });
+    expect(extend.error?.code).toBe("42501");
+    expect((await readBusiness(b)).last_paid_at).toBeNull();
+
+    await useSession(context, b.owner, baseURL!);
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Administración" })).toHaveCount(0);
+  });
+
+  test("el administrador confirma pagos, registra un mes y extiende la prueba", async ({ page, context, baseURL }) => {
+    const admin = await createBusiness("admin");
+    sql(`insert into private.platform_admins (user_id) values ('${admin.owner.userId}')`);
+
+    // Uno en la prueba que pidió el Profesional, uno con Básico pagado que pasa al Profesional, uno en la prueba.
+    const trial = await createBusiness("adm-prueba", "basico", "trial");
+    must(await trial.owner.client.rpc("request_plan", { p_plan: "profesional" }), "pedir plan");
+    const upgrade = await paidBusiness("adm-sube", "basico");
+    must(await upgrade.owner.client.rpc("request_plan", { p_plan: "profesional" }), "pedir plan");
+    const extra = await createBusiness("adm-extra", "basico", "trial");
+    const upgradeBefore = await readBusiness(upgrade);
+    const trialBefore = await readBusiness(trial);
+    const extraBefore = await readBusiness(extra);
+
+    await useSession(context, admin.owner, baseURL!);
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Administración" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pagos pendientes" })).toBeVisible();
+
+    // Básico pagado → Profesional: solo la diferencia, mantiene el vencimiento.
+    await search(page, upgrade.slug);
+    const upCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    await expect(upCard).toHaveCount(1);
+    await expect(upCard).toContainText("Diferencia: Gs. 70.000");
+    await expect(upCard.getByRole("button", { name: "Confirmar mes completo · Gs. 159.000" })).toBeVisible();
+    await confirmTwice(page, upCard, "Confirmar diferencia · Gs. 70.000");
+    await expect(upCard).toHaveCount(0);
+    const up = await readBusiness(upgrade);
+    expect(up.plan).toBe("profesional");
+    expect(up.requested_plan).toBeNull();
+    expect(up.access_until).toBe(upgradeBefore.access_until);
+    expect(new Date(up.last_paid_at!).getTime()).toBeGreaterThan(new Date(upgradeBefore.last_paid_at!).getTime());
+
+    // Prueba → Profesional: mes completo, un mes más desde el fin de la prueba.
+    await search(page, trial.slug);
+    const trialCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    await expect(trialCard).toContainText("Pidió el plan Profesional: Gs. 159.000 por mes.");
+    await confirmTwice(page, trialCard, "Confirmar pago · Gs. 159.000");
+    await expect(trialCard).toHaveCount(0);
+    const tr = await readBusiness(trial);
+    expect(tr.plan).toBe("profesional");
+    expect(tr.last_paid_at).not.toBeNull();
+    const added = new Date(tr.access_until!).getTime() - new Date(trialBefore.access_until!).getTime();
+    expect(added).toBeGreaterThanOrEqual(28 * DAY_MS);
+    expect(added).toBeLessThanOrEqual(31 * DAY_MS);
+    // Ya no está en la prueba: en la lista figura activo.
+    await expect(page.getByRole("listitem", { name: "Barbería Don Ivan" })).toContainText("Activo hasta el");
+
+    // +7 días de prueba.
+    await search(page, extra.slug);
+    const row = page.getByRole("listitem", { name: "Barbería Don Ivan" });
+    await expect(row).toContainText("Prueba · quedan 14 días");
+    await confirmTwice(page, row, "+7 días");
+    await expect(row).toContainText("Prueba · quedan 21 días");
+    const ex = await readBusiness(extra);
+    expect(new Date(ex.access_until!).getTime() - new Date(extraBefore.access_until!).getTime()).toBe(7 * DAY_MS);
+    expect(ex.last_paid_at).toBeNull();
+
+    // Registrar un mes (renovación del Básico) en ese mismo negocio.
+    await confirmTwice(page, row, "Registrar pago de 1 mes · Gs. 89.000");
+    await expect(row).toContainText("Activo hasta el");
+    expect((await readBusiness(extra)).plan).toBe("basico");
+
+    // El buscador no encuentra lo que no existe.
+    await search(page, "no-existe-este-negocio");
+    await expect(page.getByText("Ningún negocio coincide")).toBeVisible();
+  });
+
+  test("cambio de plan: el Básico pagado paga la diferencia y el Profesional baja al vencer", async ({ page, context, baseURL }) => {
+    const basic = await paidBusiness("sube", "basico");
+    await useSession(context, basic.owner, baseURL!);
+    await page.goto("/plan");
+    await expect(page.getByText("Pagás solo la diferencia: Gs. 70.000.")).toBeVisible();
+    await page.getByRole("button", { name: "Elegir Profesional" }).click();
+    await page.waitForURL("**/plan/pago");
+    await expect(page.getByRole("heading", { name: "Pasate al Profesional" })).toBeVisible();
+    await expect(page.getByText("Transferí Gs. 70.000 y mandanos el comprobante")).toBeVisible();
+    const href = await page.locator("a", { hasText: "Pedir los datos de pago por WhatsApp" }).getAttribute("href");
+    expect(decodeURIComponent(href!)).toContain("pagando la diferencia (Gs. 70.000)");
+    // Sigue con su Básico mientras tanto (no es prueba).
+    await page.goto("/dashboard");
+    await expect(page.getByRole("status").filter({ hasText: "Esperando la confirmación" })).toContainText(
+      "Tu plan actual vence en 20 días.",
+    );
+
+    const pro = await paidBusiness("baja", "profesional");
+    await useSession(context, pro.owner, baseURL!);
+    await page.goto("/plan");
+    await expect(page.getByText("Seguís con tu plan actual hasta el")).toBeVisible();
+    await page.getByRole("button", { name: "Elegir Básico" }).click();
+    await page.waitForURL("**/plan/pago");
+    await expect(page.getByRole("heading", { name: "Pasate al Básico" })).toBeVisible();
+    await expect(page.getByText("Cuando venza tu plan, transferí Gs. 89.000")).toBeVisible();
+    expect((await readBusiness(pro)).plan).toBe("profesional");
+  });
+});

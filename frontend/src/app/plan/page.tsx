@@ -8,7 +8,16 @@ import { PLANS } from "@/components/landing/sections";
 import { ChoosePlanButton } from "@/components/plan/choose-plan-button";
 import { getCurrentBusiness, requireUser } from "@/lib/auth/dal";
 import { signOut } from "@/lib/auth/actions";
-import { PAID_PLANS, parsePaidPlan, PLAN_LABELS, TRIAL_DAYS, type PaidPlan } from "@/lib/plans";
+import {
+  formatGs,
+  formatShortDate,
+  PAID_PLANS,
+  parsePaidPlan,
+  paymentQuote,
+  PLAN_LABELS,
+  TRIAL_DAYS,
+  type PaidPlan,
+} from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Elegí tu plan", robots: { index: false, follow: false } };
@@ -83,6 +92,16 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
         ? `${access.isTrial ? "Tu prueba gratis termina" : "Tu plan vence"} en ${days}. Elegí tu plan para seguir sin cortes.`
         : `Estás en el plan ${PLAN_LABELS[plan]}. Si querés cambiarlo, elegí otro.`;
 
+  // Cambio de plan con uno pago vigente: Básico → Profesional paga la diferencia; Profesional → Básico, al vencer.
+  const note = (key: Card["key"]) => {
+    if (key === "prueba" || key === paidCurrent) return null;
+    const quote = paymentQuote(key, plan, access);
+    const until = access.until ? formatShortDate(access.until) : "";
+    if (quote.kind === "diferencia") return `Pagás solo la diferencia: ${formatGs(quote.amount)}. Tu vencimiento sigue el ${until}.`;
+    if (quote.kind === "al-vencer") return `Seguís con tu plan actual hasta el ${until} y después pasás a este.`;
+    return null;
+  };
+
   const showTrial = access.isTrial && !access.expired;
   const cards = showTrial ? [TRIAL_CARD, ...PAID_CARDS] : PAID_CARDS;
 
@@ -152,6 +171,7 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
                   </li>
                 ))}
               </ul>
+              {note(c.key) && <p className="mt-5 text-sm text-primary">{note(c.key)}</p>}
               <ChoosePlanButton
                 plan={c.key === "prueba" ? null : c.key}
                 label={label}

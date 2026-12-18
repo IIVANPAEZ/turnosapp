@@ -7,13 +7,22 @@ import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 import { getCurrentBusiness, requireUser } from "@/lib/auth/dal";
 import { signOut } from "@/lib/auth/actions";
-import { parsePaidPlan, paymentInfoLink, PLAN_LABELS, PLAN_PRICES } from "@/lib/plans";
+import {
+  formatGs,
+  formatShortDate,
+  parsePaidPlan,
+  paymentInfoLink,
+  paymentQuote,
+  PLAN_LABELS,
+  PLAN_PRICES,
+} from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Pagá tu plan", robots: { index: false, follow: false } };
 
 /**
  * Pagá tu plan: después de elegir un plan pago. Los datos para transferir no se publican:
- * se piden por WhatsApp. Mientras TurnoPy no confirma el pago, el negocio usa la prueba.
+ * se piden por WhatsApp. Mientras TurnoPy no confirma el pago, el negocio sigue como estaba (prueba o plan actual).
+ * El monto sale de paymentQuote: mes completo, solo la diferencia (Básico → Profesional) o al vencer (Profesional → Básico).
  */
 export default function PaymentPage() {
   return (
@@ -38,20 +47,37 @@ async function PaymentContent() {
   const plan = parsePaidPlan(current.business.requestedPlan);
   if (!plan) redirect("/plan");
 
+  const quote = paymentQuote(plan, current.business.plan, access);
+  const amount = formatGs(quote.amount);
+  const until = access.until ? formatShortDate(access.until) : "";
+  const title =
+    quote.kind === "diferencia"
+      ? "Pasate al Profesional"
+      : quote.kind === "al-vencer"
+        ? "Pasate al Básico"
+        : `Pagá tu plan ${PLAN_LABELS[plan]}`;
+  const subtitle =
+    quote.kind === "diferencia"
+      ? `Pagás solo la diferencia: ${amount}. Tu plan sigue venciendo el ${until} y desde ahí pagás ${PLAN_PRICES.profesional} por mes.`
+      : quote.kind === "al-vencer"
+        ? `Seguís con el Profesional hasta el ${until}. Desde ahí pasás al Básico, a ${amount} por mes.`
+        : `${amount} por mes, por transferencia bancaria.`;
   const steps = [
     "Escribinos por WhatsApp y te pasamos los datos para transferir.",
-    `Transferí ${PLAN_PRICES[plan]} y mandanos el comprobante por el mismo chat.`,
-    "Activamos tu plan apenas lo recibimos y te avisamos.",
+    quote.kind === "al-vencer"
+      ? `Cuando venza tu plan, transferí ${amount} y mandanos el comprobante por el mismo chat.`
+      : `Transferí ${amount} y mandanos el comprobante por el mismo chat.`,
+    quote.kind === "al-vencer"
+      ? "Pasamos tu negocio al Básico y te avisamos."
+      : "Activamos tu plan apenas lo recibimos y te avisamos.",
   ];
   const days = access.daysLeft === 1 ? "1 día" : `${access.daysLeft} días`;
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Pagá tu plan {PLAN_LABELS[plan]}</h1>
-        <p className="mt-1 text-muted-foreground">
-          {PLAN_PRICES[plan]} por mes, por transferencia bancaria.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <p className="mt-1 text-muted-foreground">{subtitle}</p>
       </div>
 
       <ol className="flex flex-col gap-3 text-sm">
@@ -66,7 +92,7 @@ async function PaymentContent() {
       </ol>
 
       <Button
-        render={<a href={paymentInfoLink(plan, name)} target="_blank" rel="noopener noreferrer" />}
+        render={<a href={paymentInfoLink(plan, name, quote)} target="_blank" rel="noopener noreferrer" />}
         nativeButton={false}
         className="h-11 w-full bg-success text-[15px] text-primary-foreground hover:bg-[color-mix(in_oklch,var(--success),black_12%)]"
       >
