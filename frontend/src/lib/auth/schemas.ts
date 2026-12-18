@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { usernameSchema } from "./username";
 
+/** Registro con un email que ya tiene cuenta: el formulario lo muestra con links a ingresar y a recuperar. */
+export const EMAIL_TAKEN = "Ese email ya tiene una cuenta.";
+
 // Reglas de los formularios de acceso. Se usan en el navegador (React Hook Form)
 // y se vuelven a validar en el servidor (Server Actions).
 

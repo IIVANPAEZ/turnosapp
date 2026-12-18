@@ -13,6 +13,7 @@ import { USERNAME_RE, usernameSchema } from "./username";
 import { getCurrentUser } from "./dal";
 import { safeNext } from "./redirect";
 import {
+  EMAIL_TAKEN,
   forgotPasswordSchema,
   loginSchema,
   signUpSchema,
@@ -24,7 +25,7 @@ import {
 } from "./schemas";
 
 /** Resultado de una acción cuando no termina en redirect. */
-export type ActionResult = { ok: true; message: string } | { ok: false; error: string; field?: "username" };
+export type ActionResult = { ok: true; message: string } | { ok: false; error: string; field?: "username" | "email" };
 
 const INVALID_DATA: ActionResult = { ok: false, error: "Revisá los datos del formulario." };
 
@@ -98,6 +99,11 @@ export async function signUp(input: SignUpInput, plan?: string | null): Promise<
       emailRedirectTo: `${await getOrigin()}/auth/confirm?next=${encodeURIComponent(onboarding)}`,
     },
   });
+  // Email que ya tiene cuenta. Con la confirmación de email encendida Supabase no da error:
+  // devuelve un usuario sin identidades y no manda el mail. Se avisa para que ingrese o recupere la contraseña.
+  const taken =
+    error?.code === "user_already_exists" || error?.code === "email_exists" || (!error && data.user?.identities?.length === 0);
+  if (taken) return { ok: false, field: "email", error: EMAIL_TAKEN };
   if (error) return { ok: false, error: authErrorMessage(error) };
 
   // Con la confirmación de email apagada, Supabase ya devuelve la sesión.

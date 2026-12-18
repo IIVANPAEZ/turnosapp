@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PasswordInput } from "@/components/auth/password-input";
 import { signUp, type ActionResult } from "@/lib/auth/actions";
-import { signUpSchema } from "@/lib/auth/schemas";
+import { EMAIL_TAKEN, signUpSchema } from "@/lib/auth/schemas";
 import { suggestUsername } from "@/lib/auth/username";
 
 /** plan: el que eligió en la landing (?plan=); se lleva hasta el onboarding. */
@@ -35,7 +36,7 @@ export function SignUpForm({ plan }: { plan: string | null }) {
     setResult(null);
     startTransition(async () => {
       const r = await signUp(values, plan);
-      if (r && !r.ok && r.field === "username") setError("username", { message: r.error });
+      if (r && !r.ok && r.field) setError(r.field, { message: r.error }, { shouldFocus: true });
       else if (r) setResult(r);
     });
   });
@@ -91,7 +92,21 @@ export function SignUpForm({ plan }: { plan: string | null }) {
             aria-invalid={!!errors.email}
             {...register("email")}
           />
-          <FieldError errors={[errors.email]} />
+          {errors.email?.message === EMAIL_TAKEN ? (
+            <p role="alert" className="text-sm text-destructive">
+              {EMAIL_TAKEN}{" "}
+              <Link href="/login" className="font-medium underline">
+                Ingresá
+              </Link>{" "}
+              o{" "}
+              <Link href="/recuperar" className="font-medium underline">
+                recuperá tu contraseña
+              </Link>
+              .
+            </p>
+          ) : (
+            <FieldError errors={[errors.email]} />
+          )}
         </Field>
 
         <Field data-invalid={!!errors.username}>

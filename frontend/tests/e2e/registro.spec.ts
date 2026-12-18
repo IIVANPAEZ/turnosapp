@@ -16,6 +16,24 @@ test("landing → registro con el plan elegido", async ({ page }) => {
   await expect(page.getByText("Elegiste el plan Básico.")).toBeVisible();
 });
 
+/** Registrarse con un email que ya tiene cuenta: no queda esperando un mail que no llega, se ofrece ingresar. */
+test("registro con un email que ya tiene cuenta → Ingresá o recuperá tu contraseña", async ({ page }) => {
+  const email = await createAccount("repetido");
+  await page.goto("/registro?plan=basico");
+  await page.getByLabel("Nombre y apellido").fill("Ivan Paez");
+  await page.getByLabel("Email", { exact: true }).fill(email.toUpperCase());
+  await page.getByLabel("Usuario (opcional)").fill("");
+  await page.getByLabel("Contraseña", { exact: true }).fill("OtraClave-2026");
+  await page.getByLabel("Repetí la contraseña").fill("OtraClave-2026");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+
+  const taken = page.getByRole("alert").filter({ hasText: "Ese email ya tiene una cuenta." });
+  await expect(taken).toBeVisible();
+  await expect(page.getByText("Te enviamos un email")).toHaveCount(0);
+  await taken.getByRole("link", { name: "recuperá tu contraseña" }).click();
+  await page.waitForURL("**/recuperar");
+});
+
 /** Alta del negocio sin plan elegido: "Elegí tu plan" con la prueba gratis, que lleva al panel. */
 test("cuenta → alta del negocio → Elegí tu plan → prueba gratis → panel", async ({ page }) => {
   const email = await createAccount("alta", null);
