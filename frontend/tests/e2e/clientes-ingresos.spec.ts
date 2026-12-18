@@ -22,6 +22,15 @@ test("clientes: buscar sin tildes y ver la ficha con el cobro", async ({ page, c
   await expect(sheet.getByText("Ana Benítez").first()).toBeVisible();
   await expect(sheet.getByText("Cobrado ₲ 60.000 · Efectivo")).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Nuevo turno para Ana/ })).toBeVisible();
+
+  // Desde la fila: WhatsApp y "Nuevo turno" (abre la ficha directo en el formulario).
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  const row = rows.first();
+  await expect(row.getByRole("link", { name: "Escribir a Ana Benítez por WhatsApp" })).toHaveAttribute("href", /wa\.me\/595981111222/);
+  await row.getByRole("button", { name: "Nuevo turno para Ana Benítez" }).click();
+  await expect(sheet.getByRole("heading", { name: "Nuevo turno" })).toBeVisible();
+  await expect(sheet.getByText("Para Ana Benítez.")).toBeVisible();
 });
 
 test("ingresos: el dueño ve el total de hoy; una profesional no ve los totales", async ({ page, context, baseURL }) => {

@@ -203,7 +203,7 @@ function Hero() {
             dateLabel="viernes"
             timeZone={DEFAULT_TIMEZONE}
             hours={DEMO_HOURS}
-            className="bg-card/80 shadow-[0_32px_80px_-32px_var(--shadow-strong)] backdrop-blur-sm"
+            className="bg-card/80 pb-10 shadow-[0_32px_80px_-32px_var(--shadow-strong)] backdrop-blur-sm"
           />
           <ConfirmedToast />
           <OnlineBookingToast />

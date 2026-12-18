@@ -39,7 +39,7 @@ test.describe("plan Básico", () => {
     await expect(page.getByRole("button", { name: "Finalizar sin cobrar" })).toHaveCount(0);
 
     const appt = must(
-      await b.owner.client.from("appointments").select("id, status").eq("business_id", b.businessId).is("rescheduled_to", null).single(),
+      await b.owner.client.from("appointments").select("id, status, client_id").eq("business_id", b.businessId).is("rescheduled_to", null).single(),
       "turno",
     );
     expect(appt.status).toBe("completed");
@@ -57,11 +57,29 @@ test.describe("plan Básico", () => {
     await expect(page.getByText("Básico", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Mensaje: Recordatorio")).toBeDisabled();
 
-    // Ficha del cliente: sin historial (solo hoy y próximos).
+    // Clientes: solo la tabla. La ficha es del Profesional: tocar la fila muestra el aviso.
     await page.goto("/dashboard/clientes");
-    await page.getByRole("button", { name: /Lucia Basico/ }).click();
-    await expect(page.getByText(/Sus turnos anteriores.*plan Profesional/)).toBeVisible();
+    await page.getByRole("button", { name: /^Lucia Basico/ }).click();
+    await expect(page.getByText(/La ficha del cliente.*es del plan Profesional/)).toBeVisible();
+    await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(0);
     await expect(page.getByText("Visitas", { exact: true })).toHaveCount(0);
+
+    // Editar desde la fila: solo el formulario, y al guardar se cierra.
+    await page.getByRole("button", { name: "Editar Lucia Basico" }).click();
+    const sheet = page.locator('[data-slot="sheet-content"]:visible');
+    await sheet.getByLabel("Nombre y apellido").fill("Lucia Basico Editada");
+    await sheet.getByRole("button", { name: /Guardar/ }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Lucia Basico Editada/ })).toBeVisible();
+
+    // Nuevo turno desde la fila: abre el formulario y "Cancelar" cierra (no hay ficha a la que volver).
+    await page.getByRole("button", { name: "Nuevo turno para Lucia Basico Editada" }).click();
+    await expect(sheet.getByText("Para Lucia Basico Editada.")).toBeVisible();
+
+    // Con ?cliente= (link viejo) no abre la ficha: muestra el aviso.
+    await page.goto(`/dashboard/clientes?cliente=${appt.client_id}`);
+    await expect(page.getByText(/La ficha del cliente.*es del plan Profesional/)).toBeVisible();
+    await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(0);
   });
 
   test("hasta 150 turnos por mes: después se pausan las reservas online", async () => {

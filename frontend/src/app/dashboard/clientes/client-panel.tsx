@@ -24,14 +24,29 @@ type ClientPanelProps = {
   services: ServiceOption[];
   onNotice: (message: string) => void;
   onClose: () => void;
+  /** "book" / "edit": abre directo en "Nuevo turno" o en "Editar" (botones de la fila en la lista). */
+  initialMode?: "view" | "book" | "edit";
+  /**
+   * Sin ficha (Básico: la ficha es del Profesional): solo el formulario pedido;
+   * al guardar o cancelar se cierra en vez de volver a la ficha.
+   */
+  formOnly?: boolean;
 };
 
 type Mode = "view" | "edit" | "book";
 
 /** Ficha del cliente: datos, contacto, próximos turnos e historial. */
-export function ClientPanel({ clientId, today, services, onNotice, onClose }: ClientPanelProps) {
+export function ClientPanel({
+  clientId,
+  today,
+  services,
+  onNotice,
+  onClose,
+  initialMode = "view",
+  formOnly = false,
+}: ClientPanelProps) {
   const [detail, setDetail] = useState<ClientDetail | null | undefined>(undefined);
-  const [mode, setMode] = useState<Mode>("view");
+  const [mode, setMode] = useState<Mode>(formOnly && initialMode === "view" ? "edit" : initialMode);
 
   const load = useCallback(async () => {
     const d = await getClientDetail(clientId);
@@ -68,9 +83,10 @@ export function ClientPanel({ clientId, today, services, onNotice, onClose }: Cl
           initialDate={today}
           initialClient={{ id: detail.id, name: detail.name, phone: detail.phone }}
           today={today}
-          onCancel={() => setMode("view")}
+          onCancel={() => (formOnly ? onClose() : setMode("view"))}
           onDone={(_id, message) => {
             onNotice(message);
+            if (formOnly) return onClose();
             setMode("view");
             void load();
           }}
@@ -108,9 +124,11 @@ export function ClientPanel({ clientId, today, services, onNotice, onClose }: Cl
         {mode === "edit" ? (
           <EditClient
             detail={detail}
-            onCancel={() => setMode("view")}
+            backLabel={formOnly ? "Cancelar" : "Volver a la ficha"}
+            onCancel={() => (formOnly ? onClose() : setMode("view"))}
             onSaved={(message) => {
               onNotice(message);
+              if (formOnly) return onClose();
               setMode("view");
               void load();
             }}
@@ -291,10 +309,12 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wa
 
 function EditClient({
   detail,
+  backLabel,
   onCancel,
   onSaved,
 }: {
   detail: ClientDetail;
+  backLabel: string;
   onCancel: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -321,7 +341,7 @@ function EditClient({
         onClick={onCancel}
         className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> Volver a la ficha
+        <ArrowLeft className="size-4" /> {backLabel}
       </button>
       <FieldGroup>
         <Field data-invalid={error?.field === "name"}>

@@ -78,7 +78,7 @@ export function AppointmentDetail({
   onAttended,
 }: AppointmentDetailProps) {
   const templates = useMessageTemplates();
-  const { payments } = usePlanFeatures();
+  const { payments, clientHistory } = usePlanFeatures();
   const [panel, setPanel] = useState<Panel>("none");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -235,7 +235,8 @@ export function AppointmentDetail({
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Contacto</p>
               <p className="font-mono tabular text-sm">{a.clientPhone ?? "Sin celular"}</p>
-              {a.clientId && (
+              {/* La ficha del cliente es del Profesional. */}
+              {a.clientId && clientHistory && (
                 <Link
                   href={`/dashboard/clientes?cliente=${a.clientId}`}
                   className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"

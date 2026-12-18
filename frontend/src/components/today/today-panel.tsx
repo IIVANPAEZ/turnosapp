@@ -2,9 +2,9 @@
 
 import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck2, Check, CheckCheck, Coffee, Loader2, MoonStar, Play, Plus } from "lucide-react";
+import { CalendarCheck2, Check, CheckCheck, Coffee, Loader2, MoonStar, Play, Plus } from "lucide-react";
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { FinishPanel } from "@/components/appointments/finish-panel";
 import { usePlanFeatures } from "@/components/appointments/message-templates";
@@ -132,68 +132,57 @@ export function TodayPanel({
 
 
   return (
-    <section className={cn("flex flex-col gap-4 rounded-xl bg-card p-4 shadow-[var(--card-shadow)] ring-1 ring-border sm:gap-5 sm:p-6", className)}>
+    <section
+      className={cn("@container flex flex-col overflow-hidden rounded-xl bg-card shadow-[var(--card-shadow)] ring-1 ring-border", className)}
+    >
       {/* Encabezado: fecha + horario de hoy */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-lg font-semibold tracking-tight sm:text-xl">
-            <span>
-              Hoy <span className="first-letter:uppercase">· {dateLabel}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 pt-4 @2xl:px-6 @2xl:pt-5">
+        <h2 className="text-lg font-semibold tracking-tight">
+          Hoy <span className="font-normal text-muted-foreground first-letter:uppercase">· {dateLabel}</span>
+        </h2>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
+          {hours.hasHours && now >= 0 && !hours.allDayBlock && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
+                openNow ? "bg-success-soft text-success" : "bg-raised text-secondary-foreground",
+              )}
+            >
+              <span className={cn("size-1.5 rounded-full", openNow ? "bg-success" : "bg-muted-foreground")} />
+              {openNow ? "Abierto ahora" : "Cerrado ahora"}
             </span>
-            {hours.hasHours && now >= 0 && !hours.allDayBlock && (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-sans text-xs font-semibold tracking-normal",
-                  openNow ? "bg-success-soft text-success" : "bg-raised text-secondary-foreground",
-                )}
-              >
-                <span className={cn("size-1.5 rounded-full", openNow ? "bg-success" : "bg-muted-foreground")} />
-                {openNow ? "Abierto ahora" : "Cerrado ahora"}
-              </span>
-            )}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {!hours.hasHours ? (
-              demo ? null : (
-                <Link href="/dashboard/horarios" className="text-primary hover:underline">
-                  Cargá tus horarios para empezar →
-                </Link>
-              )
-            ) : hours.allDayBlock ? (
-              <span className="text-warning">No atendés hoy · {hours.allDayBlock}</span>
-            ) : hours.open.length ? (
-              <>
-                Atendés{" "}
-                {hours.open.map((r, i) => (
-                  <span key={r.start} className="font-mono whitespace-nowrap text-foreground tabular">
-                    {i > 0 && " · "}
-                    {r.start}–{r.end}
-                  </span>
-                ))}
-              </>
-            ) : (
-              "Hoy está cerrado"
-            )}
-          </p>
+          )}
+          {!hours.hasHours ? (
+            demo ? null : (
+              <Link href="/dashboard/horarios" className="text-primary hover:underline">
+                Cargá tus horarios para empezar →
+              </Link>
+            )
+          ) : hours.allDayBlock ? (
+            <span className="text-warning">No atendés hoy · {hours.allDayBlock}</span>
+          ) : hours.open.length ? (
+            <span>
+              Atendés{" "}
+              {hours.open.map((r, i) => (
+                <span key={r.start} className="whitespace-nowrap text-foreground tabular-nums">
+                  {i > 0 && " · "}
+                  {r.start}–{r.end}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span>Hoy está cerrado</span>
+          )}
         </div>
-        {!demo && (
-          <Link
-            href="/dashboard/agenda"
-            className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
-          >
-            <span className="hidden sm:inline">Abrir agenda</span>
-            <span className="sm:hidden">Agenda</span>
-            <ArrowRight className="size-4" />
-          </Link>
-        )}
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setChosen(v as TabKey)} className="gap-4">
-        {/* Control segmentado: bandeja gris sutil; la opción elegida (blanca) se desliza entre pestañas. */}
-        <TabsList className="relative grid h-10 w-full grid-cols-3 rounded-lg bg-inset p-1 ring-1 ring-border/50 ring-inset group-data-horizontal/tabs:h-10">
+      <Tabs value={tab} onValueChange={(v) => setChosen(v as TabKey)} className="mt-3 gap-0">
+        {/* Pestañas livianas: texto con una línea debajo de la elegida (se desliza al cambiar). */}
+        {/* En la compu la línea de abajo la pone la franja de títulos de la tabla. */}
+        <TabsPrimitive.List className="relative flex justify-center gap-8 border-b px-4 @2xl:border-b-0 @2xl:px-6">
           <TabsPrimitive.Indicator
             renderBeforeHydration
-            className="absolute top-(--active-tab-top) left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) rounded-md bg-segment shadow-[var(--segment-shadow)] ring-1 ring-border/60 transition-[translate,width] duration-200 ease-out motion-reduce:transition-none"
+            className="absolute bottom-[-1px] left-0 h-0.5 w-(--active-tab-width) translate-x-(--active-tab-left) rounded-full bg-primary transition-[translate,width] duration-200 ease-out motion-reduce:transition-none"
           />
           <PanelTab value="now" label="En curso" count={inProgress.length} live={inProgress.length > 0} />
           <PanelTab value="upcoming" label="Próximos" count={upcoming.length} />
@@ -204,41 +193,49 @@ export function TodayPanel({
             warn={unclosed.length > 0}
             title={unclosed.length ? `${unclosed.length} sin cerrar: marcá si vinieron` : undefined}
           />
-        </TabsList>
+        </TabsPrimitive.List>
 
-        <TabsContent value="now" className="min-h-24 animate-in duration-200 fade-in-0 motion-reduce:animate-none">
+        <TabsContent value="now" className="animate-in duration-200 fade-in-0 motion-reduce:animate-none">
           {inProgress.length ? (
-            <ul className="flex flex-col gap-2">
+            <List>
               {inProgress.map((a) => {
                 const totalMin = toMinutes(a.end) - toMinutes(a.start);
                 const elapsed = Math.min(totalMin, Math.max(0, now - toMinutes(a.start)));
+                const over = now >= toMinutes(a.end);
                 return (
-                  <li key={a.id} className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary-soft/60 p-4">
-                    <AppointmentRow appointment={a} chip={<Chip style="in_progress">En curso</Chip>} onOpen={onOpen} />
-                    <div className="flex flex-col gap-1.5">
-                      <div className="h-2 overflow-hidden rounded-full bg-primary/15">
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${(elapsed / totalMin) * 100}%` }} />
+                  <Row
+                    key={a.id}
+                    appointment={a}
+                    tone="live"
+                    onOpen={onOpen}
+                    status={<Chip style="in_progress">En curso</Chip>}
+                    extra={
+                      <div className="flex flex-col gap-1">
+                        <div className="h-1 overflow-hidden rounded-full bg-primary/15">
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${(elapsed / totalMin) * 100}%` }} />
+                        </div>
+                        <p className={cn("text-xs", over ? "font-medium text-warning" : "text-muted-foreground")}>
+                          {now < toMinutes(a.start)
+                            ? `Termina a las ${a.end}`
+                            : over
+                              ? `Se pasó de su horario (terminaba a las ${a.end})`
+                              : `Termina en ${inMinutes(totalMin - elapsed)}`}
+                        </p>
                       </div>
-                      <p className={cn("text-sm", now >= toMinutes(a.end) ? "text-warning" : "text-muted-foreground")}>
-                        {now < toMinutes(a.start)
-                          ? `Termina a las ${a.end}`
-                          : now >= toMinutes(a.end)
-                            ? `Se pasó de su horario (terminaba a las ${a.end})`
-                            : `Termina en ${inMinutes(totalMin - elapsed)}`}
-                      </p>
-                    </div>
-                    {finishing === a.id ? (
-                      finishPanel(a)
-                    ) : (
-                      <QuickActions
-                        demo={!!demo}
-                        actions={[{ label: "Finalizar cita", icon: CheckCheck, primary: true, run: () => startFinish(a.id) }]}
-                      />
-                    )}
-                  </li>
+                    }
+                    actions={
+                      finishing === a.id ? null : (
+                        <QuickActions
+                          demo={!!demo}
+                          actions={[{ label: "Finalizar cita", icon: CheckCheck, primary: true, run: () => startFinish(a.id) }]}
+                        />
+                      )
+                    }
+                    below={finishPanel(a)}
+                  />
                 );
               })}
-            </ul>
+            </List>
           ) : (
             <EmptyState
               icon={nextUp ? Coffee : openNow ? Coffee : MoonStar}
@@ -260,52 +257,48 @@ export function TodayPanel({
           )}
         </TabsContent>
 
-        <TabsContent value="upcoming" className="min-h-24 animate-in duration-200 fade-in-0 motion-reduce:animate-none">
+        <TabsContent value="upcoming" className="animate-in duration-200 fade-in-0 motion-reduce:animate-none">
           {upcoming.length ? (
-            <ul className="flex flex-col divide-y">
+            <List>
               {upcoming.map((a) => {
                 const startsIn = now >= 0 ? toMinutes(a.start) - now : Infinity;
                 const canStart = !demo && !!onAction && startsIn <= START_EARLY_MINUTES;
                 return (
-                  // En la compu, los botones van a la derecha de la fila (aprovecha el ancho).
-                  <li key={a.id} className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 md:flex-row md:items-center md:gap-6">
-                    <AppointmentRow
-                      appointment={a}
-                      chip={<Chip style={a.status}>{STATUS_LABELS[a.status]}</Chip>}
-                      soon={startsIn <= 60}
-                      hint={
-                        now < 0
-                          ? undefined
-                          : startsIn > 0
-                            ? `en ${inMinutes(startsIn, true)}`
-                            : startsIn === 0
-                              ? "es ahora"
-                              : `empezaba hace ${inMinutes(-startsIn)}`
-                      }
-                      onOpen={onOpen}
-                    />
-                    {canStart &&
-                      (finishing === a.id ? (
-                        finishPanel(a)
-                      ) : (
-                        <div className="shrink-0 sm:pl-[9.75rem] md:pl-0">
-                          <QuickActions
-                            actions={[
-                              { label: "Iniciar cita", icon: Play, primary: true, run: () => onAction!(a.id, "in_progress") },
-                              ...(startsIn <= 0
-                                ? [
-                                    { label: "Finalizar", run: () => startFinish(a.id) },
-                                    { label: "No vino", run: () => onAction!(a.id, "no_show") },
-                                  ]
-                                : []),
-                            ]}
-                          />
-                        </div>
-                      ))}
-                  </li>
+                  <Row
+                    key={a.id}
+                    appointment={a}
+                    onOpen={onOpen}
+                    status={<Chip style={a.status}>{STATUS_LABELS[a.status]}</Chip>}
+                    soon={startsIn <= 60}
+                    hint={
+                      now < 0
+                        ? undefined
+                        : startsIn > 0
+                          ? `en ${inMinutes(startsIn, true)}`
+                          : startsIn === 0
+                            ? "es ahora"
+                            : `empezaba hace ${inMinutes(-startsIn)}`
+                    }
+                    actions={
+                      canStart && finishing !== a.id ? (
+                        <QuickActions
+                          actions={[
+                            { label: "Iniciar cita", icon: Play, primary: true, run: () => onAction!(a.id, "in_progress") },
+                            ...(startsIn <= 0
+                              ? [
+                                  { label: "Finalizar", run: () => startFinish(a.id) },
+                                  { label: "No vino", run: () => onAction!(a.id, "no_show") },
+                                ]
+                              : []),
+                          ]}
+                        />
+                      ) : null
+                    }
+                    below={canStart ? finishPanel(a) : null}
+                  />
                 );
               })}
-            </ul>
+            </List>
           ) : (
             <EmptyState
               icon={CalendarCheck2}
@@ -316,52 +309,43 @@ export function TodayPanel({
           )}
         </TabsContent>
 
-        <TabsContent value="done" className="min-h-24 animate-in duration-200 fade-in-0 motion-reduce:animate-none">
+        <TabsContent value="done" className="animate-in duration-200 fade-in-0 motion-reduce:animate-none">
           {done.length ? (
-            <ul className="flex flex-col divide-y">
+            <List>
               {done.map((a) => {
                 const isUnclosed = unclosed.includes(a);
                 return (
-                  <li
+                  <Row
                     key={a.id}
-                    className={cn(
-                      "flex flex-col gap-3 md:flex-row md:items-center md:gap-6",
-                      isUnclosed ? "mb-2 rounded-xl border border-warning/40 bg-warning-soft p-4" : "py-3",
-                    )}
-                  >
-                    <AppointmentRow
-                      appointment={a}
-                      muted={!isUnclosed}
-                      onOpen={onOpen}
-                      chip={
-                        a.rescheduledTo ? (
-                          <Chip style="rescheduled">Reprogramado → {a.rescheduledTo}</Chip>
-                        ) : isUnclosed ? (
-                          <span className="inline-flex rounded-full bg-card px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-warning ring-1 ring-warning/30">
-                            ¿Vino?
-                          </span>
-                        ) : (
-                          <Chip style={a.status}>{STATUS_LABELS[a.status]}</Chip>
-                        )
-                      }
-                    />
-                    {isUnclosed && onAction &&
-                      (finishing === a.id ? (
-                        finishPanel(a)
+                    appointment={a}
+                    tone={isUnclosed ? "warn" : "past"}
+                    onOpen={onOpen}
+                    status={
+                      a.rescheduledTo ? (
+                        <Chip style="rescheduled">Reprogramado → {a.rescheduledTo}</Chip>
+                      ) : isUnclosed ? (
+                        <span className="inline-flex rounded-full bg-card px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-warning ring-1 ring-warning/30">
+                          ¿Vino?
+                        </span>
                       ) : (
-                        <div className="shrink-0 sm:pl-[9.75rem] md:pl-0">
-                          <QuickActions
-                            actions={[
-                              { label: "Vino", icon: Check, primary: true, run: () => startFinish(a.id) },
-                              { label: "No vino", run: () => onAction(a.id, "no_show") },
-                            ]}
-                          />
-                        </div>
-                      ))}
-                  </li>
+                        <Chip style={a.status}>{STATUS_LABELS[a.status]}</Chip>
+                      )
+                    }
+                    actions={
+                      isUnclosed && onAction && finishing !== a.id ? (
+                        <QuickActions
+                          actions={[
+                            { label: "Vino", icon: Check, primary: true, run: () => startFinish(a.id) },
+                            { label: "No vino", run: () => onAction(a.id, "no_show") },
+                          ]}
+                        />
+                      ) : null
+                    }
+                    below={isUnclosed ? finishPanel(a) : null}
+                  />
                 );
               })}
-            </ul>
+            </List>
           ) : (
             <EmptyState
               icon={CheckCheck}
@@ -392,16 +376,13 @@ function PanelTab({
   title?: string;
 }) {
   return (
-    <TabsTrigger
+    <TabsPrimitive.Tab
       value={value}
       title={title}
       className={cn(
-        // El fondo blanco lo pone el indicador que se desliza; acá solo texto y contador.
-        "group/tab relative z-10 h-full gap-1.5 rounded-md border-0 px-2 text-sm font-medium text-muted-foreground transition-colors duration-200",
-        "hover:text-foreground data-active:bg-transparent data-active:text-foreground",
-        "group-data-[variant=default]/tabs-list:data-active:shadow-none",
-        // Foco de teclado: aro fino y suave (sin el contorno grueso).
-        "focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none",
+        "group/tab relative flex h-11 items-center gap-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors",
+        "hover:text-foreground data-active:text-foreground",
+        "focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary/30",
       )}
     >
       {live && (
@@ -413,7 +394,7 @@ function PanelTab({
       {label}
       <span
         className={cn(
-          "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] leading-none font-semibold tabular transition-colors duration-200",
+          "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-none font-semibold tabular-nums transition-colors",
           warn
             ? "bg-warning-soft text-warning"
             : "bg-raised text-muted-foreground group-data-active/tab:bg-primary-soft group-data-active/tab:text-primary",
@@ -421,94 +402,124 @@ function PanelTab({
       >
         {count}
       </span>
-    </TabsTrigger>
+    </TabsPrimitive.Tab>
   );
 }
 
-/** Color del borde de cada fila según el estado del turno. */
-const STATUS_EDGE: Record<TodayAppointment["status"] | "rescheduled", string> = {
-  pending: "bg-primary/35",
-  confirmed: "bg-success",
-  in_progress: "bg-primary",
-  completed: "bg-line-strong",
-  no_show: "bg-warning",
-  cancelled: "bg-destructive/60",
-  rescheduled: "bg-now",
-};
+/**
+ * Columnas de la lista cuando la tarjeta es ancha (compu): Hora · Cliente · Servicio · Estado · Acciones.
+ * Angosta (celular, muestras): Hora · Cliente (con el servicio abajo) · Estado, y las acciones debajo.
+ */
+const COLS =
+  "grid grid-cols-[4.25rem_minmax(0,1fr)_auto] @2xl:grid-cols-[5.5rem_minmax(0,1.3fr)_minmax(0,1fr)_8.5rem_15rem]";
 
-/** "Carla Duarte" → "CD" */
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+function List({ children }: { children: React.ReactNode }) {
+  return (
+    <div>
+      <div
+        aria-hidden="true"
+        className={cn(
+          COLS,
+          "mt-3 hidden gap-x-4 border-y bg-inset/60 px-6 py-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase @2xl:grid",
+        )}
+      >
+        <span>Hora</span>
+        <span>Cliente</span>
+        <span>Servicio</span>
+        <span>Estado</span>
+        <span />
+      </div>
+      <ul className="divide-y">{children}</ul>
+    </div>
+  );
 }
 
-function AppointmentRow({
+function Row({
   appointment: a,
-  chip,
+  status,
   hint,
   soon,
-  muted,
+  tone,
+  extra,
+  actions,
+  below,
   onOpen,
 }: {
   appointment: TodayAppointment;
-  chip: React.ReactNode;
+  status: React.ReactNode;
   /** "en 32 min" (debajo de la hora). Sin hint, se muestra la hora de fin. */
   hint?: string;
   /** Empieza pronto: el hint va en azul. */
   soon?: boolean;
-  muted?: boolean;
+  /** live: en curso · warn: falta marcar si vino · past: ya pasó (más apagado). */
+  tone?: "live" | "warn" | "past";
+  /** Debajo del servicio (en curso: barra de progreso). */
+  extra?: React.ReactNode;
+  actions?: React.ReactNode;
+  /** Ocupa todo el ancho debajo de la fila (recuadro de cobro). */
+  below?: React.ReactNode;
   onOpen?: (id: string) => void;
 }) {
-  const content = (
+  const past = tone === "past";
+  const cells = (
     <>
-      {/* Borde con el color del estado (como en la agenda). */}
-      <span
-        className={cn("w-1 shrink-0 self-stretch rounded-full", a.rescheduledTo ? STATUS_EDGE.rescheduled : STATUS_EDGE[a.status])}
-        aria-hidden="true"
-      />
-      <div className="w-20 shrink-0">
-        <p className={cn("font-mono text-lg leading-snug font-semibold tabular", muted ? "text-muted-foreground" : "text-foreground")}>
-          {a.start}
+      <div>
+        <p className={cn("text-[15px] leading-tight font-semibold tabular-nums", past && "text-muted-foreground")}>{a.start}</p>
+        <p
+          className={cn(
+            "mt-0.5 text-xs leading-tight whitespace-nowrap",
+            hint && soon ? "font-semibold text-primary" : "text-muted-foreground",
+          )}
+        >
+          {hint ?? <span className="tabular-nums">hasta {a.end}</span>}
         </p>
-        {hint ? (
-          <p className={cn("mt-0.5 text-[13px] leading-tight", soon ? "font-semibold text-primary" : "text-muted-foreground")}>{hint}</p>
-        ) : (
-          <p className="text-[13px] whitespace-nowrap text-muted-foreground">
-            hasta <span className="font-mono tabular">{a.end}</span>
-          </p>
-        )}
       </div>
-      <span
-        className={cn(
-          "hidden size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold sm:flex",
-          muted ? "bg-raised text-muted-foreground" : "bg-primary-soft text-primary",
-        )}
-        aria-hidden="true"
-      >
-        {initials(a.clientName)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-base font-semibold", muted && "font-medium text-secondary-foreground")}>{a.clientName}</p>
-        <p className="truncate text-sm text-muted-foreground">{a.serviceName}</p>
+      <div className="min-w-0">
+        <p className={cn("truncate font-semibold", past && "font-medium text-secondary-foreground")}>{a.clientName}</p>
+        <p className="truncate text-sm text-muted-foreground @2xl:hidden">{a.serviceName}</p>
       </div>
-      <div className="shrink-0">{chip}</div>
+      <div className="hidden min-w-0 @2xl:block">
+        <p className="truncate text-sm text-secondary-foreground">{a.serviceName}</p>
+        {extra && <div className="mt-1.5 max-w-56">{extra}</div>}
+      </div>
+      <div className="justify-self-end @2xl:justify-self-start">{status}</div>
     </>
   );
-  if (!onOpen) return <div className="flex min-w-0 flex-1 items-start gap-3">{content}</div>;
+
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(a.id)}
-      className="-mx-2 flex min-w-0 flex-1 items-start gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-inset"
+    <li
+      className={cn(
+        COLS,
+        "items-center gap-x-3 gap-y-3 px-4 py-3 @2xl:gap-x-4 @2xl:px-6",
+        tone === "live" && "bg-primary-soft/50",
+        tone === "warn" && "bg-warning-soft/60",
+      )}
     >
-      {content}
-    </button>
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={() => onOpen(a.id)}
+          className="col-span-3 -mx-2 grid grid-cols-subgrid items-center gap-x-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-inset focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none @2xl:col-span-4 @2xl:gap-x-4"
+        >
+          {cells}
+        </button>
+      ) : (
+        <div className="col-span-3 grid grid-cols-subgrid items-center gap-x-3 py-1 @2xl:col-span-4 @2xl:gap-x-4">{cells}</div>
+      )}
+      {extra && <div className="col-span-full @2xl:hidden">{extra}</div>}
+      {actions ? (
+        <div className="col-span-full @2xl:col-span-1 @2xl:justify-self-end">{actions}</div>
+      ) : (
+        <div className="hidden @2xl:block" aria-hidden="true" />
+      )}
+      {below && <div className="col-span-full">{below}</div>}
+    </li>
   );
 }
 
 function Chip({ style, children }: { style: keyof typeof STATUS_STYLES; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", STATUS_STYLES[style])}>
+    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap", STATUS_STYLES[style])}>
       {children}
     </span>
   );
@@ -528,7 +539,8 @@ function QuickActions({ actions, demo }: { actions: QuickAction[]; demo?: boolea
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Botones de 44 px en el celular (fáciles de tocar entre un cliente y otro); ocupan todo el ancho.
-  const base = "inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold sm:h-10 sm:flex-none";
+  const base =
+    "inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold @2xl:h-9 @2xl:flex-none @2xl:px-3.5";
   const primary = cn(base, "bg-primary text-primary-foreground");
   const secondary = cn(base, "border border-line-strong bg-card text-foreground");
 
@@ -555,7 +567,7 @@ function QuickActions({ actions, demo }: { actions: QuickAction[]; demo?: boolea
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 @2xl:flex-nowrap @2xl:justify-end">
         {actions.map((x) => (
           <button
             key={x.label}
@@ -594,7 +606,7 @@ function EmptyState({
   action?: { label: string; run: () => void };
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-6 py-9 text-center">
+    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
       <span className="mb-1 flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary">
         <Icon className="size-5" />
       </span>
