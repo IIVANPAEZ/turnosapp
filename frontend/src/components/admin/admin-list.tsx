@@ -5,7 +5,15 @@ import { Clock, Loader2, MessageCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { confirmPayment, extendAccess, undoPayment, type AdminResult } from "@/lib/admin/actions";
+import {
+  cancelRequest,
+  confirmPayment,
+  extendAccess,
+  undoPayment,
+  updateBusiness,
+  type AdminResult,
+} from "@/lib/admin/actions";
+import { PLAN_LABELS, type Plan } from "@/lib/plans";
 import { FOLLOW_UP_LABELS, type FollowUp } from "@/lib/admin/follow-up";
 import type { AdminSummary } from "@/lib/admin/summary";
 import { formatThousands } from "@/lib/format";
@@ -15,7 +23,10 @@ export type AdminRow = {
   id: string;
   name: string;
   slug: string;
+  plan: Plan;
   planLabel: string;
+  /** Vencimiento como "2027-01-18" (null = sin vencimiento). */
+  untilDate: string | null;
   ownerName: string | null;
   ownerEmail: string | null;
   whatsappHref: string | null;
@@ -336,35 +347,114 @@ function PendingCard({ row }: { row: AdminRow }) {
         ) : (
           <ActionButton label={`Confirmar pago · ${p.amount}`} primary run={() => confirmPayment(row.id, "mes")} />
         )}
+        <ActionButton label="Cancelar pedido" quiet run={() => cancelRequest(row.id)} />
       </div>
     </li>
   );
 }
 
 function BusinessItem({ row }: { row: AdminRow }) {
+  const [editing, setEditing] = useState(false);
   return (
-    <li className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:justify-between" aria-label={row.name}>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <BusinessName row={row} />
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-raised px-2.5 py-0.5 font-medium">{row.planLabel}</span>
-          <span className={cn("rounded-full px-2.5 py-0.5 font-medium", TONES[row.status.tone])}>{row.status.label}</span>
-          {row.pending && (
-            <span className="rounded-full bg-warning-soft px-2.5 py-0.5 font-medium text-warning">
-              Pidió {row.pending.planLabel}
-            </span>
-          )}
+    <li className="flex flex-col gap-3 px-5 py-4" aria-label={row.name}>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <BusinessName row={row} />
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full bg-raised px-2.5 py-0.5 font-medium">{row.planLabel}</span>
+            <span className={cn("rounded-full px-2.5 py-0.5 font-medium", TONES[row.status.tone])}>{row.status.label}</span>
+            {row.pending && (
+              <span className="rounded-full bg-warning-soft px-2.5 py-0.5 font-medium text-warning">
+                Pidió {row.pending.planLabel}
+              </span>
+            )}
+          </div>
+          <Usage usage={row.usage} />
         </div>
-        <Usage usage={row.usage} />
+        <div className="flex flex-wrap gap-2 md:justify-end">
+          {row.canExtend && <ActionButton label="+7 días" run={() => extendAccess(row.id, 7)} />}
+          <ActionButton
+            label={row.renewAmount ? `Registrar pago de 1 mes · ${row.renewAmount}` : "Registrar pago de 1 mes"}
+            run={() => confirmPayment(row.id, "mes")}
+          />
+          <Button type="button" size="sm" variant="ghost" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
+            {editing ? "Cerrar" : "Editar"}
+          </Button>
+        </div>
       </div>
-      <div className="flex flex-wrap gap-2 md:justify-end">
-        {row.canExtend && <ActionButton label="+7 días" run={() => extendAccess(row.id, 7)} />}
-        <ActionButton
-          label={row.renewAmount ? `Registrar pago de 1 mes · ${row.renewAmount}` : "Registrar pago de 1 mes"}
-          run={() => confirmPayment(row.id, "mes")}
-        />
-      </div>
+      {editing && <EditBusiness row={row} onDone={() => setEditing(false)} />}
     </li>
+  );
+}
+
+/** Cambiar plan y vencimiento a mano, sin anotar un pago (Empresa, regalos, correcciones). */
+function EditBusiness({ row, onDone }: { row: AdminRow; onDone: () => void }) {
+  const [plan, setPlan] = useState<Plan>(row.plan);
+  const [noExpiry, setNoExpiry] = useState(row.untilDate === null);
+  const [until, setUntil] = useState(row.untilDate ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <form
+      aria-label={`Editar ${row.name}`}
+      className="flex flex-col gap-3 rounded-xl bg-raised/60 p-4 sm:flex-row sm:flex-wrap sm:items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError(null);
+        startTransition(async () => {
+          const r = await updateBusiness(row.id, plan, noExpiry ? null : until || null);
+          if (r.ok) onDone();
+          else setError(r.error);
+        });
+      }}
+    >
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="font-medium">Plan</span>
+        <select
+          value={plan}
+          onChange={(e) => setPlan(e.target.value as Plan)}
+          className="h-9 rounded-md border bg-card px-2 text-sm"
+        >
+          {(Object.keys(PLAN_LABELS) as Plan[]).map((p) => (
+            <option key={p} value={p}>
+              {PLAN_LABELS[p]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="font-medium">Vence el</span>
+        <Input
+          type="date"
+          value={until}
+          disabled={noExpiry}
+          required={!noExpiry}
+          onChange={(e) => setUntil(e.target.value)}
+          className="h-9 w-44 bg-card"
+        />
+      </label>
+      <label className="flex h-9 items-center gap-2 text-sm">
+        <input type="checkbox" checked={noExpiry} onChange={(e) => setNoExpiry(e.target.checked)} className="size-4" />
+        Sin vencimiento
+      </label>
+      <div className="flex gap-2 sm:ml-auto">
+        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+          Cancelar
+        </Button>
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending && <Loader2 className="animate-spin" />} Guardar
+        </Button>
+      </div>
+      <p className="w-full text-xs text-muted-foreground">
+        No anota un pago: para cobrar usá “Registrar pago”. Sin vencimiento no le aparece la prueba ni el aviso de vencer.
+      </p>
+      {error && (
+        <p role="alert" className="w-full text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -406,7 +496,18 @@ function BusinessName({ row }: { row: AdminRow }) {
 }
 
 /** Botón que pide un segundo toque para confirmar (así no se registra un pago sin querer). */
-function ActionButton({ label, primary, run }: { label: string; primary?: boolean; run: () => Promise<AdminResult> }) {
+function ActionButton({
+  label,
+  primary,
+  quiet,
+  run,
+}: {
+  label: string;
+  primary?: boolean;
+  /** Acción secundaria (sin borde). */
+  quiet?: boolean;
+  run: () => Promise<AdminResult>;
+}) {
   const [armed, setArmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -422,7 +523,7 @@ function ActionButton({ label, primary, run }: { label: string; primary?: boolea
       <Button
         type="button"
         size="sm"
-        variant={armed ? "default" : primary ? "default" : "outline"}
+        variant={armed || primary ? "default" : quiet ? "ghost" : "outline"}
         className={cn(armed && "bg-warning text-primary-foreground hover:bg-warning/90")}
         disabled={pending}
         onClick={() => {

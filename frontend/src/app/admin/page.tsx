@@ -68,7 +68,9 @@ async function AdminContent() {
       id: b.id,
       name: b.name,
       slug: b.slug,
+      plan: b.plan,
       planLabel: PLAN_LABELS[b.plan],
+      untilDate: b.access_until ? isoDatePY(b.access_until) : null,
       ownerName: b.owner_name,
       ownerEmail: b.owner_email,
       followUp: kind,
@@ -129,6 +131,11 @@ async function AdminContent() {
   );
 
   return <AdminList rows={rows} payments={paymentRows} summary={summarize(data, payments.data)} />;
+}
+
+/** "2027-01-18" (día en Paraguay), para el campo de fecha del editor. */
+function isoDatePY(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Asuncion" }).format(new Date(iso));
 }
 
 function AdminSkeleton() {

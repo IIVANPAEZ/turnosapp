@@ -50,6 +50,11 @@ test.describe("administración", () => {
     expect((await readBusiness(b)).last_paid_at).toBeNull();
 
     await useSession(context, b.owner, baseURL!);
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Tu cuenta" }).click();
+    await expect(page.getByRole("menuitem", { name: "Configuración" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Administración" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Administración" })).toHaveCount(0);
@@ -212,6 +217,53 @@ test.describe("administración", () => {
     await filters.getByRole("button", { name: /Todos/ }).click();
     await search(page, "");
     await expect(page.getByRole("list", { name: "Todos los negocios" }).getByRole("listitem")).not.toHaveCount(0);
+  });
+
+  test("ajustes: link en el panel, cancelar pedido y editar plan y vencimiento", async ({ page, context, baseURL }) => {
+    const admin = await createBusiness("admin-ajus");
+    sql(`insert into private.platform_admins (user_id) values ('${admin.owner.userId}')`);
+    const b = await createBusiness("ajus", "basico", "trial");
+    must(await b.owner.client.rpc("request_plan", { p_plan: "profesional" }), "pedir plan");
+    expect((await b.owner.client.rpc("admin_cancel_request", { p_business_id: b.businessId })).error?.code).toBe("42501");
+
+    // Desde el menú de la cuenta.
+    await useSession(context, admin.owner, baseURL!);
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Tu cuenta" }).click();
+    await page.getByRole("menuitem", { name: "Administración" }).click();
+    await page.waitForURL("**/admin");
+
+    // Cancelar el pedido: deja de estar pendiente y no anota ningún pago.
+    await search(page, b.slug);
+    const card = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    await confirmTwice(page, card, "Cancelar pedido");
+    await expect(card).toHaveCount(0);
+    expect((await readBusiness(b)).requested_plan).toBeNull();
+
+    // Empresa sin vencimiento.
+    const row = page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true });
+    await row.getByRole("button", { name: "Editar" }).click();
+    const form = page.getByRole("form", { name: "Editar Barbería Don Ivan" });
+    await form.getByLabel("Plan").selectOption("empresa");
+    await form.getByLabel("Sin vencimiento").check();
+    await form.getByRole("button", { name: "Guardar" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(row).toContainText("Empresa");
+    await expect(row).toContainText("Sin vencimiento");
+    await expect(row.getByRole("button", { name: "+7 días" })).toHaveCount(0);
+    let after = await readBusiness(b);
+    expect(after).toMatchObject({ plan: "empresa", access_until: null, last_paid_at: null });
+
+    // Básico con fecha: vence al terminar ese día en Paraguay.
+    await row.getByRole("button", { name: "Editar" }).click();
+    await form.getByLabel("Plan").selectOption("basico");
+    await form.getByLabel("Sin vencimiento").uncheck();
+    await form.getByLabel("Vence el").fill("2030-01-18");
+    await form.getByRole("button", { name: "Guardar" }).click();
+    await expect(form).toHaveCount(0);
+    after = await readBusiness(b);
+    expect(after.plan).toBe("basico");
+    expect(new Date(after.access_until!).toISOString()).toBe("2030-01-19T02:59:59.000Z");
   });
 
   test("cambio de plan: el Básico pagado paga la diferencia y el Profesional baja al vencer", async ({ page, context, baseURL }) => {

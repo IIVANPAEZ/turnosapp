@@ -1,4 +1,4 @@
-import { requireBusiness } from "@/lib/auth/dal";
+import { isPlatformAdmin, requireBusiness } from "@/lib/auth/dal";
 import { ROLE_LABELS } from "@/lib/business/members";
 import { AccountMenu } from "./account-menu";
 import { LiveUpdates } from "./live-updates";
@@ -9,7 +9,7 @@ import { LiveUpdates } from "./live-updates";
  * /login (sin sesión) o a /onboarding (sin negocio).
  */
 export async function HeaderAccount() {
-  const { business, member } = await requireBusiness();
+  const [{ business, member }, admin] = await Promise.all([requireBusiness(), isPlatformAdmin()]);
 
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-3">
@@ -22,6 +22,7 @@ export async function HeaderAccount() {
         roleLabel={ROLE_LABELS[member.role]}
         businessName={business.name}
         color={member.color}
+        admin={admin}
       />
       {/* Panel en vivo: refresca solo con cada cambio de turnos y avisa las reservas online. */}
       <LiveUpdates businessId={business.id} timeZone={business.timezone} />

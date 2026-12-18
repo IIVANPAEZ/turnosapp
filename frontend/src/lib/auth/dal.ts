@@ -241,3 +241,16 @@ export async function requireBusiness(): Promise<CurrentBusiness & { user: Curre
 export function requireAccess(current: CurrentBusiness): void {
   if (current.business.access.expired) redirect("/plan");
 }
+
+/** ¿El usuario actual administra TurnoPy? (muestra "Administración" en su menú; /admin igual lo verifica en la base). */
+export const isPlatformAdmin = cache(async (): Promise<boolean> => {
+  const user = await getCurrentUser();
+  if (!user) return false;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_platform_admin");
+  if (error) {
+    console.error("[admin] is_platform_admin:", error.code, error.message);
+    return false;
+  }
+  return data === true;
+});

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
+import type { Plan } from "@/lib/plans";
 
 /**
  * Acciones de la pantalla /admin. Quién puede usarlas lo decide la base de datos
@@ -54,6 +55,39 @@ export async function undoPayment(paymentId: string): Promise<AdminResult> {
     if (error.message.includes("not_undoable")) return { ok: false, error: "Este pago ya no se puede deshacer." };
     return failure(error, "deshacer pago");
   }
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Borrar el pedido de plan de un negocio que nunca pagó. */
+export async function cancelRequest(businessId: string): Promise<AdminResult> {
+  if (!(await getCurrentUser())) redirect("/login?next=/admin");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_cancel_request", { p_business_id: businessId });
+  if (error) return failure(error, "cancelar pedido");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+const PLANS: readonly Plan[] = ["basico", "profesional", "empresa"];
+
+/**
+ * Cambiar plan y vencimiento a mano (sin anotar un pago).
+ * until: "2027-01-18" (vence al terminar ese día, hora de Paraguay) o null = sin vencimiento.
+ */
+export async function updateBusiness(businessId: string, plan: Plan, until: string | null): Promise<AdminResult> {
+  if (!(await getCurrentUser())) redirect("/login?next=/admin");
+  if (!PLANS.includes(plan)) return { ok: false, error: "Elegí un plan." };
+  if (until !== null && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return { ok: false, error: "Elegí una fecha de vencimiento." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_update_business", {
+    p_business_id: businessId,
+    p_plan: plan,
+    // Paraguay no cambia la hora desde 2024: siempre UTC-3. null = sin vencimiento (el tipo generado no lo refleja).
+    p_access_until: (until ? `${until}T23:59:59-03:00` : null) as string,
+  });
+  if (error) return failure(error, "editar negocio");
   revalidatePath("/admin");
   return { ok: true };
 }

@@ -609,6 +609,10 @@ export type Database = {
           slug: string
         }[]
       }
+      admin_cancel_request: {
+        Args: { p_business_id: string }
+        Returns: undefined
+      }
       admin_confirm_payment: {
         Args: { p_business_id: string; p_mode: string }
         Returns: string
@@ -633,6 +637,14 @@ export type Database = {
         }[]
       }
       admin_undo_payment: { Args: { p_payment_id: string }; Returns: undefined }
+      admin_update_business: {
+        Args: {
+          p_access_until: string
+          p_business_id: string
+          p_plan: Database["public"]["Enums"]["business_plan"]
+        }
+        Returns: undefined
+      }
       book_appointment: {
         Args: {
           p_date: string
@@ -749,6 +761,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_slug_available: { Args: { p_slug: string }; Returns: boolean }
       is_username_available: { Args: { p_username: string }; Returns: boolean }
       mark_booking_link_shared: {

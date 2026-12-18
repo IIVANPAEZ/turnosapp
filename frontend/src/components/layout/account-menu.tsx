@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, LogOut, Settings } from "lucide-react";
+import { Download, LogOut, Settings, ShieldCheck } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,10 +31,12 @@ type AccountMenuProps = {
   roleLabel: string;
   businessName: string;
   color: string;
+  /** Administra TurnoPy: suma el link a /admin. */
+  admin?: boolean;
 };
 
-/** Menú de la cuenta (al tocar la inicial): instalar la app, configuración y cerrar sesión. */
-export function AccountMenu({ name, roleLabel, businessName, color }: AccountMenuProps) {
+/** Menú de la cuenta (al tocar la inicial): instalar la app, configuración, administración (solo TurnoPy) y cerrar sesión. */
+export function AccountMenu({ name, roleLabel, businessName, color, admin }: AccountMenuProps) {
   const install = useInstall();
   const [iosHelp, setIosHelp] = useState(false);
   const initial = name.trim().charAt(0).toUpperCase() || "?";
@@ -72,6 +74,11 @@ export function AccountMenu({ name, roleLabel, businessName, color }: AccountMen
           <DropdownMenuItem render={<Link href="/dashboard/configuracion" />}>
             <Settings /> Configuración
           </DropdownMenuItem>
+          {admin && (
+            <DropdownMenuItem render={<Link href="/admin" />}>
+              <ShieldCheck /> Administración
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => void signOut()}>
             <LogOut /> Cerrar sesión
