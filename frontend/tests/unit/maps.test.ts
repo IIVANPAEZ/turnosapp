@@ -20,7 +20,7 @@ describe("ubicación en el mapa", () => {
   ])("rechaza %s", (url) => expect(GOOGLE_MAPS_URL_RE.test(url)).toBe(false));
 
   it("saca el link del texto que se copia al compartir desde el celular", () => {
-    expect(extractMapsUrl("Barbería Don Ivan\nhttps://maps.app.goo.gl/AbC123 ")).toBe("https://maps.app.goo.gl/AbC123");
+    expect(extractMapsUrl("Barbería El Centro\nhttps://maps.app.goo.gl/AbC123 ")).toBe("https://maps.app.goo.gl/AbC123");
     expect(extractMapsUrl("  ")).toBe("");
   });
 });

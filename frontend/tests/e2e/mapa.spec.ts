@@ -5,7 +5,7 @@ import { createBusiness, useSession } from "./support";
 test("ubicación en el mapa: Configuración → Cómo llegar en la página de reservas", async ({ page, context, baseURL }) => {
   const b = await createBusiness("mapa");
   await page.goto(`/${b.slug}`);
-  await expect(page.getByRole("heading", { name: "Barbería Don Ivan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Barbería El Centro" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Cómo llegar" })).toHaveCount(0);
 
   await useSession(context, b.owner, baseURL!);
@@ -15,7 +15,7 @@ test("ubicación en el mapa: Configuración → Cómo llegar en la página de re
   await page.getByRole("button", { name: /Guardar cambios/ }).first().click();
   await expect(page.getByText("Pegá el link que te da Google Maps al tocar Compartir.")).toBeVisible();
   // Como viene al compartir desde el celular: nombre del lugar y el link.
-  await field.fill("Barbería Don Ivan https://maps.app.goo.gl/PwTest123");
+  await field.fill("Barbería El Centro https://maps.app.goo.gl/PwTest123");
   await page.getByRole("button", { name: /Guardar cambios/ }).first().click();
   await expect(page.getByText(/Cambios guardados|Guardado/).first()).toBeVisible();
 

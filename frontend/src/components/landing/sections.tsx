@@ -237,7 +237,7 @@ function StepLink() {
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2.5 ring-1 ring-border">
         <Link2 className="size-4 shrink-0 text-primary" />
-        <span className="truncate text-sm font-medium">turno-py.com/barberia-don-ivan</span>
+        <span className="truncate text-sm font-medium">turno-py.com/barberia-el-centro</span>
       </div>
       <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-medium text-primary-foreground">
         <Copy className="size-4" /> ¡Link copiado!
@@ -329,8 +329,8 @@ function BookingSample() {
   const slots = ["08:00", "08:30", "09:00", "10:30", "11:00", "14:00", "15:30", "16:00"];
   return (
     <div className="rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <p className="text-xs text-muted-foreground">turno-py.com/barberia-don-ivan</p>
-      <p className="mt-1 font-semibold">Barbería Don Ivan</p>
+      <p className="text-xs text-muted-foreground">turno-py.com/barberia-el-centro</p>
+      <p className="mt-1 font-semibold">Barbería El Centro</p>
       <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-soft px-3 py-2.5 ring-1 ring-primary/30">
         <span className="text-sm font-medium">Corte y barba</span>
         <span className="text-xs text-muted-foreground tabular-nums">45 min · Gs. 70.000</span>
@@ -372,7 +372,7 @@ function ReminderSample() {
     .replace("{servicio}", "Barba")
     .replace("{dia}", "mañana")
     .replace("{hora}", "10:30")
-    .replace("{negocio}", "Barbería Don Ivan");
+    .replace("{negocio}", "Barbería El Centro");
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-[#e9efe6] p-5 ring-1 ring-border" aria-hidden="true">
       <div className="flex items-center gap-2.5">
@@ -398,7 +398,7 @@ function ReminderSample() {
 function ManageSample() {
   return (
     <div className="rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <p className="text-xs text-muted-foreground">Tu turno en Barbería Don Ivan</p>
+      <p className="text-xs text-muted-foreground">Tu turno en Barbería El Centro</p>
       <p className="mt-1 text-lg font-semibold">Martes 15 · 10:30</p>
       <p className="text-sm text-muted-foreground">Barba · 30 min</p>
       <span className="mt-3 inline-flex rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">

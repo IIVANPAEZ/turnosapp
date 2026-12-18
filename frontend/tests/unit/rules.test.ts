@@ -16,7 +16,7 @@ describe("dirección pública (slug)", () => {
     expect(slugProblem("-hola")).toMatch(/Solo minúsculas/);
     expect(slugProblem("hola--chau")).toMatch(/Solo minúsculas/);
     expect(slugProblem("dashboard")).toMatch(/reservada/);
-    expect(slugProblem("barberia-don-ivan")).toBeNull();
+    expect(slugProblem("barberia-el-centro")).toBeNull();
   });
 });
 

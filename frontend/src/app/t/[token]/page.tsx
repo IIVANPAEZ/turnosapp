@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BusinessLogo } from "@/components/public/business-hero";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { APP_NAME } from "@/lib/config";
@@ -39,9 +40,7 @@ async function TurnContent({ params }: Pick<PageProps<"/t/[token]">, "params">) 
     <>
       <header className="border-b bg-card">
         <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6 pb-5 sm:pt-8">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-semibold text-primary-foreground">
-            {turn.business.name.trim().charAt(0).toUpperCase()}
-          </div>
+          <BusinessLogo name={turn.business.name} logoUrl={turn.business.logoUrl} className="size-14 text-xl ring-1 ring-border" />
           <div className="min-w-0">
             <h1 className="text-xl leading-tight font-semibold tracking-tight sm:text-2xl">{turn.business.name}</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">Hola {turn.clientName}, este es tu turno</p>

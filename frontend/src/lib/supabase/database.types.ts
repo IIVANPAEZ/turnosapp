@@ -195,11 +195,13 @@ export type Database = {
           category: Database["public"]["Enums"]["business_category"]
           city: string | null
           client_change_min_hours: number
+          cover_path: string | null
           created_at: string
           currency: string
           description: string | null
           id: string
           last_paid_at: string | null
+          logo_path: string | null
           maps_url: string | null
           message_cancelled: string | null
           message_confirmation: string | null
@@ -227,11 +229,13 @@ export type Database = {
           category?: Database["public"]["Enums"]["business_category"]
           city?: string | null
           client_change_min_hours?: number
+          cover_path?: string | null
           created_at?: string
           currency?: string
           description?: string | null
           id?: string
           last_paid_at?: string | null
+          logo_path?: string | null
           maps_url?: string | null
           message_cancelled?: string | null
           message_confirmation?: string | null
@@ -258,11 +262,13 @@ export type Database = {
           category?: Database["public"]["Enums"]["business_category"]
           city?: string | null
           client_change_min_hours?: number
+          cover_path?: string | null
           created_at?: string
           currency?: string
           description?: string | null
           id?: string
           last_paid_at?: string | null
+          logo_path?: string | null
           maps_url?: string | null
           message_cancelled?: string | null
           message_confirmation?: string | null
@@ -675,6 +681,7 @@ export type Database = {
           booking_enabled: boolean
           business_address: string
           business_city: string
+          business_logo_path: string
           business_maps_url: string
           business_name: string
           business_slug: string
@@ -795,7 +802,9 @@ export type Database = {
           booking_max_days: number
           category: Database["public"]["Enums"]["business_category"]
           city: string
+          cover_path: string
           description: string
+          logo_path: string
           maps_url: string
           name: string
           slug: string

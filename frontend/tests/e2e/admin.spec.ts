@@ -81,7 +81,7 @@ test.describe("administración", () => {
 
     // Básico pagado → Profesional: solo la diferencia, mantiene el vencimiento.
     await search(page, upgrade.slug);
-    const upCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    const upCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
     await expect(upCard).toHaveCount(1);
     await expect(upCard).toContainText("Diferencia: Gs. 70.000");
     await expect(upCard.getByRole("button", { name: "Confirmar mes completo · Gs. 159.000" })).toBeVisible();
@@ -95,7 +95,7 @@ test.describe("administración", () => {
 
     // Prueba → Profesional: mes completo, un mes más desde el fin de la prueba.
     await search(page, trial.slug);
-    const trialCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    const trialCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
     await expect(trialCard).toContainText("Pidió el plan Profesional: Gs. 159.000 por mes.");
     await confirmTwice(page, trialCard, "Confirmar pago · Gs. 159.000");
     await expect(trialCard).toHaveCount(0);
@@ -106,11 +106,11 @@ test.describe("administración", () => {
     expect(added).toBeGreaterThanOrEqual(28 * DAY_MS);
     expect(added).toBeLessThanOrEqual(31 * DAY_MS);
     // Ya no está en la prueba: en la lista figura activo.
-    await expect(page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true })).toContainText("Activo hasta el");
+    await expect(page.getByRole("listitem", { name: "Barbería El Centro", exact: true })).toContainText("Activo hasta el");
 
     // +7 días de prueba.
     await search(page, extra.slug);
-    const row = page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true });
+    const row = page.getByRole("listitem", { name: "Barbería El Centro", exact: true });
     await expect(row).toContainText("Prueba · quedan 14 días");
     await confirmTwice(page, row, "+7 días");
     await expect(row).toContainText("Prueba · quedan 21 días");
@@ -141,7 +141,7 @@ test.describe("administración", () => {
     const totalBefore = Number((await cobrado.locator("dd").first().innerText()).replace(/\D/g, ""));
 
     await search(page, b.slug);
-    const card = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    const card = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
     await confirmTwice(page, card, "Confirmar pago · Gs. 159.000");
     await expect(card).toHaveCount(0);
 
@@ -150,7 +150,7 @@ test.describe("administración", () => {
       .poll(async () => Number((await cobrado.locator("dd").first().innerText()).replace(/\D/g, "")))
       .toBe(totalBefore + 159_000);
     await page.getByRole("tab", { name: "Pagos" }).click();
-    const payment = page.getByRole("listitem", { name: "Pago de Barbería Don Ivan", exact: true });
+    const payment = page.getByRole("listitem", { name: "Pago de Barbería El Centro", exact: true });
     await expect(payment).toContainText("Profesional · Mes completo");
     await expect(payment).toContainText("Gs. 159.000");
 
@@ -159,7 +159,7 @@ test.describe("administración", () => {
     await expect(payment).toContainText("Deshecho");
     const after = await readBusiness(b);
     expect(after).toEqual(before);
-    await expect(page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" })).toHaveCount(1);
+    await expect(page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" })).toHaveCount(1);
     await expect
       .poll(async () => Number((await cobrado.locator("dd").first().innerText()).replace(/\D/g, "")))
       .toBe(totalBefore);
@@ -196,14 +196,14 @@ test.describe("administración", () => {
     await useSession(context, admin.owner, baseURL!);
     await page.goto("/admin");
     const filters = page.getByRole("group", { name: "Seguimiento" });
-    const row = page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true });
+    const row = page.getByRole("listitem", { name: "Barbería El Centro", exact: true });
 
     await filters.getByRole("button", { name: /Prueba por terminar/ }).click();
     await search(page, ending.slug);
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("1 turno en 30 días · 1 en total · 2 servicios · entró hoy");
     const endingHref = await row.locator("a", { hasText: "WhatsApp" }).getAttribute("href");
-    expect(decodeURIComponent(endingHref!)).toContain('Tu prueba gratis de "Barbería Don Ivan" termina el');
+    expect(decodeURIComponent(endingHref!)).toContain('Tu prueba gratis de "Barbería El Centro" termina el');
     await search(page, unused.slug);
     await expect(page.getByText("Ningún negocio coincide")).toBeVisible(); // no está en ese grupo
 
@@ -235,15 +235,15 @@ test.describe("administración", () => {
 
     // Cancelar el pedido: deja de estar pendiente y no anota ningún pago.
     await search(page, b.slug);
-    const card = page.getByRole("listitem", { name: "Pago pendiente de Barbería Don Ivan" });
+    const card = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
     await confirmTwice(page, card, "Cancelar pedido");
     await expect(card).toHaveCount(0);
     expect((await readBusiness(b)).requested_plan).toBeNull();
 
     // Empresa sin vencimiento.
-    const row = page.getByRole("listitem", { name: "Barbería Don Ivan", exact: true });
+    const row = page.getByRole("listitem", { name: "Barbería El Centro", exact: true });
     await row.getByRole("button", { name: "Editar" }).click();
-    const form = page.getByRole("form", { name: "Editar Barbería Don Ivan" });
+    const form = page.getByRole("form", { name: "Editar Barbería El Centro" });
     await form.getByLabel("Plan").selectOption("empresa");
     await form.getByLabel("Sin vencimiento").check();
     await form.getByRole("button", { name: "Guardar" }).click();

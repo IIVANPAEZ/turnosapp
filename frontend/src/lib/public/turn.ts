@@ -1,4 +1,5 @@
 import "server-only";
+import { mediaUrl } from "@/lib/business/media";
 
 import { cache } from "react";
 import { connection } from "next/server";
@@ -34,6 +35,7 @@ export type ClientTurn = {
     mapsUrl: string | null;
     timezone: string;
     bookingEnabled: boolean;
+    logoUrl: string | null;
   };
   /** El link era de un turno que después se cambió de horario. */
   wasRescheduled: boolean;
@@ -84,6 +86,7 @@ export const getClientTurn = cache(async (token: string): Promise<ClientTurn | n
       mapsUrl: t.business_maps_url,
       timezone: t.timezone,
       bookingEnabled: t.booking_enabled,
+      logoUrl: mediaUrl(t.business_logo_path),
     },
     wasRescheduled: t.was_rescheduled,
     clientAction: (t.client_action as ClientTurn["clientAction"]) ?? null,

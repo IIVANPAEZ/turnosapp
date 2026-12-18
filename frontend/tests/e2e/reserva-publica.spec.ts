@@ -9,7 +9,7 @@ test("un cliente reserva desde la página pública y el negocio lo confirma", as
     localStorage.setItem("turnosapp:cliente", JSON.stringify({ name: "Rosa Online", phone: "0985 777 888" })),
   );
   await page.goto(`/${b.slug}`);
-  await expect(page.getByRole("heading", { name: "Barbería Don Ivan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Barbería El Centro" })).toBeVisible();
   await page.getByRole("radio", { name: /Barba/ }).click();
   // Vista por semana: elige sola el primer día con lugar
   await expect(page.getByRole("button", { name: "Semana siguiente" })).toBeVisible();

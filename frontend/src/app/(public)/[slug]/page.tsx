@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BusinessCover, BusinessLogo } from "@/components/public/business-hero";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -105,18 +106,18 @@ function BusinessHeader({ business: b, contact }: { business: PublicBusiness; co
   const place = [b.address, b.city].filter(Boolean).join(" · ");
   return (
     <header className="border-b bg-card">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pt-6 pb-5 sm:pt-8">
-        <div className="flex items-center gap-4">
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-2xl font-semibold text-primary-foreground">
-            {b.name.trim().charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{b.name}</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {category && category.value !== "other" ? category.label : "Reservá tu turno"}
-            </p>
-          </div>
+      {/* Portada a lo ancho de la columna (como en las redes) y el logo montado encima. */}
+      <div className="mx-auto w-full max-w-2xl sm:px-4 sm:pt-4">
+        <BusinessCover name={b.name} coverUrl={b.coverUrl} className="aspect-[3/1] sm:rounded-2xl" />
       </div>
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-5">
+        <BusinessLogo name={b.name} logoUrl={b.logoUrl} className="-mt-11 size-22 text-3xl sm:-mt-14 sm:ml-4 sm:size-28 sm:text-4xl" />
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{b.name}</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {category && category.value !== "other" ? category.label : "Reservá tu turno"}
+          </p>
+        </div>
       {b.description && <p className="text-[15px] leading-relaxed text-secondary-foreground">{b.description}</p>}
       {(place || contact || b.mapsUrl) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -147,12 +148,13 @@ function PublicSkeleton() {
   return (
     <div className="animate-pulse" aria-busy="true">
       <div className="border-b bg-card">
-        <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6 pb-5 sm:pt-8">
-          <div className="size-14 rounded-2xl bg-raised" />
-          <div className="flex flex-col gap-2">
-            <div className="h-7 w-52 rounded bg-raised" />
-            <div className="h-4 w-24 rounded bg-inset" />
-          </div>
+        <div className="mx-auto w-full max-w-2xl sm:px-4 sm:pt-4">
+          <div className="aspect-[3/1] bg-inset sm:rounded-2xl" />
+        </div>
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-5">
+          <div className="-mt-11 size-22 rounded-full bg-raised ring-4 ring-card sm:-mt-14 sm:ml-4 sm:size-28" />
+          <div className="h-7 w-52 rounded bg-raised" />
+          <div className="h-4 w-24 rounded bg-inset" />
         </div>
       </div>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-5">

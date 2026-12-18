@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { MediaEditor } from "@/components/business/media-editor";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -178,6 +179,13 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
               )}
             </Field>
           </FieldGroup>
+        </Section>
+
+        <Section
+          title="Logo y portada"
+          description="Lo primero que ven tus clientes en tu página de reservas y en “Mi turno”. Se guarda al subir."
+        >
+          <MediaEditor name={business.name} logoPath={business.logoPath} coverPath={business.coverPath} disabled={!canEdit} />
         </Section>
 
         <Section title="Página de reservas" description="La dirección que compartís para que te reserven.">

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { BusinessCategory } from "@/lib/business/schemas";
+import { mediaUrl } from "@/lib/business/media";
 import type { PriceType } from "@/lib/services/schemas";
 
 export type PublicBusiness = {
@@ -18,6 +19,8 @@ export type PublicBusiness = {
   timezone: string;
   bookingEnabled: boolean;
   maxDays: number;
+  logoUrl: string | null;
+  coverUrl: string | null;
 };
 
 export type PublicService = {
@@ -51,6 +54,8 @@ export const getPublicBusiness = cache(async (slug: string): Promise<PublicBusin
     timezone: b.timezone,
     bookingEnabled: b.booking_enabled,
     maxDays: b.booking_max_days,
+    logoUrl: mediaUrl(b.logo_path),
+    coverUrl: mediaUrl(b.cover_path),
   };
 });
 

@@ -110,7 +110,7 @@ export type Business = {
 };
 
 /**
- * Negocio listo para usar: "Barbería Don Ivan", 2 servicios activos y
+ * Negocio listo para usar: "Barbería El Centro", 2 servicios activos y
  * horario de lunes a sábado (08–12 y 14–19; sábado 09–13).
  * Plan Profesional (todo habilitado), salvo que se pida otro: los negocios nuevos arrancan en Básico
  * y el plan solo se cambia por SQL (la app no lo puede editar). Sin vencimiento, salvo access = "trial".
@@ -125,7 +125,7 @@ export async function createBusiness(
   const slug = `pw-${uid()}`;
   must(
     await owner.client.rpc("create_business", {
-      p_name: "Barbería Don Ivan",
+      p_name: "Barbería El Centro",
       p_slug: slug,
       p_category: "beauty",
       p_whatsapp: "0981 999 000",

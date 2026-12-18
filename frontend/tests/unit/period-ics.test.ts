@@ -65,7 +65,7 @@ describe("archivo de calendario (.ics)", () => {
     time: "10:30",
     durationMinutes: 45,
     timeZone: "America/Asuncion",
-    title: "Corte · Barbería Don Ivan",
+    title: "Corte · Barbería El Centro",
     location: "Av. España 1234, Asunción; PB",
   });
 

@@ -105,7 +105,13 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
 
 ## Página pública de reservas (`/[slug]`) y "Mi turno" (`/t/[token]`)
 
-- Fondo liso `bg-background` (sin resplandor). El negocio va en una **franja blanca** `border-b bg-card` arriba (inicial en cuadrado azul, nombre, rubro, dirección, "Consultar por WhatsApp"); debajo, columna `max-w-2xl`, pensada primero para el celular.
+- Fondo liso `bg-background` (sin resplandor). El negocio va en una **franja blanca** `border-b bg-card` arriba; debajo, columna `max-w-2xl`, pensada primero para el celular.
+- **Encabezado como en las redes** (`components/public/business-hero.tsx`):
+  - `BusinessCover`: portada `aspect-[3/1]` a lo ancho de la columna (a sangre en el celular, `sm:rounded-2xl` con margen en pantalla grande). Sin portada: `bg-primary-soft` + `puntos-marca`, nunca vacía.
+  - `BusinessLogo`: círculo `bg-card ring-4 ring-card` + sombra suave, montado sobre el borde de la portada (`-mt-11 size-22`, `sm:-mt-14 sm:size-28`). Sin logo: la inicial azul sobre `bg-primary-soft` (nada de cuadrado azul relleno).
+  - Debajo: nombre, rubro, dirección y "Consultar por WhatsApp".
+  - "Mi turno" usa solo `BusinessLogo` (`size-14 ring-1 ring-border`) junto al nombre.
+  - Configuración → "Logo y portada": vista previa del encabezado tal como lo ven los clientes + dos bloques `bg-inset/60` (Subir/Cambiar outline + Quitar rojo ghost). Se guarda al subir (no espera al Guardar del formulario). Las imágenes se recortan al centro y se achican en el navegador (logo 400×400, portada 1500×500, WEBP).
 - **Un paso a la vez** (`StepCard` en `components/public/booking-parts.tsx`), cada paso en su tarjeta blanca `rounded-2xl ring-1`, con `StepProgress` arriba ("Paso 2 de 3" + barra de 3 tramos):
   - activo: abierto, número en círculo azul, `ring-primary/30` + sombra azul suave;
   - hecho: una línea con ✓ verde, lo elegido ("Barba · 30 min · ₲ 40.000") y "Cambiar" en azul;
