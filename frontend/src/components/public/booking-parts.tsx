@@ -7,9 +7,19 @@ import { MONTHS_SHORT, WEEKDAYS_LONG, WEEKDAYS_SHORT, weekdayOf } from "@/lib/ti
 /** Piezas compartidas por la reserva online y "Mi turno". */
 
 /** Barra fija abajo: lo elegido + la acción principal. Sólida y con sombra, para que se note. */
-export function BottomBar({ title, subtitle, children }: { title: string; subtitle: React.ReactNode; children: React.ReactNode }) {
+export function BottomBar({
+  title,
+  subtitle,
+  className,
+  children,
+}: {
+  title: string;
+  subtitle: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card shadow-[0_-10px_30px_-14px_rgb(15_23_42/0.25)]">
+    <div className={cn("fixed inset-x-0 bottom-0 z-20 border-t bg-card shadow-[0_-10px_30px_-14px_rgb(15_23_42/0.25)]", className)}>
       <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{title}</p>
@@ -17,6 +27,21 @@ export function BottomBar({ title, subtitle, children }: { title: string; subtit
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Celular: una columna (el negocio va arriba, en el encabezado).
+ * Pantalla grande: columna izquierda fija al bajar (`aside`: el negocio y "Tu reserva") y los pasos a la derecha.
+ */
+export function PublicColumns({ aside, children }: { aside?: React.ReactNode; children: React.ReactNode }) {
+  // Sin columna izquierda: una sola columna centrada también en pantalla grande.
+  if (!aside) return <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-5">{children}</div>;
+  return (
+    <div className="mx-auto grid w-full max-w-2xl gap-4 px-4 pt-5 lg:max-w-6xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-8 lg:px-8 lg:pt-8">
+      <aside className="hidden lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-4">{aside}</aside>
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </div>
   );
 }

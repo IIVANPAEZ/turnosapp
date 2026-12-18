@@ -111,6 +111,17 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
   - `BusinessLogo`: círculo `bg-card ring-4 ring-card` + sombra suave, montado sobre el borde de la portada (`-mt-11 size-22`, `sm:-mt-14 sm:size-28`). Sin logo: la inicial azul sobre `bg-primary-soft` (nada de cuadrado azul relleno).
   - Debajo: nombre, rubro, dirección y "Consultar por WhatsApp".
   - "Mi turno" usa solo `BusinessLogo` (`size-14 ring-1 ring-border`) junto al nombre.
+- **Pantalla grande (`lg`, desde 1024 px)** — `PublicColumns` en `booking-parts.tsx`:
+  - Encabezado y contenido a `max-w-6xl`; portada más baja (`lg:aspect-[4/1]`), logo `size-32` y el nombre a su derecha, alineado abajo.
+  - Dos columnas `5fr | 7fr` (la izquierda ~40 %, nunca una tira angosta; tarjetas `p-6`, texto 15–16 px, botones `h-11`): a la izquierda, fija al bajar (`sticky top-6`), la tarjeta del negocio (descripción, dirección, Cómo llegar y WhatsApp a lo ancho) y **"Tu reserva"** (solo resumen: Servicio / Día y horario, "Todavía no elegiste" en `text-faint`; sin botón). A la derecha, los pasos.
+  - **El botón de cada paso va al final de ese paso**, a lo ancho (`StepAction`): "Continuar" en el paso 2 y "Confirmar reserva" en el 3; nunca al costado. El paso 1 no tiene botón (elegir el servicio ya avanza).
+  - La barra fija de abajo es solo del celular (`lg:hidden`); en pantalla grande la misma acción va al final del paso. Nunca se ven las dos.
+  - En el celular los datos del negocio siguen en el encabezado (`lg:hidden`) y la columna izquierda no existe.
+- **Mapa del local** (`components/public/business-map.tsx`): solo si el negocio cargó su link de Google Maps; el punto exacto sale del link (los cortos se siguen en el servidor, con caché de días) y se inserta el mapa de Google sin clave, `rounded-xl ring-1`, cargado aparte (esqueleto `bg-inset`) y solo al aparecer.
+  - Misma forma en celular y computadora: `aspect-[16/11]`, `rounded-xl ring-1`, con el margen de su columna (nunca de borde a borde).
+  - Computadora: arriba de la dirección en la columna izquierda, se puede mover.
+  - Celular: entre la descripción y la dirección (en Mi turno, dentro de la tarjeta del turno); es vista previa: tocarlo abre Google Maps (moverlo trabaría el deslizar).
+  - Mi turno: a la izquierda "Dónde te atienden" (nombre, dirección, Cómo llegar) y el lugar se oculta de la tarjeta del turno en `lg`. Sin dirección ni mapa: una sola columna centrada.
   - Configuración → "Logo y portada": vista previa del encabezado tal como lo ven los clientes + dos bloques `bg-inset/60` (Subir/Cambiar outline + Quitar rojo ghost). Se guarda al subir (no espera al Guardar del formulario). Las imágenes se recortan al centro y se achican en el navegador (logo 400×400, portada 1500×500, WEBP).
 - **Un paso a la vez** (`StepCard` en `components/public/booking-parts.tsx`), cada paso en su tarjeta blanca `rounded-2xl ring-1`, con `StepProgress` arriba ("Paso 2 de 3" + barra de 3 tramos):
   - activo: abierto, número en círculo azul, `ring-primary/30` + sombra azul suave;

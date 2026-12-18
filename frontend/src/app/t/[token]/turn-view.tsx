@@ -45,7 +45,18 @@ const STATUS_LABEL: Record<ClientTurn["status"], { label: string; tone: Tone }> 
   no_show: { label: "No asistió", tone: "off" },
 };
 
-export function TurnView({ turn, today, maxDays }: { turn: ClientTurn; today: string; maxDays: number }) {
+export function TurnView({
+  turn,
+  today,
+  maxDays,
+  map,
+}: {
+  turn: ClientTurn;
+  today: string;
+  maxDays: number;
+  /** Mapa del local (lo arma el servidor; null si el negocio no cargó su link de Maps). */
+  map?: React.ReactNode;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("view");
   const [done, setDone] = useState<Done>(null);
@@ -134,7 +145,7 @@ export function TurnView({ turn, today, maxDays }: { turn: ClientTurn; today: st
       )}
 
       <section className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-        <TurnSummary turn={turn} />
+        <TurnSummary turn={turn} map={map} />
 
         {active && !past && (
           <div className="flex flex-col gap-3 border-t p-4 sm:p-5">
@@ -293,7 +304,7 @@ function StatusBanner({ turn, done, today, past }: { turn: ClientTurn; done: Don
 }
 
 /** Fecha y hora bien grandes, separadas; abajo servicio, precio y lugar. */
-function TurnSummary({ turn }: { turn: ClientTurn }) {
+function TurnSummary({ turn, map }: { turn: ClientTurn; map?: React.ReactNode }) {
   const off = turn.status === "cancelled" || turn.status === "completed" || turn.status === "no_show";
   return (
     <div className="flex flex-col gap-3 p-4 sm:p-5">
@@ -315,12 +326,14 @@ function TurnSummary({ turn }: { turn: ClientTurn }) {
           {turn.priceType === "from" && "desde "}
           <span className="tabular">{formatPYG(turn.price)}</span>
         </p>
+        {/* En pantalla grande, el lugar va en la columna izquierda ("Dónde te atienden"). */}
         {turn.business.place && (
-          <p className="flex items-center gap-1.5 text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-muted-foreground lg:hidden">
             <MapPin className="size-4 shrink-0 text-faint" /> {turn.business.place}
           </p>
         )}
-        <DirectionsLink href={turn.business.mapsUrl} className="mt-1 self-start" />
+        {map && <div className="mt-1.5 lg:hidden">{map}</div>}
+        <DirectionsLink href={turn.business.mapsUrl} className="mt-1 self-start lg:hidden" />
       </div>
     </div>
   );

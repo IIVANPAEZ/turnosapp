@@ -14,7 +14,7 @@ import { relativeDay, whatsAppLink } from "@/lib/whatsapp";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { BarButton, BottomBar, DateBadge, StepCard, StepProgress, WeekPicker } from "@/components/public/booking-parts";
+import { BarButton, BottomBar, DateBadge, PublicColumns, StepCard, StepProgress, WeekPicker } from "@/components/public/booking-parts";
 
 export type BookingBusiness = {
   name: string;
@@ -31,6 +31,8 @@ type BookingFlowProps = {
   /** "YYYY-MM-DD" de hoy en la zona del negocio */
   today: string;
   maxDays: number;
+  /** Datos del negocio para la columna izquierda en pantalla grande (en el celular van arriba). */
+  aside: React.ReactNode;
 };
 
 type Stage = "pick" | "details" | "done";
@@ -42,7 +44,7 @@ const STORAGE_KEY = "turnosapp:cliente";
 const longDay = (d: string) =>
   `${WEEKDAYS_LONG[weekdayOf(d)]} ${Number(d.slice(8, 10))} de ${MONTHS_LONG[Number(d.slice(5, 7)) - 1]}`;
 
-export function BookingFlow({ business, services, today, maxDays }: BookingFlowProps) {
+export function BookingFlow({ business, services, today, maxDays, aside }: BookingFlowProps) {
   const [stage, setStage] = useState<Stage>("pick");
   const [serviceId, setServiceId] = useState<string | null>(services.length === 1 ? services[0].id : null);
   const service = services.find((s) => s.id === serviceId) ?? null;
@@ -177,15 +179,17 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
 
   if (stage === "done" && booked && service && selectedDay && time) {
     return (
-      <SuccessScreen
-        business={business}
-        booked={booked}
-        service={service}
-        date={selectedDay}
-        time={time}
-        today={today}
-        onRestart={restart}
-      />
+      <PublicColumns aside={aside}>
+        <SuccessScreen
+          business={business}
+          booked={booked}
+          service={service}
+          date={selectedDay}
+          time={time}
+          today={today}
+          onRestart={restart}
+        />
+      </PublicColumns>
     );
   }
 
@@ -195,8 +199,34 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
   const stateOf = (n: number) => (n === current ? "active" : n < current ? "done" : "todo") as "active" | "done" | "todo";
   const labels = ["Elegí el servicio", "Elegí el día y el horario", "Completá tus datos"];
 
+  // La acción principal: en la barra de abajo (celular) o en "Tu reserva" (pantalla grande); solo se ve una.
+  const action = details ? (
+    // key distinta: si fuera el mismo <button>, el toque en "Continuar" lo convertiría en submit
+    // a mitad del click y el navegador enviaría el formulario (¡reservando sin confirmar!).
+    <BarButton key="submit" type="submit" form={FORM_ID} disabled={submitting}>
+      {submitting && <Loader2 className="size-4 animate-spin" />}
+      {submitting ? "Reservando…" : "Confirmar reserva"}
+    </BarButton>
+  ) : (
+    <BarButton key="continue" type="button" disabled={!ready} onClick={() => goTo("details", "paso-3")}>
+      {ready ? "Continuar" : !service || current === 1 ? "Elegí un servicio" : selectedDay ? "Elegí un horario" : "Elegí un día"}
+    </BarButton>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
+    <PublicColumns
+      aside={
+        <>
+          {aside}
+          <ReservationCard
+            service={current >= 2 ? service : null}
+            date={ready ? selectedDay : null}
+            time={ready ? time : null}
+            today={today}
+          />
+        </>
+      }
+    >
       <StepProgress step={current} total={3} label={labels[current - 1]} />
 
       {/* 1. Servicio */}
@@ -364,6 +394,8 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
             </div>
           </div>
         )}
+        {/* Pantalla grande: el botón de cada paso va al final del paso (en el celular, en la barra de abajo). */}
+        {current === 2 && <StepAction>{action}</StepAction>}
       </StepCard>
 
       {/* 3. Tus datos */}
@@ -382,11 +414,13 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
             }}
           />
         )}
+        {details && <StepAction>{action}</StepAction>}
       </StepCard>
 
-      {/* Resumen y acción (fijo abajo) */}
+      {/* Resumen y acción, fijo abajo (en el celular; en pantalla grande va en "Tu reserva"). */}
       {service && current >= 2 && (
         <BottomBar
+          className="lg:hidden"
           title={service.name}
           subtitle={
             ready ? (
@@ -396,21 +430,55 @@ export function BookingFlow({ business, services, today, maxDays }: BookingFlowP
             )
           }
         >
-          {details ? (
-            // key distinta: si fuera el mismo <button>, el toque en "Continuar" lo convertiría en submit
-            // a mitad del click y el navegador enviaría el formulario (¡reservando sin confirmar!).
-            <BarButton key="submit" type="submit" form={FORM_ID} disabled={submitting}>
-              {submitting && <Loader2 className="size-4 animate-spin" />}
-              {submitting ? "Reservando…" : "Confirmar reserva"}
-            </BarButton>
-          ) : (
-            <BarButton key="continue" type="button" disabled={!ready} onClick={() => goTo("details", "paso-3")}>
-              {ready ? "Continuar" : selectedDay ? "Elegí un horario" : "Elegí un día"}
-            </BarButton>
-          )}
+          {action}
         </BottomBar>
       )}
-    </div>
+    </PublicColumns>
+  );
+}
+
+/** Pantalla grande: el botón del paso, a lo ancho al final del paso (en el celular va en la barra de abajo). */
+function StepAction({ children }: { children: React.ReactNode }) {
+  return <div className="mt-5 hidden flex-col lg:flex [&>button]:justify-center">{children}</div>;
+}
+
+/** Pantalla grande: resumen de lo elegido hasta ahora, en la columna izquierda (sin botón: va en cada paso). */
+function ReservationCard({
+  service,
+  date,
+  time,
+  today,
+}: {
+  service: PublicService | null;
+  date: string | null;
+  time: string | null;
+  today: string;
+}) {
+  return (
+    <section aria-label="Tu reserva" className="flex flex-col gap-4 rounded-2xl bg-card p-6 ring-1 ring-border">
+      <h2 className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Tu reserva</h2>
+      <dl className="flex flex-col gap-3.5 text-[15px]">
+        <div>
+          <dt className="text-[13px] text-muted-foreground">Servicio</dt>
+          <dd className={service ? "mt-0.5 font-medium" : "mt-0.5 text-faint"}>
+            {service ? <ServiceSummary service={service} /> : "Todavía no elegiste"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-muted-foreground">Día y horario</dt>
+          <dd className={date && time ? "mt-0.5 font-medium" : "mt-0.5 text-faint"}>
+            {date && time ? (
+              <>
+                {date === today ? "Hoy" : longDay(date)} · <span className="tabular">{time}</span>
+              </>
+            ) : (
+              "Todavía no elegiste"
+            )}
+          </dd>
+        </div>
+      </dl>
+      {/* El botón ocupa todo el ancho de la tarjeta. */}
+    </section>
   );
 }
 

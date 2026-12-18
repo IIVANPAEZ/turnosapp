@@ -378,7 +378,7 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
               ) : (
                 <FieldDescription>
                   En Google Maps buscá tu local, tocá <strong>Compartir</strong> → <strong>Copiar vínculo</strong> y pegalo acá.
-                  Tus clientes van a ver el botón “Cómo llegar”.
+                  Tus clientes van a ver el mapa de tu local y el botón “Cómo llegar”.
                 </FieldDescription>
               )}
             </Field>
