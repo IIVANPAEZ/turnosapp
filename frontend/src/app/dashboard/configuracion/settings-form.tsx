@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { SOCIALS } from "@/lib/business/socials";
 import { MediaEditor } from "@/components/business/media-editor";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,6 +49,9 @@ function toFormValues(b: BusinessSettings) {
     address: b.address ?? "",
     mapsUrl: b.mapsUrl ?? "",
     city: b.city ?? "",
+    instagram: b.instagram ? `@${b.instagram}` : "",
+    tiktok: b.tiktok ? `@${b.tiktok}` : "",
+    facebook: b.facebook ?? "",
     bookingEnabled: b.bookingEnabled,
     bookingMinNotice: b.bookingMinNotice,
     bookingMaxDays: b.bookingMaxDays,
@@ -382,6 +386,30 @@ export function SettingsForm({ business, canEdit, today, plan }: SettingsFormPro
                 </FieldDescription>
               )}
             </Field>
+
+            {/* Redes: aparecen como botones redondos en tu página de reservas. */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              {SOCIALS.map((social) => (
+                <Field key={social.key} data-invalid={!!errors[social.key]}>
+                  <FieldLabel htmlFor={social.key}>
+                    {social.label} <span className="font-normal text-muted-foreground">(opcional)</span>
+                  </FieldLabel>
+                  <Input
+                    id={social.key}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder={social.example}
+                    aria-invalid={!!errors[social.key]}
+                    {...register(social.key)}
+                  />
+                  <FieldError errors={[errors[social.key]]} />
+                </Field>
+              ))}
+            </div>
+            <FieldDescription className="-mt-2">
+              Tu usuario o el link de tu perfil. Aparecen como botones en tu página de reservas.
+            </FieldDescription>
           </FieldGroup>
         </Section>
 

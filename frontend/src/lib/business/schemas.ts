@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { extractMapsUrl, GOOGLE_MAPS_URL_RE } from "./maps";
+import { parseSocialUser, SOCIALS, type SocialKey } from "./socials";
 import type { Database } from "@/lib/supabase/database.types";
 import { TEMPLATE_MAX } from "@/lib/whatsapp";
 import { slugProblem } from "./slug";
@@ -98,6 +99,15 @@ export const CLIENT_CHANGE_OPTIONS = [
 
 const templateField = optionalText(TEMPLATE_MAX);
 
+function socialField(key: SocialKey) {
+  const label = SOCIALS.find((x) => x.key === key)!.label;
+  return z
+    .string()
+    .trim()
+    .max(200)
+    .refine((v) => parseSocialUser(key, v) !== null, { error: `Escribí tu usuario de ${label} (por ejemplo @tunegocio) o pegá el link de tu perfil.` });
+}
+
 export const businessSettingsSchema = z.object({
   name: nameField,
   category: categoryField,
@@ -114,6 +124,10 @@ export const businessSettingsSchema = z.object({
     .refine((v) => v === "" || GOOGLE_MAPS_URL_RE.test(v), {
       error: "Pegá el link que te da Google Maps al tocar Compartir.",
     }),
+  // Redes: "@usuario", "usuario" o el link del perfil (se guarda solo el usuario).
+  instagram: socialField("instagram"),
+  tiktok: socialField("tiktok"),
+  facebook: socialField("facebook"),
   // Mismos límites que los CHECK de la base.
   bookingEnabled: z.boolean(),
   bookingMinNotice: z.number().int().min(0).max(10080),

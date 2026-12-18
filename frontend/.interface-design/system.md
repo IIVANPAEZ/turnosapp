@@ -107,7 +107,7 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
 
 - Fondo liso `bg-background` (sin resplandor). El negocio va en una **franja blanca** `border-b bg-card` arriba; debajo, columna `max-w-2xl`, pensada primero para el celular.
 - **Encabezado como en las redes** (`components/public/business-hero.tsx`):
-  - `BusinessCover`: portada `aspect-[3/1]` a lo ancho de la columna (a sangre en el celular, `sm:rounded-2xl` con margen en pantalla grande). Sin portada: `bg-primary-soft` + `puntos-marca`, nunca vacía.
+  - `BusinessCover`: portada `aspect-[3/1]` a lo ancho de la columna (a sangre en el celular, `sm:rounded-2xl` con margen en pantalla grande). **Sin portada no se muestra ninguna franja** (pedido del usuario): solo logo, nombre y datos; el logo ya no se monta (`ring-1 ring-border`, sin sombra), con `pt-6 lg:pt-8` y en computadora centrado al lado del nombre (`lg:items-center`). `BusinessCover` con `bg-primary-soft` + `puntos-marca` queda solo como respaldo (esqueleto de carga).
   - `BusinessLogo`: círculo `bg-card ring-4 ring-card` + sombra suave, montado sobre el borde de la portada (`-mt-11 size-22`, `sm:-mt-14 sm:size-28`). Sin logo: la inicial azul sobre `bg-primary-soft` (nada de cuadrado azul relleno).
   - Debajo: nombre, rubro, dirección y "Consultar por WhatsApp".
   - "Mi turno" usa solo `BusinessLogo` (`size-14 ring-1 ring-border`) junto al nombre.
@@ -117,22 +117,31 @@ Orden: saludo ("Resumen del día · negocio" en azul + "Buenas tardes, Ivan") co
   - **El botón de cada paso va al final de ese paso**, a lo ancho (`StepAction`): "Continuar" en el paso 2 y "Confirmar reserva" en el 3; nunca al costado. El paso 1 no tiene botón (elegir el servicio ya avanza).
   - La barra fija de abajo es solo del celular (`lg:hidden`); en pantalla grande la misma acción va al final del paso. Nunca se ven las dos.
   - En el celular los datos del negocio siguen en el encabezado (`lg:hidden`) y la columna izquierda no existe.
+- **Horario de atención** (`public_business_hours` + `lib/public/opening-hours.ts`, `components/public/opening-hours.tsx`):
+  - Junto al nombre, `OpenBadge`: punto + "Abierto ahora · hasta las 20:00" en verde, o "Cerrado · abre mañana a las 09:00" en `text-muted-foreground`. Tiene en cuenta los feriados de todo el negocio.
+  - **Semana en una fila** (`WeekStrip`): L M M J V S D en cuadraditos `size-8 rounded-lg bg-inset`; hoy elegido de entrada (`bg-primary`); si se elige otro día, hoy queda con `ring-1 ring-primary/40`; días cerrados en `text-faint`. Debajo, "Hoy · 08:00–12:00 · 14:00–19:00" o "Domingo · Cerrado".
+  - Estado y semana van **juntos debajo del nombre**, en celular y computadora (lo que responde "¿cuándo atienden?"). Encabezado en computadora con `lg:items-start` para que el logo siga montado sobre la portada.
+  - Celular: dirección en su línea y "Cómo llegar" | "WhatsApp" lado a lado (`grid-flow-col`, `h-10`).
+  - La dirección es link a Google Maps cuando hay link (subrayado `decoration-line-strong`, azul al pasar).
+  - **Redes** (`SocialLinks`, columnas `instagram`/`tiktok`/`facebook`, solo el usuario; el link lo arma la app): botones redondos `size-10 rounded-full border bg-card` con íconos de línea neutros (sin colores de marca: un solo acento), debajo de Cómo llegar / WhatsApp. En Configuración, en "Contacto y ubicación", tres campos en fila (aceptan @usuario o el link del perfil).
+  - "Tu reserva" (computadora) va **arriba** de la columna izquierda y aparece recién con un servicio elegido.
+  - Portada en computadora `lg:aspect-[5/1]`.
 - **Mapa del local** (`components/public/business-map.tsx`): solo si el negocio cargó su link de Google Maps; el punto exacto sale del link (los cortos se siguen en el servidor, con caché de días) y se inserta el mapa de Google sin clave, `rounded-xl ring-1`, cargado aparte (esqueleto `bg-inset`) y solo al aparecer.
   - Misma forma en celular y computadora: `aspect-[16/11]`, `rounded-xl ring-1`, con el margen de su columna (nunca de borde a borde).
   - Computadora: arriba de la dirección en la columna izquierda, se puede mover.
   - Celular: entre la descripción y la dirección (en Mi turno, dentro de la tarjeta del turno); es vista previa: tocarlo abre Google Maps (moverlo trabaría el deslizar).
   - Mi turno: a la izquierda "Dónde te atienden" (nombre, dirección, Cómo llegar) y el lugar se oculta de la tarjeta del turno en `lg`. Sin dirección ni mapa: una sola columna centrada.
   - Configuración → "Logo y portada": vista previa del encabezado tal como lo ven los clientes + dos bloques `bg-inset/60` (Subir/Cambiar outline + Quitar rojo ghost). Se guarda al subir (no espera al Guardar del formulario). Las imágenes se recortan al centro y se achican en el navegador (logo 400×400, portada 1500×500, WEBP).
-- **Un paso a la vez** (`StepCard` en `components/public/booking-parts.tsx`), cada paso en su tarjeta blanca `rounded-2xl ring-1`, con `StepProgress` arriba ("Paso 2 de 3" + barra de 3 tramos):
+- **Un paso a la vez** (`StepCard` en `components/public/booking-parts.tsx`), cada paso en su tarjeta blanca `rounded-2xl ring-1`; el número en la tarjeta es el único indicador de pasos (la barra "Paso X de 3" se sacó por repetida; los lectores de pantalla lo oyen con un `sr-only` y `aria-current="step"`):
   - activo: abierto, número en círculo azul, `ring-primary/30` + sombra azul suave;
   - hecho: una línea con ✓ verde, lo elegido ("Barba · 30 min · ₲ 40.000") y "Cambiar" en azul;
   - pendiente: gris, cerrado.
   - Pasos: 1 Servicio · 2 Día y horario (semana + horarios en la misma tarjeta) · 3 Tus datos.
-- **Semana:** flechas `size-10` a los lados del título; 7 celdas con día / número / "N libres" en verde o "lleno"; sin lugar o fuera de rango: número tachado en `text-faint`; elegido relleno azul.
-- **Horarios:** grilla `grid-cols-4 sm:grid-cols-6`, botones `h-11` mono con borde `line-strong`, separados en MAÑANA / TARDE; el elegido relleno azul.
+- **Semana:** flechas `size-10` a los lados del título; 7 celdas con día / número / "N libres" en verde (**naranja si quedan 3 o menos**) o "lleno"; sin lugar o fuera de rango: número tachado en `text-faint`; elegido relleno azul.
+- **Horarios:** grilla `grid-cols-4 sm:grid-cols-6`, botones `h-12 text-base font-semibold tabular` (letra normal, no mono) con borde `line-strong`, separados en MAÑANA / TARDE; el elegido relleno azul.
 - **Barra fija abajo** sólida (`bg-card` + sombra hacia arriba): servicio + resumen, y `BarButton` que **dice lo que falta**: "Elegí un día" / "Elegí un horario" (apagado, `bg-raised`) → "Continuar" → "Confirmar reserva". Botones distintos (`key`) para que el toque en Continuar no envíe el formulario.
-- **Precios** en letra normal `tabular` (la mono no tiene "₲"); horas en mono.
-- **"¡Listo!":** tarjeta con ✓ verde sólido, turno con `DateBadge` y hora mono grande, etiqueta Confirmado / Por confirmar; tarjeta "¿Necesitás cambiar algo?" con botón azul **"Ver mi turno"** (`/t/{token}`); calendario y WhatsApp abajo.
+- **Precios y horas** en letra normal `tabular` (dic 2026: la mono, con los dos puntos separados, se veía "de código"). Única excepción: la hora grande `text-5xl` de Mi turno.
+- **"¡Listo!":** al reservar la página sube hasta esta tarjeta (`#reserva-lista`); ✓ verde sólido, turno con `DateBadge` y hora `text-lg tabular`, sin repetir dirección ni "Cómo llegar" (ya están arriba), etiqueta Confirmado / Por confirmar; tarjeta "¿Necesitás cambiar algo?" con botón azul **"Ver mi turno"** (`/t/{token}`); calendario y WhatsApp abajo.
 - **Mi turno:** `StatusBanner` arriba (azul Por confirmar + qué hacer / verde Confirmado / rojo Cancelado / gris pasado), tarjeta con fecha larga y **hora `text-5xl` mono**, luego "Confirmo que voy" (primario a lo ancho), "Cambiar horario" | "Cancelar turno" lado a lado (secundarios; cancelar en rojo) y el plazo en recuadro `bg-inset` con reloj azul.
   - Cambiar horario: "Tu turno actual" (gris, tachado) ↓ "Nuevo horario" (`bg-primary-soft ring-2 ring-primary`, o punteado vacío) y debajo el selector de semana/horarios.
   - Cancelar: tarjeta blanca con ícono rojo, qué pasa al cancelar, motivo opcional en campo blanco, "Sí, cancelar turno" rojo + "No, mantener mi turno".

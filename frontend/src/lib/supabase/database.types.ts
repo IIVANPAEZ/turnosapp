@@ -199,7 +199,9 @@ export type Database = {
           created_at: string
           currency: string
           description: string | null
+          facebook: string | null
           id: string
+          instagram: string | null
           last_paid_at: string | null
           logo_path: string | null
           maps_url: string | null
@@ -213,6 +215,7 @@ export type Database = {
           plan_requested_at: string | null
           requested_plan: Database["public"]["Enums"]["business_plan"] | null
           slug: string
+          tiktok: string | null
           timezone: string
           updated_at: string
           whatsapp: string | null
@@ -233,7 +236,9 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          facebook?: string | null
           id?: string
+          instagram?: string | null
           last_paid_at?: string | null
           logo_path?: string | null
           maps_url?: string | null
@@ -247,6 +252,7 @@ export type Database = {
           plan_requested_at?: string | null
           requested_plan?: Database["public"]["Enums"]["business_plan"] | null
           slug: string
+          tiktok?: string | null
           timezone?: string
           updated_at?: string
           whatsapp?: string | null
@@ -266,7 +272,9 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          facebook?: string | null
           id?: string
+          instagram?: string | null
           last_paid_at?: string | null
           logo_path?: string | null
           maps_url?: string | null
@@ -280,6 +288,7 @@ export type Database = {
           plan_requested_at?: string | null
           requested_plan?: Database["public"]["Enums"]["business_plan"] | null
           slug?: string
+          tiktok?: string | null
           timezone?: string
           updated_at?: string
           whatsapp?: string | null
@@ -804,14 +813,18 @@ export type Database = {
           city: string
           cover_path: string
           description: string
+          facebook: string
+          instagram: string
           logo_path: string
           maps_url: string
           name: string
           slug: string
+          tiktok: string
           timezone: string
           whatsapp: string
         }[]
       }
+      public_business_hours: { Args: { p_slug: string }; Returns: Json }
       public_services: {
         Args: { p_slug: string }
         Returns: {

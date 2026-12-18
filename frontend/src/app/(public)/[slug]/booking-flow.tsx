@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { DirectionsLink } from "@/components/business/directions-link";
 import Link from "next/link";
-import { AlertCircle, CalendarCheck2, CalendarPlus, Check, ChevronRight, Clock, Loader2, MapPin, MessageCircle } from "lucide-react";
+import { AlertCircle, CalendarCheck2, CalendarPlus, Check, ChevronRight, Clock, Loader2, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDuration, formatPYG } from "@/lib/format";
 import type { PublicService } from "@/lib/public/data";
@@ -14,7 +13,7 @@ import { relativeDay, whatsAppLink } from "@/lib/whatsapp";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { BarButton, BottomBar, DateBadge, PublicColumns, StepCard, StepProgress, WeekPicker } from "@/components/public/booking-parts";
+import { BarButton, BottomBar, DateBadge, PublicColumns, StepCard, WeekPicker } from "@/components/public/booking-parts";
 
 export type BookingBusiness = {
   name: string;
@@ -197,7 +196,6 @@ export function BookingFlow({ business, services, today, maxDays, aside }: Booki
   const details = stage === "details" && !!service && !!selectedDay && !!time;
   const current = details ? 3 : service && !editingService ? 2 : 1;
   const stateOf = (n: number) => (n === current ? "active" : n < current ? "done" : "todo") as "active" | "done" | "todo";
-  const labels = ["Elegí el servicio", "Elegí el día y el horario", "Completá tus datos"];
 
   // La acción principal: en la barra de abajo (celular) o en "Tu reserva" (pantalla grande); solo se ve una.
   const action = details ? (
@@ -217,17 +215,14 @@ export function BookingFlow({ business, services, today, maxDays, aside }: Booki
     <PublicColumns
       aside={
         <>
+          {/* Arriba de todo, a la vista mientras se elige; aparece recién cuando hay algo elegido (vacía no aporta). */}
+          {service && current >= 2 && (
+            <ReservationCard service={service} date={ready ? selectedDay : null} time={ready ? time : null} today={today} />
+          )}
           {aside}
-          <ReservationCard
-            service={current >= 2 ? service : null}
-            date={ready ? selectedDay : null}
-            time={ready ? time : null}
-            today={today}
-          />
         </>
       }
     >
-      <StepProgress step={current} total={3} label={labels[current - 1]} />
 
       {/* 1. Servicio */}
       <StepCard
@@ -296,7 +291,7 @@ export function BookingFlow({ business, services, today, maxDays, aside }: Booki
           selectedDay &&
           time && (
             <>
-              {longDay(selectedDay)} · <span className="font-mono tabular">{time}</span>
+              {longDay(selectedDay)} · <span className="tabular">{time}</span>
             </>
           )
         }
@@ -371,7 +366,7 @@ export function BookingFlow({ business, services, today, maxDays, aside }: Booki
                               }}
                               aria-pressed={time === s}
                               className={cn(
-                                "h-11 rounded-xl border text-[15px] font-medium font-mono tabular transition-colors",
+                                "h-12 rounded-xl border text-base font-semibold tabular transition-colors",
                                 time === s
                                   ? "border-primary bg-primary font-semibold text-primary-foreground"
                                   : "border-line-strong bg-card hover:border-primary/60 hover:bg-primary-soft",
@@ -410,7 +405,7 @@ export function BookingFlow({ business, services, today, maxDays, aside }: Booki
             onSlotLost={onSlotLost}
             onBooked={(b) => {
               setBooked(b);
-              goTo("done");
+              goTo("done", "reserva-lista");
             }}
           />
         )}
@@ -660,7 +655,11 @@ function SuccessScreen({
 
   return (
     <div className="flex flex-col gap-4" aria-live="polite">
-      <section className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 pt-7 pb-6 text-center ring-1 ring-border">
+      {/* La página sube hasta acá al reservar (la dirección y el mapa ya están arriba: no se repiten). */}
+      <section
+        id="reserva-lista"
+        className="flex scroll-mt-4 flex-col items-center gap-3 rounded-2xl bg-card px-5 pt-7 pb-6 text-center ring-1 ring-border"
+      >
         <div className="flex size-14 items-center justify-center rounded-full bg-success text-primary-foreground">
           <Check className="size-7" strokeWidth={3} />
         </div>
@@ -678,7 +677,7 @@ function SuccessScreen({
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{booked.serviceName}</p>
               <p className="mt-0.5 text-sm text-muted-foreground">{longDay(date)}</p>
-              <p className="font-mono text-lg font-semibold tabular">{time}</p>
+              <p className="text-lg font-semibold tabular">{time}</p>
             </div>
             <span
               className={cn(
@@ -694,12 +693,6 @@ function SuccessScreen({
               {formatDuration(booked.durationMinutes)} · {service.priceType === "from" && "desde "}
               <span className="tabular">{formatPYG(service.price)}</span>
             </p>
-            {business.place && (
-              <p className="flex items-center gap-1.5">
-                <MapPin className="size-3.5 shrink-0" /> {business.place}
-              </p>
-            )}
-            <DirectionsLink href={business.mapsUrl} className="mt-1 self-start" />
           </div>
         </div>
       </section>
@@ -766,7 +759,7 @@ function SummaryLine({ service, date, time, today }: { service: PublicService; d
   return (
     <>
       {date === today ? "Hoy" : `${WEEKDAYS_SHORT[weekdayOf(date)]} ${Number(date.slice(8, 10))}`} ·{" "}
-      <span className="font-mono tabular">{time}</span> · {service.priceType === "from" && "desde "}
+      <span className="tabular">{time}</span> · {service.priceType === "from" && "desde "}
       {formatPYG(service.price)}
     </>
   );

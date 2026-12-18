@@ -60,25 +60,6 @@ export function BarButton({ className, ...props }: React.ComponentProps<"button"
   );
 }
 
-/** "Paso 2 de 3" + barra de progreso. */
-export function StepProgress({ step, total, label }: { step: number; total: number; label: string }) {
-  return (
-    <div className="flex flex-col gap-2" aria-live="polite">
-      <p className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="font-semibold text-primary">
-          Paso {step} de {total}
-        </span>
-        <span className="text-muted-foreground">{label}</span>
-      </p>
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }} aria-hidden="true">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={cn("h-1.5 rounded-full", i < step ? "bg-primary" : "bg-raised")} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 type StepState = "active" | "done" | "todo";
 
 /**
@@ -110,6 +91,7 @@ export function StepCard({
   return (
     <section
       id={id}
+      aria-current={state === "active" ? "step" : undefined}
       className={cn(
         "scroll-mt-4 rounded-2xl bg-card ring-1 transition-shadow",
         state === "active" ? "ring-primary/30 shadow-[0_8px_30px_-18px_rgb(30_64_175/0.45)]" : "ring-border",
@@ -129,7 +111,11 @@ export function StepCard({
           {state === "done" ? <Check className="size-4" strokeWidth={3} /> : n}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className={cn("text-base font-semibold", state === "todo" && "text-faint")}>{title}</h2>
+          <h2 className={cn("text-base font-semibold", state === "todo" && "text-faint")}>
+            {/* Para lectores de pantalla (la barra "Paso X de 3" se sacó: el número ya está a la vista). */}
+            <span className="sr-only">Paso {n} de 3{state === "done" ? " (listo)" : ""}: </span>
+            {title}
+          </h2>
           {state === "done" && summary && <p className="truncate text-sm text-muted-foreground">{summary}</p>}
         </div>
         {state === "done" && onEdit && (
@@ -242,7 +228,8 @@ export function WeekPicker({
               <span
                 className={cn(
                   "mt-0.5 text-[10px] leading-tight font-medium whitespace-nowrap",
-                  selected ? "text-primary-foreground" : full ? "text-faint" : "text-success",
+                  // Verde: hay lugar · naranja: quedan pocos (3 o menos) · gris: lleno.
+                  selected ? "text-primary-foreground" : full ? "text-faint" : count && count <= 3 ? "text-warning" : "text-success",
                 )}
                 aria-hidden="true"
               >

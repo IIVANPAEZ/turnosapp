@@ -71,6 +71,10 @@ describe("validaciones de formularios", () => {
       address: "",
       mapsUrl: "",
       city: "",
+      // Redes: opcionales (vacías = sin redes).
+      instagram: "",
+      tiktok: "",
+      facebook: "",
       bookingEnabled: true,
       bookingMinNotice: 30,
       bookingMaxDays: 90,
@@ -79,6 +83,8 @@ describe("validaciones de formularios", () => {
       messages: { confirmation: "", reminder: "Hola {nombre}", rescheduled: "", cancelled: "" },
     };
     expect(businessSettingsSchema.safeParse(base).success).toBe(true);
+    expect(businessSettingsSchema.safeParse({ ...base, instagram: "@barberia.py" }).success).toBe(true);
+    expect(businessSettingsSchema.safeParse({ ...base, instagram: "https://evil.com/x" }).success).toBe(false);
     expect(businessSettingsSchema.safeParse({ ...base, bookingMaxDays: 0 }).success).toBe(false);
     expect(businessSettingsSchema.safeParse({ ...base, bookingMinNotice: 20000 }).success).toBe(false);
     // Link "Mi turno": solo 2, 12 o 24 h · mensajes de hasta 500 caracteres.

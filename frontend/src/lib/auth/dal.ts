@@ -137,6 +137,10 @@ export type BusinessSettings = {
   /** Logo y portada de la página de reservas (bucket business-media). */
   logoPath: string | null;
   coverPath: string | null;
+  /** Redes (solo el nombre de usuario; el link lo arma la app). */
+  instagram: string | null;
+  tiktok: string | null;
+  facebook: string | null;
   city: string | null;
   bookingEnabled: boolean;
   bookingMinNotice: number;
@@ -159,7 +163,7 @@ export const getBusinessSettings = cache(async (): Promise<BusinessSettings | nu
   const { data, error } = await supabase
     .from("businesses")
     .select(
-      "id, name, slug, category, description, whatsapp, address, city, maps_url, logo_path, cover_path, booking_enabled, booking_min_notice_minutes, booking_max_days, booking_auto_confirm, booking_link_shared_at, client_change_min_hours, message_confirmation, message_reminder, message_rescheduled, message_cancelled",
+      "id, name, slug, category, description, whatsapp, address, city, maps_url, logo_path, cover_path, instagram, tiktok, facebook, booking_enabled, booking_min_notice_minutes, booking_max_days, booking_auto_confirm, booking_link_shared_at, client_change_min_hours, message_confirmation, message_reminder, message_rescheduled, message_cancelled",
     )
     .eq("id", current.business.id)
     .single();
@@ -176,6 +180,9 @@ export const getBusinessSettings = cache(async (): Promise<BusinessSettings | nu
     mapsUrl: data.maps_url,
     logoPath: data.logo_path,
     coverPath: data.cover_path,
+    instagram: data.instagram,
+    tiktok: data.tiktok,
+    facebook: data.facebook,
     city: data.city,
     bookingEnabled: data.booking_enabled,
     bookingMinNotice: data.booking_min_notice_minutes,

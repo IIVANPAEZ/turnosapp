@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parseSocialUser, type SocialKey } from "./socials";
 import { redirect } from "next/navigation";
 import { formatGs, parsePaidPlan, paymentQuote, PLAN_LABELS, planFeatures, TRIAL_DAYS, type PaidPlan } from "@/lib/plans";
 import { notifyAdmin } from "@/lib/admin/notify";
@@ -151,6 +152,7 @@ export async function updateBusiness(input: BusinessSettingsInput): Promise<Upda
   const parsed = businessSettingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisá los datos del formulario." };
   const { name, slug, category, description, whatsapp, address, city, mapsUrl } = parsed.data;
+  const social = (key: SocialKey) => parseSocialUser(key, parsed.data[key]) || null;
   const { bookingEnabled, bookingMinNotice, bookingMaxDays, bookingAutoConfirm, clientChangeMinHours } = parsed.data;
   // Un mensaje vacío o igual al de TurnoPy no se guarda: así, si TurnoPy mejora el texto, le llega.
   const custom = (kind: MessageKind) => {
@@ -179,6 +181,9 @@ export async function updateBusiness(input: BusinessSettingsInput): Promise<Upda
       address: address || null,
       maps_url: mapsUrl || null,
       city: city || null,
+      instagram: social("instagram"),
+      tiktok: social("tiktok"),
+      facebook: social("facebook"),
       booking_enabled: bookingEnabled,
       booking_min_notice_minutes: bookingMinNotice,
       booking_max_days: bookingMaxDays,

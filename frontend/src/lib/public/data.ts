@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { BusinessCategory } from "@/lib/business/schemas";
 import { mediaUrl } from "@/lib/business/media";
+import type { HoursData } from "@/lib/public/opening-hours";
 import type { PriceType } from "@/lib/services/schemas";
 
 export type PublicBusiness = {
@@ -21,6 +22,8 @@ export type PublicBusiness = {
   maxDays: number;
   logoUrl: string | null;
   coverUrl: string | null;
+  /** Redes: solo el nombre de usuario (el link lo arma la página). */
+  socials: { instagram: string | null; tiktok: string | null; facebook: string | null };
 };
 
 export type PublicService = {
@@ -56,6 +59,7 @@ export const getPublicBusiness = cache(async (slug: string): Promise<PublicBusin
     maxDays: b.booking_max_days,
     logoUrl: mediaUrl(b.logo_path),
     coverUrl: mediaUrl(b.cover_path),
+    socials: { instagram: b.instagram, tiktok: b.tiktok, facebook: b.facebook },
   };
 });
 
@@ -74,4 +78,18 @@ export const getPublicServices = cache(async (slug: string): Promise<PublicServi
     price: s.price,
     priceType: s.price_type,
   }));
+});
+
+/** Horario de atención (franjas semanales + días cerrados). Vacío si no hay horarios cargados. */
+export const getPublicHours = cache(async (slug: string): Promise<HoursData> => {
+  await connection();
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.rpc("public_business_hours", { p_slug: slug });
+  // El horario es un dato de más: si falla, la página se ve igual (sin "Abierto ahora").
+  if (error) {
+    console.error("[horario] public_business_hours:", error.code, error.message);
+    return { hours: [], closed: [] };
+  }
+  const value = (data ?? {}) as Partial<HoursData>;
+  return { hours: value.hours ?? [], closed: value.closed ?? [] };
 });

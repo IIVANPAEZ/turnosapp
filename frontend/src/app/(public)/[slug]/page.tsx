@@ -9,7 +9,10 @@ import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { BUSINESS_CATEGORIES } from "@/lib/business/schemas";
 import { DirectionsLink } from "@/components/business/directions-link";
-import { getPublicBusiness, getPublicServices, type PublicBusiness } from "@/lib/public/data";
+import { getPublicBusiness, getPublicHours, getPublicServices, type PublicBusiness } from "@/lib/public/data";
+import { openStatus, weekDays, type DayHours, type OpenStatus } from "@/lib/public/opening-hours";
+import { OpenBadge, WeekStrip } from "@/components/public/opening-hours";
+import { SocialLinks } from "@/components/public/social-links";
 import { todayYMD } from "@/lib/time/zone";
 import { whatsAppLink } from "@/lib/whatsapp";
 import { PublicColumns } from "@/components/public/booking-parts";
@@ -66,8 +69,15 @@ async function PublicContent({ params }: Pick<PageProps<"/[slug]">, "params">) {
   const business = await getPublicBusiness(slug);
   if (!business) notFound();
 
-  const services = business.bookingEnabled ? await getPublicServices(slug) : [];
+  const [services, hoursData] = await Promise.all([
+    business.bookingEnabled ? getPublicServices(slug) : Promise.resolve([]),
+    getPublicHours(slug),
+  ]);
   const contact = whatsAppLink(business.whatsapp, `Hola, quería consultar por un turno en ${business.name}.`);
+  // "Abierto ahora" y la semana se calculan con la hora del negocio al momento de la visita.
+  const now = new Date();
+  const status = openStatus(hoursData, now, business.timezone);
+  const week = status ? weekDays(hoursData, now, business.timezone) : null;
 
   // Pantalla grande: los datos del negocio van en la columna izquierda (en el celular, en el encabezado).
   const aside = (
@@ -78,7 +88,7 @@ async function PublicContent({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
   return (
     <>
-      <BusinessHeader business={business} contact={contact} />
+      <BusinessHeader business={business} contact={contact} status={status} week={week} />
 
       {!business.bookingEnabled || services.length === 0 ? (
         <PublicColumns aside={aside}>
@@ -112,27 +122,52 @@ async function PublicContent({ params }: Pick<PageProps<"/[slug]">, "params">) {
   );
 }
 
-function BusinessHeader({ business: b, contact }: { business: PublicBusiness; contact: string | null }) {
+function BusinessHeader({
+  business: b,
+  contact,
+  status,
+  week,
+}: {
+  business: PublicBusiness;
+  contact: string | null;
+  status: OpenStatus | null;
+  week: DayHours[] | null;
+}) {
   const category = BUSINESS_CATEGORIES.find((c) => c.value === b.category);
   return (
     <header className="border-b bg-card">
-      {/* Portada a lo ancho (como en las redes) y el logo montado encima. Más baja en pantalla grande. */}
-      <div className="mx-auto w-full max-w-2xl sm:px-4 sm:pt-4 lg:max-w-6xl lg:px-8 lg:pt-6">
-        <BusinessCover name={b.name} coverUrl={b.coverUrl} className="aspect-[3/1] sm:rounded-2xl lg:aspect-[4/1]" />
-      </div>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-5 lg:max-w-6xl lg:flex-row lg:items-end lg:gap-5 lg:px-8 lg:pb-6">
+      {/* Portada a lo ancho (como en las redes) y el logo montado encima. Más baja en pantalla grande.
+          Sin portada no hay franja: el logo queda apoyado junto al nombre, con su borde fino. */}
+      {b.coverUrl && (
+        <div className="mx-auto w-full max-w-2xl sm:px-4 sm:pt-4 lg:max-w-6xl lg:px-8 lg:pt-6">
+          <BusinessCover name={b.name} coverUrl={b.coverUrl} className="aspect-[3/1] sm:rounded-2xl lg:aspect-[5/1]" />
+        </div>
+      )}
+      {/* lg:items-start: el logo queda montado sobre la portada aunque el bloque del nombre crezca (estado + semana). */}
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-5 lg:max-w-6xl lg:flex-row lg:gap-5 lg:px-8 lg:pb-6",
+          b.coverUrl ? "lg:items-start" : "pt-6 lg:items-center lg:pt-8",
+        )}
+      >
         <BusinessLogo
           name={b.name}
           logoUrl={b.logoUrl}
-          className="-mt-11 size-22 text-3xl sm:-mt-14 sm:ml-4 sm:size-28 sm:text-4xl lg:-mt-16 lg:ml-6 lg:size-32"
+          className={cn(
+            "size-22 text-3xl sm:size-28 sm:text-4xl lg:size-32",
+            b.coverUrl ? "-mt-11 sm:-mt-14 sm:ml-4 lg:-mt-16 lg:ml-6" : "shadow-none ring-1 ring-border",
+          )}
         />
-        <div className="min-w-0 lg:pb-2">
+        <div className={cn("min-w-0", b.coverUrl && "lg:pt-4")}>
           <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{b.name}</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {category && category.value !== "other" ? category.label : "Reservá tu turno"}
           </p>
+          {/* Cuándo atienden: abierto/cerrado y la semana en una fila (mismo lugar en celular y computadora). */}
+          {status && <OpenBadge status={status} className="mt-2" />}
+          {week && <WeekStrip days={week} className="mt-2.5" />}
         </div>
-        {/* Celular: descripción, dirección y botones acá; en pantalla grande van en la columna izquierda. */}
+        {/* Celular: descripción, mapa, dirección, botones y redes; en pantalla grande, columna izquierda. */}
         <div className="lg:hidden">
           <BusinessDetails business={b} contact={contact} />
         </div>
@@ -141,42 +176,62 @@ function BusinessHeader({ business: b, contact }: { business: PublicBusiness; co
   );
 }
 
-/** Descripción, dirección, "Cómo llegar" y WhatsApp. `stacked`: en columna y botones a lo ancho. */
+/**
+ * Descripción, mapa, dirección, "Cómo llegar" y WhatsApp.
+ * `stacked` (columna izquierda): botones a lo ancho, uno debajo del otro.
+ * Celular: los dos botones lado a lado, para no empujar la reserva hacia abajo.
+ */
 function BusinessDetails({ business: b, contact, stacked }: { business: PublicBusiness; contact: string | null; stacked?: boolean }) {
   const place = [b.address, b.city].filter(Boolean).join(" · ");
-  if (!b.description && !place && !contact && !b.mapsUrl) return null;
+  const hasSocials = Object.values(b.socials).some(Boolean);
+  if (!b.description && !place && !contact && !b.mapsUrl && !hasSocials) return null;
+  const whatsapp = contact && (
+    <a
+      href={contact}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-3 text-sm font-medium text-success transition-colors hover:bg-success/20"
+    >
+      <MessageCircle className="size-4" /> {stacked ? "Consultar por WhatsApp" : "WhatsApp"}
+    </a>
+  );
   return (
     <div className={stacked ? "flex flex-col gap-4" : "flex flex-col gap-3"}>
       {b.description && (
         <p className={cn("leading-relaxed text-secondary-foreground", stacked ? "text-base" : "text-[15px]")}>{b.description}</p>
       )}
       <BusinessMap name={b.name} mapsUrl={b.mapsUrl} className="aspect-[16/11]" />
-      {(place || contact || b.mapsUrl) && (
+      {place && (
+        <p className={cn("flex items-start gap-2 text-secondary-foreground", stacked ? "text-[15px]" : "text-sm")}>
+          <MapPin className="mt-0.5 size-4 shrink-0 text-faint" />
+          {/* Con link de Maps, la dirección también lo abre. */}
+          {b.mapsUrl ? (
+            <a
+              href={b.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-line-strong underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
+            >
+              {place}
+            </a>
+          ) : (
+            place
+          )}
+        </p>
+      )}
+      {(b.mapsUrl || contact) && (
         <div
           className={
             stacked
-              ? "flex flex-col gap-2.5 text-[15px] [&>a]:h-11 [&>a]:justify-center [&>a]:text-[15px]"
-              : "flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
+              ? "flex flex-col gap-2.5 [&>a]:h-11 [&>a]:text-[15px]"
+              : "grid auto-cols-fr grid-flow-col gap-2 [&>a]:justify-center"
           }
         >
-          {place && (
-            <span className={stacked ? "mb-1 flex items-start gap-2 text-secondary-foreground" : "flex items-center gap-1.5 text-muted-foreground"}>
-              <MapPin className={stacked ? "mt-0.5 size-4 shrink-0 text-faint" : "size-4 text-faint"} /> {place}
-            </span>
-          )}
-          <DirectionsLink href={b.mapsUrl} />
-          {contact && (
-            <a
-              href={contact}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-3 font-medium text-success transition-colors hover:bg-success/20"
-            >
-              <MessageCircle className="size-4" /> Consultar por WhatsApp
-            </a>
-          )}
+          <DirectionsLink href={b.mapsUrl} className={stacked ? "justify-center" : "h-10 justify-center"} />
+          {whatsapp}
         </div>
       )}
+      <SocialLinks name={b.name} socials={b.socials} />
     </div>
   );
 }
@@ -186,11 +241,11 @@ function PublicSkeleton() {
     <div className="animate-pulse" aria-busy="true">
       <div className="border-b bg-card">
         <div className="mx-auto w-full max-w-2xl sm:px-4 sm:pt-4 lg:max-w-6xl lg:px-8 lg:pt-6">
-          <div className="aspect-[3/1] bg-inset sm:rounded-2xl lg:aspect-[4/1]" />
+          <div className="aspect-[3/1] bg-inset sm:rounded-2xl lg:aspect-[5/1]" />
         </div>
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-5 lg:max-w-6xl lg:flex-row lg:items-end lg:gap-5 lg:px-8 lg:pb-6">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pb-5 lg:max-w-6xl lg:flex-row lg:items-start lg:gap-5 lg:px-8 lg:pb-6">
           <div className="-mt-11 size-22 rounded-full bg-raised ring-4 ring-card sm:-mt-14 sm:ml-4 sm:size-28 lg:-mt-16 lg:ml-6 lg:size-32" />
-          <div className="flex flex-col gap-2 lg:pb-2">
+          <div className="flex flex-col gap-2 lg:pt-4">
             <div className="h-7 w-52 rounded bg-raised" />
             <div className="h-4 w-24 rounded bg-inset" />
           </div>

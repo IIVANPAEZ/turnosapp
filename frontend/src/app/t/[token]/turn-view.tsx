@@ -194,7 +194,7 @@ export function TurnView({
                     Podés {turn.canReschedule ? "cambiar o cancelar" : "cancelar"} desde acá hasta el{" "}
                     <strong className="font-semibold text-foreground">
                       {longDay(turn.changeUntil.date).toLowerCase()} a las{" "}
-                      <span className="font-mono tabular">{turn.changeUntil.time}</span>
+                      <span className="tabular">{turn.changeUntil.time}</span>
                     </strong>
                     .{!turn.canReschedule && " Por ahora el horario no se puede cambiar desde acá: escribile al negocio."}
                   </>
@@ -322,7 +322,7 @@ function TurnSummary({ turn, map }: { turn: ClientTurn; map?: React.ReactNode })
       <div className="flex flex-col gap-1.5 border-t pt-3 text-sm">
         <p className="font-semibold">{turn.serviceName}</p>
         <p className="text-muted-foreground">
-          {formatDuration(turn.durationMinutes)} (hasta las <span className="font-mono tabular">{turn.end}</span>) ·{" "}
+          {formatDuration(turn.durationMinutes)} (hasta las <span className="tabular">{turn.end}</span>) ·{" "}
           {turn.priceType === "from" && "desde "}
           <span className="tabular">{formatPYG(turn.price)}</span>
         </p>
@@ -434,7 +434,7 @@ function SlotRow({
         <p className={cn("text-xs font-semibold tracking-wide uppercase", tone === "old" ? "text-muted-foreground" : "text-primary")}>{label}</p>
         {date && time ? (
           <p className={cn("text-[15px] font-semibold", tone === "old" && "text-muted-foreground line-through decoration-faint")}>
-            {longDay(date)} · <span className="font-mono tabular">{time}</span>
+            {longDay(date)} · <span className="tabular">{time}</span>
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">{placeholder}</p>
@@ -728,7 +728,7 @@ function ReschedulePicker({
                           }}
                           aria-pressed={time === s}
                           className={cn(
-                            "h-11 rounded-xl border text-[15px] font-medium font-mono tabular transition-colors",
+                            "h-12 rounded-xl border text-base font-semibold tabular transition-colors",
                             time === s
                               ? "border-primary bg-primary font-semibold text-primary-foreground"
                               : "border-line-strong bg-card hover:border-primary/60 hover:bg-primary-soft",
@@ -752,12 +752,12 @@ function ReschedulePicker({
           ready ? (
             <>
               Nuevo: {selectedDay === today ? "Hoy" : `${WEEKDAYS_SHORT[weekdayOf(selectedDay!)]} ${Number(selectedDay!.slice(8, 10))}`} ·{" "}
-              <span className="font-mono tabular">{time}</span>
+              <span className="tabular">{time}</span>
             </>
           ) : (
             <>
               Ahora: {WEEKDAYS_SHORT[weekdayOf(turn.date)]} {Number(turn.date.slice(8, 10))} ·{" "}
-              <span className="font-mono tabular">{turn.start}</span>
+              <span className="tabular">{turn.start}</span>
             </>
           )
         }
