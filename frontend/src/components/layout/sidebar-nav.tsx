@@ -2,15 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dashboardNav, findActiveItem } from "@/lib/navigation";
 
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+/** Solo para quien administra TurnoPy: va en Cuenta, debajo de Configuración. */
+const ADMIN_ITEM = { href: "/admin", label: "Administración", icon: ShieldCheck };
+
+export function SidebarNav({ onNavigate, admin }: { onNavigate?: () => void; admin?: boolean }) {
   const active = findActiveItem(usePathname());
+  const sections = admin
+    ? dashboardNav.map((s) => (s.label === "Cuenta" ? { ...s, items: [...s.items, ADMIN_ITEM] } : s))
+    : dashboardNav;
 
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-3">
-      {dashboardNav.map((section) => (
+      {sections.map((section) => (
         <div key={section.label}>
           <p className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-[0.1em] text-sidebar-muted uppercase">
             {section.label}

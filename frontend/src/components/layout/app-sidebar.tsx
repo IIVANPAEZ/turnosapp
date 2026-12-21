@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getCurrentBusiness } from "@/lib/auth/dal";
+import { getCurrentBusiness, isPlatformAdmin } from "@/lib/auth/dal";
 import { Brand } from "./brand";
 import { SidebarNav } from "./sidebar-nav";
 import { SignOutButton } from "./sign-out-button";
@@ -18,7 +18,9 @@ export function AppSidebar() {
           }
         />
       </div>
-      <SidebarNav />
+      <Suspense fallback={<SidebarNav />}>
+        <NavWithAdmin />
+      </Suspense>
       <SignOutButton />
     </aside>
   );
@@ -27,4 +29,9 @@ export function AppSidebar() {
 async function BusinessName() {
   const current = await getCurrentBusiness();
   return <>{current?.business.name ?? "Gestión de turnos"}</>;
+}
+
+/** El menú, con Administración si el usuario administra TurnoPy. */
+async function NavWithAdmin() {
+  return <SidebarNav admin={await isPlatformAdmin()} />;
 }

@@ -37,8 +37,11 @@ type TodayPanelProps = {
   dateLabel: string;
   timeZone: string;
   hours: HoursInfo;
-  /** Muestra con hora fija (minutos desde medianoche) y sin acciones reales. */
-  demo?: { nowMinutes: number };
+  /**
+   * Muestra con hora fija (minutos desde medianoche) y sin acciones reales.
+   * `tab`: pestaña elegida desde afuera (la muestra animada de la landing); `onTabChange`: la persona tocó una.
+   */
+  demo?: { nowMinutes: number; tab?: TabKey; onTabChange?: (tab: TabKey) => void };
   /** Tocar un turno (abre su detalle). */
   onOpen?: (id: string) => void;
   /** Iniciar / No vino. Devuelve un error si no se pudo. */
@@ -52,7 +55,7 @@ type TodayPanelProps = {
   className?: string;
 };
 
-type TabKey = "now" | "upcoming" | "done";
+export type TabKey = "now" | "upcoming" | "done";
 
 function toMinutes(hhmm: string) {
   return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -129,7 +132,7 @@ export function TodayPanel({
 
   // Pestaña automática: "En curso" si hay alguien, si no "Próximos". El usuario puede cambiarla.
   const [chosen, setChosen] = useState<TabKey | null>(null);
-  const tab: TabKey = chosen ?? (inProgress.length ? "now" : "upcoming");
+  const tab: TabKey = demo?.tab ?? chosen ?? (inProgress.length ? "now" : "upcoming");
 
   const nextUp = upcoming[0];
   const openNow = hours.open.some((r) => now >= 0 && toMinutes(r.start) <= now && now < toMinutes(r.end));
@@ -180,7 +183,7 @@ export function TodayPanel({
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setChosen(v as TabKey)} className="mt-3 gap-0">
+      <Tabs value={tab} onValueChange={(v) => (setChosen(v as TabKey), demo?.onTabChange?.(v as TabKey))} className="mt-3 gap-0">
         {/* Pestañas livianas: texto con una línea debajo de la elegida (se desliza al cambiar). */}
         {/* En la compu la línea de abajo la pone la franja de títulos de la tabla. */}
         <TabsPrimitive.List className="relative flex justify-center gap-8 border-b px-4 @2xl:border-b-0 @2xl:px-6">
@@ -216,7 +219,10 @@ export function TodayPanel({
                     extra={
                       <div className="flex flex-col gap-1">
                         <div className="h-1 overflow-hidden rounded-full bg-primary/15">
-                          <div className="h-full rounded-full bg-primary" style={{ width: `${(elapsed / totalMin) * 100}%` }} />
+                          <div
+                            className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                            style={{ width: `${(elapsed / totalMin) * 100}%` }}
+                          />
                         </div>
                         <p className={cn("text-xs", over ? "font-medium text-warning" : "text-muted-foreground")}>
                           {now < toMinutes(a.start)

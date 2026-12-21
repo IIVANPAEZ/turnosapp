@@ -4,7 +4,6 @@ import {
   BarChart3,
   Briefcase,
   CalendarDays,
-  CalendarX2,
   Check,
   Clock,
   Copy,
@@ -23,9 +22,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ChatReplay, Gains, OrderedDay, StepLine, StepReveal } from "@/components/landing/motion";
+import { BookingSample, ClientRecordSample, ManageSample, ReminderSample } from "@/components/landing/feature-samples";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { BASIC_MONTHLY_LIMIT } from "@/lib/plans";
-import { DEFAULT_TEMPLATES, turnLinkLine, whatsAppLink } from "@/lib/whatsapp";
+import { whatsAppLink } from "@/lib/whatsapp";
 
 /* Secciones de la página de inicio (debajo de la portada). Muestras hechas con los textos reales de la app. */
 
@@ -115,7 +116,7 @@ const GAINS = ["Reservan solos desde tu link", "El día ordenado en tu panel", "
 export function BeforeAfter() {
   return (
     <section aria-labelledby="antes-despues" className="border-b">
-      <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <SectionTitle
           id="antes-despues"
           title="Del ida y vuelta por WhatsApp a una agenda ordenada"
@@ -125,22 +126,7 @@ export function BeforeAfter() {
           {/* Antes */}
           <div className="flex flex-col rounded-3xl bg-card p-6 ring-1 ring-border sm:p-8">
             <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Sin TurnoPy</p>
-            <div className="mt-5 flex flex-col gap-2 rounded-2xl bg-inset p-4" aria-hidden="true">
-              {CHAT.map((m) => (
-                <span
-                  key={m.text}
-                  className={cn(
-                    "max-w-[80%] rounded-xl px-3 py-1.5 text-sm shadow-sm",
-                    m.mine ? "ml-auto rounded-tr-sm bg-[#d9fdd3] text-[#111b21]" : "mr-auto rounded-tl-sm bg-card",
-                  )}
-                >
-                  {m.text}
-                </span>
-              ))}
-              <span className="mt-1 self-center rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning">
-                Nunca confirmó · el turno quedó vacío
-              </span>
-            </div>
+            <ChatReplay messages={CHAT} ending="Nunca confirmó · el turno quedó vacío" />
             <ul className="mt-6 flex flex-col gap-2.5">
               {PAINS.map((t) => (
                 <li key={t} className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -171,36 +157,10 @@ export function BeforeAfter() {
                 </span>
                 <span className="py-2 text-muted-foreground">Atendidos</span>
               </div>
-              <ul className="divide-y">
-                {DAY.map((a) => (
-                  <li key={a.time} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
-                    <span className="leading-tight">
-                      <span className="block text-sm font-semibold tabular-nums">{a.time}</span>
-                      <span className={cn("block text-[11px]", a.when === "en 20 min" ? "text-primary" : "text-muted-foreground")}>
-                        {a.when}
-                      </span>
-                    </span>
-                    <span className="min-w-0 leading-tight">
-                      <span className="block truncate text-sm font-semibold">{a.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{a.service}</span>
-                    </span>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", DAY_CHIP[a.status].className)}>
-                      {DAY_CHIP[a.status].label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              {/* Llegan desordenados y se acomodan solos por hora. */}
+              <OrderedDay rows={DAY.map((a) => ({ ...a, chip: DAY_CHIP[a.status] }))} scrambled={[2, 0, 3, 1]} />
             </div>
-            <ul className="mt-6 flex flex-col gap-2.5">
-              {GAINS.map((t) => (
-                <li key={t} className="flex items-center gap-2.5 text-sm font-medium">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="size-3" strokeWidth={3} aria-hidden="true" />
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ul>
+            <Gains items={GAINS} />
           </div>
         </div>
       </div>
@@ -292,7 +252,7 @@ const STEPS = [
 export function HowItWorks() {
   return (
     <section aria-labelledby="como-funciona" className="border-b">
-      <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <SectionTitle
           id="como-funciona"
           title="Empezás a recibir reservas en minutos"
@@ -300,19 +260,19 @@ export function HowItWorks() {
         />
         <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="relative flex flex-col gap-3">
+            <StepReveal key={s.title} index={i} className="relative flex flex-col gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums">
                   {i + 1}
                 </span>
-                {i < STEPS.length - 1 && <span className="hidden h-px flex-1 bg-line-strong md:block" aria-hidden="true" />}
+                {i < STEPS.length - 1 && <StepLine index={i} />}
               </div>
               <h3 className="text-lg font-semibold tracking-tight">{s.title}</h3>
               <p className="text-sm text-muted-foreground sm:text-base">{s.detail}</p>
               <div className="panel-muestra mt-2 rounded-2xl p-4 ring-1 ring-primary/10" aria-hidden="true">
                 {s.sample}
               </div>
-            </li>
+            </StepReveal>
           ))}
         </ol>
       </div>
@@ -323,144 +283,6 @@ export function HowItWorks() {
 // -----------------------------------------------------------------------------
 // Funciones: tres principales con su muestra, y el resto en una grilla
 // -----------------------------------------------------------------------------
-
-/** Muestra de la página de reservas del cliente. */
-function BookingSample() {
-  const slots = ["08:00", "08:30", "09:00", "10:30", "11:00", "14:00", "15:30", "16:00"];
-  return (
-    <div className="rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <p className="text-xs text-muted-foreground">turno-py.com/barberia-el-centro</p>
-      <p className="mt-1 font-semibold">Barbería El Centro</p>
-      <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-soft px-3 py-2.5 ring-1 ring-primary/30">
-        <span className="text-sm font-medium">Corte y barba</span>
-        <span className="text-xs text-muted-foreground tabular-nums">45 min · Gs. 70.000</span>
-      </div>
-      <div className="mt-4 flex gap-1.5">
-        {["Lun 14", "Mar 15", "Mié 16", "Jue 17"].map((d, i) => (
-          <span
-            key={d}
-            className={cn(
-              "flex-1 rounded-lg py-2 text-center text-xs",
-              i === 1 ? "bg-primary font-medium text-primary-foreground" : "bg-inset text-muted-foreground",
-            )}
-          >
-            {d}
-          </span>
-        ))}
-      </div>
-      <div className="mt-3 grid grid-cols-4 gap-1.5">
-        {slots.map((t) => (
-          <span
-            key={t}
-            className={cn(
-              "rounded-lg py-1.5 text-center text-xs font-medium tabular-nums ring-1",
-              t === "10:30" ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border",
-            )}
-          >
-            {t}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Muestra del recordatorio por WhatsApp (el texto que usa la app). */
-function ReminderSample() {
-  const text = DEFAULT_TEMPLATES.reminder
-    .replace("{nombre}", "Carlos")
-    .replace("{servicio}", "Barba")
-    .replace("{dia}", "mañana")
-    .replace("{hora}", "10:30")
-    .replace("{negocio}", "Barbería El Centro");
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-[#e9efe6] p-5 ring-1 ring-border" aria-hidden="true">
-      <div className="flex items-center gap-2.5">
-        <span className="flex size-8 items-center justify-center rounded-full bg-raised text-xs font-semibold text-muted-foreground">
-          CD
-        </span>
-        <span className="text-sm font-medium">Carlos Duarte</span>
-      </div>
-      <div className="ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-sm text-[#111b21] shadow-sm">
-        {text}
-        <span className="mt-2 block text-[#3b4a54]">{turnLinkLine("turno-py.com/t/…")}</span>
-        <span className="mt-1 block text-right text-[10px] text-[#667781]">18:02 ✓✓</span>
-      </div>
-      <div className="max-w-[60%] rounded-xl rounded-tl-sm bg-card px-3 py-2 text-sm text-[#111b21] shadow-sm">
-        ¡Gracias! Ahí estoy 👍
-        <span className="mt-1 block text-right text-[10px] text-[#667781]">18:05</span>
-      </div>
-    </div>
-  );
-}
-
-/** Muestra de "Mi turno": lo que ve el cliente en su link. */
-function ManageSample() {
-  return (
-    <div className="rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <p className="text-xs text-muted-foreground">Tu turno en Barbería El Centro</p>
-      <p className="mt-1 text-lg font-semibold">Martes 15 · 10:30</p>
-      <p className="text-sm text-muted-foreground">Barba · 30 min</p>
-      <span className="mt-3 inline-flex rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
-        Por confirmar
-      </span>
-      <div className="mt-4 flex flex-col gap-2">
-        <span className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-medium text-primary-foreground">
-          <Check className="size-4" /> Confirmo que voy
-        </span>
-        <div className="grid grid-cols-2 gap-2">
-          <span className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-inset text-sm font-medium">
-            <Clock className="size-4" /> Cambiar
-          </span>
-          <span className="flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-destructive ring-1 ring-border">
-            <CalendarX2 className="size-4" /> Cancelar
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Muestra de la ficha del cliente: "Para tener en cuenta" y qué se hizo en cada visita (Profesional). */
-function ClientRecordSample() {
-  const visits = [
-    { day: "8", weekday: "mar", service: "Limpieza", note: "Limpieza completa. Volver en 6 meses para control." },
-    { day: "12", weekday: "jue", service: "Consulta", note: "Dolor en una muela de abajo. Se pidió radiografía." },
-  ];
-  return (
-    <div className="overflow-hidden rounded-2xl bg-card shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <div className="px-5 pt-4 pb-3">
-        <p className="text-lg font-semibold">Sofía Ramírez</p>
-        <p className="text-xs text-muted-foreground tabular-nums">0981 900 003 · 6 visitas · última 8 dic</p>
-      </div>
-      <div className="border-y bg-inset/50 px-5 py-2.5">
-        <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">Para tener en cuenta</p>
-        <p className="text-sm">Alérgica a la penicilina. Prefiere la tarde.</p>
-      </div>
-      <ol className="flex flex-col gap-3 px-5 py-4">
-        {visits.map((v, i) => (
-          <li key={v.day} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3">
-            <span className="pt-0.5 text-center leading-none">
-              <span className="block font-heading text-lg font-semibold tabular-nums">{v.day}</span>
-              <span className="mt-1 block text-[10px] text-faint uppercase">{v.weekday}</span>
-            </span>
-            <div className={cn("relative border-l pl-4", i === visits.length - 1 && "border-transparent")}>
-              <span className="absolute top-1.5 -left-[5px] size-2.5 rounded-full bg-primary ring-4 ring-card" />
-              <p className="flex items-center justify-between gap-2 text-sm font-medium">
-                {v.service}
-                <span className="rounded-full bg-raised px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">Finalizado</span>
-              </p>
-              <div className="mt-1.5 rounded-lg border-l-2 border-primary/40 bg-inset/70 px-3 py-1.5">
-                <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">Qué se hizo</p>
-                <p className="text-xs leading-relaxed">{v.note}</p>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
 
 const MAIN_FEATURES = [
   {

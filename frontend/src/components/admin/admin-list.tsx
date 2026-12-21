@@ -157,11 +157,27 @@ export function AdminList({
               {query ? `Ningún negocio coincide con “${query}”.` : "No hay negocios en este grupo."}
             </p>
           ) : (
-            <ul aria-label="Todos los negocios" className="divide-y rounded-2xl bg-card ring-1 ring-border">
-              {listed.map((r) => (
-                <BusinessItem key={r.id} row={r} />
-              ))}
-            </ul>
+            <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+              {/* Títulos de las columnas (en el celular cada dato lleva su rótulo). */}
+              <div
+                aria-hidden="true"
+                className={cn(
+                  ROW_GRID,
+                  "hidden border-b bg-inset/60 px-5 py-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:grid",
+                )}
+              >
+                <span>Negocio</span>
+                <span>Dueño</span>
+                <span>Plan</span>
+                <span>Uso</span>
+                <span>Acciones</span>
+              </div>
+              <ul aria-label="Todos los negocios" className="divide-y">
+                {listed.map((r) => (
+                  <BusinessItem key={r.id} row={r} />
+                ))}
+              </ul>
+            </div>
           )}
         </TabsContent>
 
@@ -303,38 +319,60 @@ function PaymentItem({ payment: p }: { payment: AdminPaymentRow }) {
 
 function PendingCard({ row }: { row: AdminRow }) {
   const p = row.pending!;
+  // Qué pide, cuánto hay que cobrarle y cómo está hoy, cada cosa con su nombre.
+  const facts: { label: string; value: React.ReactNode }[] =
+    p.kind === "diferencia"
+      ? [
+          { label: "Pide", value: <>{row.planLabel} → {p.planLabel}</> },
+          { label: "A cobrar", value: <>Diferencia: {p.amount}</> },
+          { label: "Vencimiento", value: <>Sigue el {p.until}</> },
+        ]
+      : p.kind === "al-vencer"
+        ? [
+            { label: "Pide", value: <>{row.planLabel} → {p.planLabel}</> },
+            { label: "A cobrar", value: <>{p.amount} por mes</> },
+            { label: "Cuándo", value: <>Al vencer, el {p.until}</> },
+          ]
+        : [
+            { label: "Pide", value: <>Plan {p.planLabel}</> },
+            { label: "A cobrar", value: <>{p.amount} por mes</> },
+            { label: "Ahora", value: row.status.label },
+          ];
   return (
-    <li className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-warning/40" aria-label={`Pago pendiente de ${row.name}`}>
-      <div className="flex items-start justify-between gap-3">
-        <BusinessName row={row} />
+    <li className="flex flex-col rounded-2xl bg-card ring-1 ring-warning/40" aria-label={`Pago pendiente de ${row.name}`}>
+      <div className="flex items-start justify-between gap-3 px-5 pt-4">
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{row.name}</p>
+          <a
+            href={`/${row.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`/${row.slug}`}
+            className="block truncate text-sm text-muted-foreground hover:text-foreground hover:underline"
+          >
+            /{row.slug}
+          </a>
+        </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning">
           <Clock className="size-3" aria-hidden="true" />
-          {p.since ? `Desde el ${p.since}` : "Pendiente"}
+          {p.since ? `Pidió el ${p.since}` : "Pendiente"}
         </span>
       </div>
 
-      <p className="text-sm">
-        {p.kind === "diferencia" ? (
-          <>
-            Pasa de <span className="font-semibold">{row.planLabel}</span> a{" "}
-            <span className="font-semibold">{p.planLabel}</span>. Diferencia:{" "}
-            <span className="font-semibold">{p.amount}</span> (mantiene el vencimiento del {p.until}).
-          </>
-        ) : p.kind === "al-vencer" ? (
-          <>
-            Baja de <span className="font-semibold">{row.planLabel}</span> a{" "}
-            <span className="font-semibold">{p.planLabel}</span> ({p.amount}). Confirmalo cuando te pague, al vencer el{" "}
-            {p.until}.
-          </>
-        ) : (
-          <>
-            Pidió el plan <span className="font-semibold">{p.planLabel}</span>:{" "}
-            <span className="font-semibold">{p.amount}</span> por mes. Ahora: {row.status.label.toLowerCase()}.
-          </>
-        )}
-      </p>
+      <dl className="mx-5 mt-3 grid grid-cols-3 gap-3 rounded-xl bg-inset/70 px-4 py-3">
+        {facts.map((f) => (
+          <div key={f.label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{f.label}</dt>
+            <dd className="text-sm font-semibold">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="mx-5 mt-3">
+        <Owner row={row} />
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2 border-t px-5 py-3">
         {p.kind === "diferencia" ? (
           <>
             <ActionButton
@@ -353,32 +391,105 @@ function PendingCard({ row }: { row: AdminRow }) {
   );
 }
 
+/** Dueño: nombre, correo y botón de WhatsApp (en la lista y en los pagos pendientes). */
+function Owner({ row }: { row: AdminRow }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{row.ownerName ?? row.ownerEmail ?? "—"}</p>
+        {row.ownerName && row.ownerEmail && (
+          <p className="truncate text-xs text-muted-foreground" title={row.ownerEmail}>
+            {row.ownerEmail}
+          </p>
+        )}
+      </div>
+      {row.whatsappHref && (
+        <a
+          href={row.whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`WhatsApp de ${row.ownerName ?? row.name}`}
+          title="Escribir por WhatsApp"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success-soft text-success transition-colors hover:bg-success/15"
+        >
+          <MessageCircle className="size-4" aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** Columnas de la lista de negocios: negocio · dueño · plan · uso · acciones. */
+const ROW_GRID = "md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_11rem_minmax(0,1fr)_13rem] md:items-center md:gap-6";
+
+/** Rótulo de un dato: solo en el celular (en pantalla grande lo dice el título de la columna). */
+function CellLabel({ children }: { children: React.ReactNode }) {
+  return <span className="mb-0.5 block text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:hidden">{children}</span>;
+}
+
 function BusinessItem({ row }: { row: AdminRow }) {
   const [editing, setEditing] = useState(false);
+  const u = row.usage;
   return (
-    <li className="flex flex-col gap-3 px-5 py-4" aria-label={row.name}>
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <BusinessName row={row} />
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full bg-raised px-2.5 py-0.5 font-medium">{row.planLabel}</span>
-            <span className={cn("rounded-full px-2.5 py-0.5 font-medium", TONES[row.status.tone])}>{row.status.label}</span>
-            {row.pending && (
-              <span className="rounded-full bg-warning-soft px-2.5 py-0.5 font-medium text-warning">
-                Pidió {row.pending.planLabel}
-              </span>
-            )}
-          </div>
-          <Usage usage={row.usage} />
+    <li className="flex flex-col gap-4 px-5 py-4" aria-label={row.name}>
+      <div className={cn("grid grid-cols-2 gap-x-4 gap-y-3", ROW_GRID)}>
+        {/* Negocio: nombre y su página */}
+        <div className="col-span-2 min-w-0 md:col-span-1">
+          <p className="truncate font-semibold">{row.name}</p>
+          <a
+            href={`/${row.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`/${row.slug}`}
+            className="block truncate text-sm text-muted-foreground hover:text-foreground hover:underline"
+          >
+            /{row.slug}
+          </a>
         </div>
-        <div className="flex flex-wrap gap-2 md:justify-end">
-          {row.canExtend && <ActionButton label="+7 días" run={() => extendAccess(row.id, 7)} />}
+
+        {/* Dueño: nombre, correo y WhatsApp */}
+        <div className="col-span-2 min-w-0 md:col-span-1">
+          <CellLabel>Dueño</CellLabel>
+          <Owner row={row} />
+        </div>
+
+        {/* Plan y vencimiento */}
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <CellLabel>Plan</CellLabel>
+          <span className="text-sm font-medium">{row.planLabel}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", TONES[row.status.tone])}>{row.status.label}</span>
+          {row.pending && (
+            <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-warning">Pidió {row.pending.planLabel} · sin pagar</span>
+          )}
+        </div>
+
+        {/* Uso: turnos del último mes primero (lo que dice si lo usa) */}
+        <div className="min-w-0">
+          <CellLabel>Uso</CellLabel>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
+            <dt className="text-muted-foreground">Turnos en 30 días</dt>
+            <dd className="font-semibold tabular-nums">
+              {u.last30}
+              {u.online30 > 0 && <span className="font-normal text-muted-foreground"> ({u.online30} online)</span>}
+            </dd>
+            <dt className="text-muted-foreground">Turnos en total</dt>
+            <dd className="tabular-nums">{u.total}</dd>
+            <dt className="text-muted-foreground">Servicios</dt>
+            <dd className={cn("tabular-nums", u.services === 0 && "text-warning")}>{u.services === 0 ? "Ninguno" : u.services}</dd>
+            <dt className="text-muted-foreground">Última entrada</dt>
+            <dd className={cn(u.lastSeen === "nunca" && "text-warning")}>{u.lastSeen === "nunca" ? "Nunca" : u.lastSeen}</dd>
+          </dl>
+        </div>
+
+        {/* Acciones */}
+        <div className="col-span-2 flex flex-wrap items-start gap-2 md:col-span-1 md:flex-col md:items-stretch">
+          {row.canExtend && <ActionButton label="+7 días de prueba" run={() => extendAccess(row.id, 7)} />}
           <ActionButton
-            label={row.renewAmount ? `Registrar pago de 1 mes · ${row.renewAmount}` : "Registrar pago de 1 mes"}
+            label={row.renewAmount ? `Pagó 1 mes · ${row.renewAmount}` : "Pagó 1 mes"}
             run={() => confirmPayment(row.id, "mes")}
           />
           <Button type="button" size="sm" variant="ghost" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
-            {editing ? "Cerrar" : "Editar"}
+            {editing ? "Cerrar" : "Editar plan"}
           </Button>
         </div>
       </div>
@@ -398,7 +509,7 @@ function EditBusiness({ row, onDone }: { row: AdminRow; onDone: () => void }) {
   return (
     <form
       aria-label={`Editar ${row.name}`}
-      className="flex flex-col gap-3 rounded-xl bg-raised/60 p-4 sm:flex-row sm:flex-wrap sm:items-end"
+      className="flex flex-col gap-4 rounded-xl bg-inset p-4 ring-1 ring-border/60"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
@@ -409,89 +520,64 @@ function EditBusiness({ row, onDone }: { row: AdminRow; onDone: () => void }) {
         });
       }}
     >
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Plan</span>
-        <select
-          value={plan}
-          onChange={(e) => setPlan(e.target.value as Plan)}
-          className="h-9 rounded-md border bg-card px-2 text-sm"
-        >
-          {(Object.keys(PLAN_LABELS) as Plan[]).map((p) => (
-            <option key={p} value={p}>
-              {PLAN_LABELS[p]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Vence el</span>
-        <Input
-          type="date"
-          value={until}
-          disabled={noExpiry}
-          required={!noExpiry}
-          onChange={(e) => setUntil(e.target.value)}
-          className="h-9 w-44 bg-card"
-        />
-      </label>
-      <label className="flex h-9 items-center gap-2 text-sm">
-        <input type="checkbox" checked={noExpiry} onChange={(e) => setNoExpiry(e.target.checked)} className="size-4" />
-        Sin vencimiento
-      </label>
-      <div className="flex gap-2 sm:ml-auto">
+      <div>
+        <p className="text-sm font-medium">Cambiar el plan a mano</p>
+        <p className="text-xs text-muted-foreground">
+          Para regalar días, corregir un error o dar un plan sin cobrar. No queda anotado como pago.
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,16rem)] sm:items-start">
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Plan</span>
+          <select
+            value={plan}
+            onChange={(e) => setPlan(e.target.value as Plan)}
+            className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm"
+          >
+            {(Object.keys(PLAN_LABELS) as Plan[]).map((p) => (
+              <option key={p} value={p}>
+                {PLAN_LABELS[p]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-col gap-1.5 text-sm">
+          <label htmlFor={`vence-${row.id}`} className="font-medium">
+            Vence el
+          </label>
+          <Input
+            id={`vence-${row.id}`}
+            type="date"
+            value={until}
+            disabled={noExpiry}
+            required={!noExpiry}
+            onChange={(e) => setUntil(e.target.value)}
+            className="h-10 bg-card"
+          />
+          <label className="mt-1 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={noExpiry} onChange={(e) => setNoExpiry(e.target.checked)} className="size-4 accent-primary" />
+            Sin vencimiento
+          </label>
+          <p className="text-xs text-muted-foreground">Nunca vence: no le aparece la prueba ni el aviso de pagar.</p>
+        </div>
+      </div>
+      <p className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground ring-1 ring-border/60">
+        ¿Te pagó? Usá <span className="font-medium text-foreground">Pagó 1 mes</span>: suma un mes y lo anota en Pagos.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2 border-t pt-3">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancelar
         </Button>
         <Button type="submit" size="sm" disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />} Guardar
+          {pending && <Loader2 className="animate-spin" />} Guardar cambios
         </Button>
       </div>
-      <p className="w-full text-xs text-muted-foreground">
-        No anota un pago: para cobrar usá “Registrar pago”. Sin vencimiento no le aparece la prueba ni el aviso de vencer.
-      </p>
-      {error && (
-        <p role="alert" className="w-full text-sm text-destructive">
-          {error}
-        </p>
-      )}
     </form>
-  );
-}
-
-function Usage({ usage: u }: { usage: AdminRow["usage"] }) {
-  const parts = [
-    `${u.last30} ${u.last30 === 1 ? "turno" : "turnos"} en 30 días${u.online30 ? ` (${u.online30} online)` : ""}`,
-    `${u.total} en total`,
-    u.services === 0 ? "sin servicios" : `${u.services} ${u.services === 1 ? "servicio" : "servicios"}`,
-    u.lastSeen === "nunca" ? "nunca entró" : `entró ${u.lastSeen}`,
-  ];
-  return <p className="text-xs text-muted-foreground">{parts.join(" · ")}</p>;
-}
-
-function BusinessName({ row }: { row: AdminRow }) {
-  return (
-    <div className="min-w-0">
-      <p className="truncate font-semibold">{row.name}</p>
-      <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-        <a href={`/${row.slug}`} target="_blank" rel="noopener noreferrer" className="hover:text-foreground hover:underline">
-          /{row.slug}
-        </a>
-        {(row.ownerName || row.ownerEmail) && <span aria-hidden="true">·</span>}
-        <span className="truncate">{row.ownerName ?? row.ownerEmail}</span>
-        {row.whatsappHref && (
-          <a
-            href={row.whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-success hover:underline"
-          >
-            <MessageCircle className="size-3.5" aria-hidden="true" />
-            WhatsApp
-          </a>
-        )}
-      </p>
-      {row.ownerName && row.ownerEmail && <p className="truncate text-xs text-muted-foreground">{row.ownerEmail}</p>}
-    </div>
   );
 }
 

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Banknote, CalendarCheck, Check, Globe, MessageCircle, Smartphone } from "lucide-react";
+import { ArrowRight, Banknote, CalendarCheck, Check, MessageCircle, Smartphone } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
-import { TodayPanel } from "@/components/today/today-panel";
-import { DEMO_APPOINTMENTS, DEMO_HOURS, DEMO_NOW } from "@/components/today/demo-day";
-import { APP_NAME, DEFAULT_TIMEZONE, SITE_URL } from "@/lib/config";
+import { HeroDemo } from "@/components/landing/hero-demo";
+import { HeroGroup, HeroItem, HeroPanel, LandingMotion } from "@/components/landing/motion";
+import { APP_NAME, SITE_URL } from "@/lib/config";
 import {
   Audience,
   BeforeAfter,
@@ -96,15 +96,17 @@ export default function Home() {
       />
       <SiteHeader />
       <main className="flex-1">
-        <Hero />
-        <TrustStrip />
-        <Audience />
-        <BeforeAfter />
-        <HowItWorks />
-        <Features />
-        <Pricing />
-        <Faq />
-        <FinalCta />
+        <LandingMotion>
+          <Hero />
+          <TrustStrip />
+          <Audience />
+          <BeforeAfter />
+          <HowItWorks />
+          <Features />
+          <Pricing />
+          <Faq />
+          <FinalCta />
+        </LandingMotion>
       </main>
       <SiteFooter />
     </div>
@@ -147,25 +149,32 @@ function Hero() {
     <section className="glow-marca relative overflow-hidden border-b">
       <div className="puntos-marca pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-24 lg:pb-24">
-        <div className="flex flex-col items-start">
+        <HeroGroup className="flex flex-col items-start">
           {/* El H1 (lo que más pesa para Google) lleva lo que se busca; la frase grande es el lema. */}
-          <h1 className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 font-sans text-xs font-normal text-secondary-foreground backdrop-blur-sm">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-            Sistema de turnos online en Paraguay
-          </h1>
+          <HeroItem>
+            <h1 className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 font-sans text-xs font-normal text-secondary-foreground backdrop-blur-sm">
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+              Sistema de turnos online en Paraguay
+            </h1>
+          </HeroItem>
 
           <p className="mt-5 font-heading text-[42px] leading-[1.02] font-bold tracking-tight sm:text-6xl">
-            Tu agenda,
-            <br />
-            <span className="text-primary">siempre en orden.</span>
+            <HeroItem as="span" className="block">
+              Tu agenda,
+            </HeroItem>
+            <HeroItem as="span" className="block text-primary">
+              siempre en orden.
+            </HeroItem>
           </p>
 
-          <p className="mt-5 max-w-lg text-base text-muted-foreground sm:text-lg">
-            Agenda de turnos online para cualquier negocio: tus clientes reservan solos desde tu link, vos ves el
-            día de un vistazo y les mandás el recordatorio por WhatsApp con un toque.
-          </p>
+          <HeroItem>
+            <p className="mt-5 max-w-lg text-base text-muted-foreground sm:text-lg">
+              Agenda de turnos online para cualquier negocio: tus clientes reservan solos desde tu link, vos ves el
+              día de un vistazo y les mandás el recordatorio por WhatsApp con un toque.
+            </p>
+          </HeroItem>
 
-          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <HeroItem className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button
               render={<Link href="/registro?plan=prueba" />}
               nativeButton={false}
@@ -183,31 +192,24 @@ function Hero() {
             >
               Ya tengo cuenta
             </Button>
-          </div>
+          </HeroItem>
 
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            {HIGHLIGHTS.map((text) => (
-              <li key={text} className="flex items-center gap-1.5">
-                <Check className="size-4 text-primary" strokeWidth={2.5} aria-hidden="true" />
-                {text}
-              </li>
-            ))}
-          </ul>
-        </div>
+          <HeroItem>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+              {HIGHLIGHTS.map((text) => (
+                <li key={text} className="flex items-center gap-1.5">
+                  <Check className="size-4 text-primary" strokeWidth={2.5} aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </HeroItem>
+        </HeroGroup>
 
-        {/* Muestra del panel: lo mismo que ven al entrar. */}
-        <div className="relative lg:pl-4" aria-label="Ejemplo del panel de TurnoPy">
-          <TodayPanel
-            demo={{ nowMinutes: DEMO_NOW }}
-            appointments={DEMO_APPOINTMENTS}
-            dateLabel="viernes"
-            timeZone={DEFAULT_TIMEZONE}
-            hours={DEMO_HOURS}
-            className="bg-card/80 pb-10 shadow-[0_32px_80px_-32px_var(--shadow-strong)] backdrop-blur-sm"
-          />
-          <ConfirmedToast />
-          <OnlineBookingToast />
-        </div>
+        {/* Muestra del panel: lo mismo que ven al entrar, moviéndose sola (un rato del día). */}
+        <HeroPanel>
+          <HeroDemo />
+        </HeroPanel>
       </div>
     </section>
   );
@@ -231,37 +233,3 @@ function TrustStrip() {
   );
 }
 
-/** Aviso flotante de ejemplo: un cliente que confirmó desde su link "Mi turno". */
-function ConfirmedToast() {
-  return (
-    <div
-      aria-hidden="true"
-      className="absolute -top-5 right-3 flex items-center gap-2.5 rounded-xl border bg-popover/95 py-2 pr-3.5 pl-2 shadow-[0_16px_40px_-16px_var(--shadow-strong)] backdrop-blur-md sm:-right-4"
-    >
-      <span className="flex size-7 items-center justify-center rounded-full bg-success-soft text-success">
-        <Check className="size-4" strokeWidth={2.5} />
-      </span>
-      <p className="text-sm font-medium">Diego confirmó su turno</p>
-    </div>
-  );
-}
-
-/** Aviso flotante de ejemplo: una reserva que entró sola por el link. */
-function OnlineBookingToast() {
-  return (
-    <div
-      aria-hidden="true"
-      className="absolute -bottom-6 left-4 flex items-center gap-3 rounded-xl border bg-popover/95 py-2.5 pr-4 pl-2.5 shadow-[0_16px_40px_-16px_var(--shadow-strong)] backdrop-blur-md sm:-left-6 lg:-left-2"
-    >
-      <span className="flex size-9 items-center justify-center rounded-lg bg-primary-soft text-primary">
-        <Globe className="size-4" />
-      </span>
-      <div className="text-sm leading-tight">
-        <p className="font-medium">Nueva reserva online</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Carlos Duarte · Barba · <span className="tabular-nums">sáb 10:30</span>
-        </p>
-      </div>
-    </div>
-  );
-}

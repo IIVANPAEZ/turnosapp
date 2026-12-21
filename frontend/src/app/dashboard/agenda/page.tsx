@@ -28,7 +28,8 @@ async function AgendaContent({ searchParams }: Pick<PageProps<"/dashboard/agenda
   const tz = business.timezone;
   const today = todayYMD(tz);
 
-  const view: View = params.vista === "semana" ? "semana" : "dia";
+  // Semana por defecto (pedido del usuario); "Día" solo si se pide (links de un día puntual).
+  const view: View = params.vista === "dia" ? "dia" : "semana";
   const date = isYMD(params.fecha) ? params.fecha : today;
   const from = view === "semana" ? startOfWeek(date) : date;
   const step = view === "semana" ? 7 : 1;

@@ -185,7 +185,11 @@ function AgendaGrid({
       <div
         className="grid"
         style={{
-          gridTemplateColumns: `4.25rem repeat(${days.length}, minmax(${week ? "8.5rem" : "0"}, 1fr))`,
+          // Más aire: columna de horas más ancha y, en la semana, los días cerrados angostos para dejarle
+          // el ancho a los días que se atiende.
+          gridTemplateColumns: `4.75rem ${days
+            .map((d) => (week && !d.hours.length && !d.appointments.length ? "minmax(4.5rem, 0.55fr)" : `minmax(${week ? "9.5rem" : "0"}, 1fr)`))
+            .join(" ")}`,
         }}
       >
         {/* Encabezado de días (solo semana) */}
@@ -197,7 +201,7 @@ function AgendaGrid({
                 key={d.date}
                 href={agendaHref(d.date, "dia")}
                 className={cn(
-                  "border-b border-l px-2 py-2.5 text-center transition-colors hover:bg-raised",
+                  "border-b border-l px-2 py-3 text-center transition-colors hover:bg-raised",
                   d.isToday && "bg-primary-soft",
                 )}
               >
@@ -217,9 +221,9 @@ function AgendaGrid({
             <Fragment key={m}>
               <div
                 className={cn(
-                  "sticky left-0 z-10 flex items-start justify-end bg-card px-2.5 pt-2 font-mono tabular",
+                  "sticky left-0 z-10 flex items-start justify-end bg-card px-3 pt-2.5 font-mono tabular",
                   rowIndex > 0 && (fullHour ? "border-t" : "border-t border-dashed border-border/60"),
-                  fullHour ? "text-xs text-muted-foreground" : "text-[11px] text-faint",
+                  fullHour ? "text-[13px] text-muted-foreground" : "text-xs text-faint",
                   m === nowSlot && "text-now",
                 )}
               >
@@ -289,7 +293,7 @@ function Cell({
       tabIndex={create ? 0 : undefined}
       aria-label={create ? `Nuevo turno ${day.label} a las ${minutesToHHMM(slot)}` : undefined}
       className={cn(
-        "group/cell relative flex min-h-11 min-w-0 flex-col gap-1 border-l p-1",
+        "group/cell relative flex min-h-16 min-w-0 flex-col gap-1.5 border-l p-1.5",
         create && "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         !first && (fullHour ? "border-t" : "border-t border-t-border/50 border-dashed"),
         !block && (open ? "bg-card" : "bg-inset"),
@@ -354,7 +358,7 @@ function AppointmentChip({
         }
       }}
       className={cn(
-        "min-w-0 rounded-md border-l-[3px] bg-card px-2 py-1.5 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-border transition-shadow",
+        "min-w-0 rounded-md border-l-[3px] bg-card px-2.5 py-2 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-border transition-shadow",
         onOpen && "cursor-pointer outline-none hover:bg-primary-soft/60 focus-visible:ring-2 focus-visible:ring-ring",
         a.status === "completed" && "opacity-75",
         highlighted && "animate-pulse ring-2 ring-primary",
@@ -369,21 +373,27 @@ function AppointmentChip({
     >
       {week ? (
         <>
-          <p className="truncate text-[12.5px] leading-tight font-medium">{a.clientName}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] leading-tight text-muted-foreground">
+          <p className="truncate text-[13px] leading-tight font-medium">{a.clientName}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-xs leading-tight text-muted-foreground">
             <StatusDot status={a.status} />
-            <span className="font-mono tabular">{a.start}</span>
+            <span className="font-mono tabular">
+              {a.start}–{a.end}
+            </span>
             {a.online && <Globe className="size-3 shrink-0 text-primary" aria-label="Reservado online" />}
-            <span className="truncate">· {who ?? a.serviceName}</span>
+          </p>
+          {/* El servicio en su línea (antes se cortaba al lado de la hora). */}
+          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
+            {a.serviceName}
+            {who && ` · ${who}`}
           </p>
         </>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-xs text-muted-foreground font-mono tabular">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="font-mono text-[13px] text-muted-foreground tabular">
             {a.start}–{a.end}
           </span>
-          <span className="min-w-0 truncate text-sm font-medium">{a.clientName}</span>
-          <span className="min-w-0 truncate text-xs text-muted-foreground">{a.serviceName}</span>
+          <span className="min-w-0 truncate text-[15px] font-medium">{a.clientName}</span>
+          <span className="min-w-0 truncate text-sm text-muted-foreground">{a.serviceName}</span>
           {a.online && (
             <span className="flex items-center gap-1 text-xs text-primary">
               <Globe className="size-3" aria-hidden="true" /> Online

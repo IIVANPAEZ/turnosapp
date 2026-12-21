@@ -51,6 +51,7 @@ test.describe("administración", () => {
 
     await useSession(context, b.owner, baseURL!);
     await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: "Administración" })).toHaveCount(0);
     await page.getByRole("button", { name: "Tu cuenta" }).click();
     await expect(page.getByRole("menuitem", { name: "Configuración" })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Administración" })).toHaveCount(0);
@@ -96,7 +97,8 @@ test.describe("administración", () => {
     // Prueba → Profesional: mes completo, un mes más desde el fin de la prueba.
     await search(page, trial.slug);
     const trialCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
-    await expect(trialCard).toContainText("Pidió el plan Profesional: Gs. 159.000 por mes.");
+    await expect(trialCard).toContainText("Plan Profesional");
+    await expect(trialCard).toContainText("Gs. 159.000 por mes");
     await confirmTwice(page, trialCard, "Confirmar pago · Gs. 159.000");
     await expect(trialCard).toHaveCount(0);
     const tr = await readBusiness(trial);
@@ -119,7 +121,7 @@ test.describe("administración", () => {
     expect(ex.last_paid_at).toBeNull();
 
     // Registrar un mes (renovación del Básico) en ese mismo negocio.
-    await confirmTwice(page, row, "Registrar pago de 1 mes · Gs. 89.000");
+    await confirmTwice(page, row, "Pagó 1 mes · Gs. 89.000");
     await expect(row).toContainText("Activo hasta el");
     expect((await readBusiness(extra)).plan).toBe("basico");
 
@@ -201,16 +203,20 @@ test.describe("administración", () => {
     await filters.getByRole("button", { name: /Prueba por terminar/ }).click();
     await search(page, ending.slug);
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText("1 turno en 30 días · 1 en total · 2 servicios · entró hoy");
-    const endingHref = await row.locator("a", { hasText: "WhatsApp" }).getAttribute("href");
+    await expect(row).toContainText("Turnos en 30 días1");
+    await expect(row).toContainText("Turnos en total1");
+    await expect(row).toContainText("Servicios2");
+    await expect(row).toContainText("Última entradahoy");
+    const endingHref = await row.getByRole("link", { name: /WhatsApp/ }).getAttribute("href");
     expect(decodeURIComponent(endingHref!)).toContain('Tu prueba gratis de "Barbería El Centro" termina el');
     await search(page, unused.slug);
     await expect(page.getByText("Ningún negocio coincide")).toBeVisible(); // no está en ese grupo
 
     await filters.getByRole("button", { name: /Sin usar/ }).click();
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText("0 turnos en 30 días · 0 en total");
-    const unusedHref = await row.locator("a", { hasText: "WhatsApp" }).getAttribute("href");
+    await expect(row).toContainText("Turnos en 30 días0");
+    await expect(row).toContainText("Turnos en total0");
+    const unusedHref = await row.getByRole("link", { name: /WhatsApp/ }).getAttribute("href");
     expect(decodeURIComponent(unusedHref!)).toContain("todavía no cargaste turnos");
 
     // "Todos" vuelve a mostrar la lista completa.
@@ -226,9 +232,16 @@ test.describe("administración", () => {
     must(await b.owner.client.rpc("request_plan", { p_plan: "profesional" }), "pedir plan");
     expect((await b.owner.client.rpc("admin_cancel_request", { p_business_id: b.businessId })).error?.code).toBe("42501");
 
-    // Desde el menú de la cuenta.
+    // En el menú lateral (computadora), debajo de Configuración, y desde el menú de la cuenta.
     await useSession(context, admin.owner, baseURL!);
     await page.goto("/dashboard");
+    const sideLink = page.getByRole("complementary").getByRole("link", { name: "Administración" });
+    if (await page.getByRole("complementary").isVisible()) {
+      await sideLink.click();
+      await page.waitForURL("**/admin");
+      await page.getByRole("link", { name: "Ir a mi panel" }).click();
+      await page.waitForURL("**/dashboard");
+    }
     await page.getByRole("button", { name: "Tu cuenta" }).click();
     await page.getByRole("menuitem", { name: "Administración" }).click();
     await page.waitForURL("**/admin");
@@ -242,11 +255,11 @@ test.describe("administración", () => {
 
     // Empresa sin vencimiento.
     const row = page.getByRole("listitem", { name: "Barbería El Centro", exact: true });
-    await row.getByRole("button", { name: "Editar" }).click();
+    await row.getByRole("button", { name: "Editar plan" }).click();
     const form = page.getByRole("form", { name: "Editar Barbería El Centro" });
     await form.getByLabel("Plan").selectOption("empresa");
     await form.getByLabel("Sin vencimiento").check();
-    await form.getByRole("button", { name: "Guardar" }).click();
+    await form.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(form).toHaveCount(0);
     await expect(row).toContainText("Empresa");
     await expect(row).toContainText("Sin vencimiento");
@@ -255,11 +268,11 @@ test.describe("administración", () => {
     expect(after).toMatchObject({ plan: "empresa", access_until: null, last_paid_at: null });
 
     // Básico con fecha: vence al terminar ese día en Paraguay.
-    await row.getByRole("button", { name: "Editar" }).click();
+    await row.getByRole("button", { name: "Editar plan" }).click();
     await form.getByLabel("Plan").selectOption("basico");
     await form.getByLabel("Sin vencimiento").uncheck();
     await form.getByLabel("Vence el").fill("2030-01-18");
-    await form.getByRole("button", { name: "Guardar" }).click();
+    await form.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(form).toHaveCount(0);
     after = await readBusiness(b);
     expect(after.plan).toBe("basico");
