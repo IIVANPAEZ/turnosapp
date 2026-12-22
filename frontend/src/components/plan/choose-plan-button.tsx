@@ -4,16 +4,19 @@ import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { choosePlan } from "@/lib/business/actions";
-import type { PaidPlan } from "@/lib/plans";
+import type { Billing, PaidPlan } from "@/lib/plans";
 
 /** Botón de "Elegí tu plan": guarda la elección (plan pago pendiente o la prueba) y la acción redirige. */
 export function ChoosePlanButton({
   plan,
+  billing = "mensual",
   label,
   primary,
 }: {
   /** null = seguir con la prueba gratis. */
   plan: PaidPlan | null;
+  /** Pago mensual o anual del plan pago. */
+  billing?: Billing;
   label: string;
   primary?: boolean;
 }) {
@@ -31,7 +34,7 @@ export function ChoosePlanButton({
         onClick={() =>
           startTransition(async () => {
             setError(null);
-            const r = await choosePlan(plan);
+            const r = await choosePlan(plan, billing);
             if (r && !r.ok) setError(r.error);
           })
         }

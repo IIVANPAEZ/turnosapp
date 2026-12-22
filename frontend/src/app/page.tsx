@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { HeroDemo } from "@/components/landing/hero-demo";
 import { HeroGroup, HeroItem, HeroPanel, LandingMotion } from "@/components/landing/motion";
 import { APP_NAME, SITE_URL } from "@/lib/config";
+import { BILLINGS, planPrice } from "@/lib/plans";
 import {
   Audience,
   BeforeAfter,
@@ -58,12 +59,16 @@ const JSON_LD = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web, Android, iOS",
       inLanguage: "es-PY",
-      offers: PLANS.filter((p) => /\d/.test(p.price)).map((p) => ({
-        "@type": "Offer",
-        name: `Plan ${p.name}`,
-        price: p.price.replace(/\D/g, ""),
-        priceCurrency: "PYG",
-      })),
+      offers: PLANS.flatMap((p) =>
+        p.plan
+          ? BILLINGS.map((billing) => ({
+              "@type": "Offer",
+              name: `Plan ${p.name}${billing === "anual" ? " anual" : ""}`,
+              price: String(planPrice(p.plan!, billing)),
+              priceCurrency: "PYG",
+            }))
+          : [],
+      ),
     },
     {
       "@type": "FAQPage",

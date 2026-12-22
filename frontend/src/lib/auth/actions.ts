@@ -7,7 +7,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { authErrorMessage } from "./errors";
 import { SIGNUP_OPEN } from "@/lib/config";
-import { parsePaidPlan } from "@/lib/plans";
+import { parseBilling, parsePaidPlan } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { USERNAME_RE, usernameSchema } from "./username";
 import { getCurrentUser } from "./dal";
@@ -74,7 +74,7 @@ export async function signIn(input: LoginInput, next?: string): Promise<ActionRe
   redirect(safeNext(next));
 }
 
-export async function signUp(input: SignUpInput, plan?: string | null): Promise<ActionResult> {
+export async function signUp(input: SignUpInput, plan?: string | null, billing?: string | null): Promise<ActionResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return INVALID_DATA;
   // Con el registro cerrado (SIGNUP_OPEN = false) el formulario no está a la vista.
@@ -82,7 +82,8 @@ export async function signUp(input: SignUpInput, plan?: string | null): Promise<
   const { email, password, fullName, phone, username } = parsed.data;
   // El plan elegido en la landing sigue hasta "Elegí tu plan" (pasando por el link del email).
   const choice = plan === "prueba" || parsePaidPlan(plan) ? plan : null;
-  const onboarding = choice ? `/onboarding?plan=${choice}` : "/onboarding";
+  const annual = parsePaidPlan(choice) && parseBilling(billing) === "anual";
+  const onboarding = choice ? `/onboarding?plan=${choice}${annual ? "&pago=anual" : ""}` : "/onboarding";
 
   const supabase = await createClient();
   if (username) {

@@ -9,7 +9,7 @@ import { SignUpForm } from "./signup-form";
 import { MessageCircle } from "lucide-react";
 import { SIGNUP_OPEN } from "@/lib/config";
 import { requestAccountLink } from "@/lib/account-request";
-import { parsePaidPlan, PLAN_LABELS, TRIAL_DAYS } from "@/lib/plans";
+import { parseBilling, parsePaidPlan, PLAN_LABELS, TRIAL_DAYS, type Billing } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Crear cuenta" };
 
@@ -18,7 +18,7 @@ export default function SignUpPage({ searchParams }: PageProps<"/registro">) {
   if (!SIGNUP_OPEN) return <RequestAccount />;
   // La sesión se lee en cada visita: va dentro de Suspense (cacheComponents).
   return (
-    <Suspense fallback={<SignUp plan={null} />}>
+    <Suspense fallback={<SignUp plan={null} billing="mensual" />}>
       <SignUpOrSession searchParams={searchParams} />
     </Suspense>
   );
@@ -26,10 +26,10 @@ export default function SignUpPage({ searchParams }: PageProps<"/registro">) {
 
 /** Con una sesión abierta no se muestra el formulario: se avisa y se ofrece cerrarla (no se manda al panel). */
 async function SignUpOrSession({ searchParams }: { searchParams: PageProps<"/registro">["searchParams"] }) {
-  // Plan elegido en la landing (?plan=prueba|basico|profesional): sigue hasta "Elegí tu plan".
-  const { plan } = await searchParams;
+  // Plan elegido en la landing (?plan=prueba|basico|profesional, ?pago=anual): sigue hasta "Elegí tu plan".
+  const { plan, pago } = await searchParams;
   const user = await getCurrentUser();
-  if (!user) return <SignUp plan={typeof plan === "string" ? plan : null} />;
+  if (!user) return <SignUp plan={typeof plan === "string" ? plan : null} billing={parseBilling(pago)} />;
 
   return (
     <AuthCard
@@ -96,14 +96,14 @@ function RequestAccount() {
   );
 }
 
-function SignUp({ plan }: { plan: string | null }) {
+function SignUp({ plan, billing }: { plan: string | null; billing: Billing }) {
   const paid = parsePaidPlan(plan);
   return (
     <AuthCard
       title="Creá tu cuenta"
       description={
         paid
-          ? `Elegiste el plan ${PLAN_LABELS[paid]}. Creá tu cuenta y configurá tu negocio; después te contamos cómo pagarlo.`
+          ? `Elegiste el plan ${PLAN_LABELS[paid]}${billing === "anual" ? " con pago anual" : ""}. Creá tu cuenta y configurá tu negocio; después te contamos cómo pagarlo.`
           : `Probá TurnoPy gratis ${TRIAL_DAYS} días, sin tarjeta. En el siguiente paso configurás tu negocio.`
       }
       footer={
@@ -115,7 +115,7 @@ function SignUp({ plan }: { plan: string | null }) {
         </>
       }
     >
-      <SignUpForm plan={plan} />
+      <SignUpForm plan={plan} billing={billing} />
     </AuthCard>
   );
 }

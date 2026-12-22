@@ -13,9 +13,10 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { signUp, type ActionResult } from "@/lib/auth/actions";
 import { EMAIL_TAKEN, signUpSchema } from "@/lib/auth/schemas";
 import { suggestUsername } from "@/lib/auth/username";
+import type { Billing } from "@/lib/plans";
 
-/** plan: el que eligió en la landing (?plan=); se lleva hasta el onboarding. */
-export function SignUpForm({ plan }: { plan: string | null }) {
+/** plan y billing: lo que eligió en la landing (?plan=, ?pago=); se lleva hasta el onboarding. */
+export function SignUpForm({ plan, billing }: { plan: string | null; billing: Billing }) {
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -35,7 +36,7 @@ export function SignUpForm({ plan }: { plan: string | null }) {
   const onSubmit = handleSubmit((values) => {
     setResult(null);
     startTransition(async () => {
-      const r = await signUp(values, plan);
+      const r = await signUp(values, plan, billing);
       if (r && !r.ok && r.field) setError(r.field, { message: r.error }, { shouldFocus: true });
       else if (r) setResult(r);
     });

@@ -62,7 +62,11 @@ export type CreateBusinessResult = {
  * Crea el negocio y deja al usuario actual como dueño (arranca con los 14 días de prueba).
  * Después: si eligió la prueba en la landing, al panel; si no, a "Elegí tu plan" (con el plan pago marcado).
  */
-export async function createBusiness(input: OnboardingInput, chosenPlan?: string | null): Promise<CreateBusinessResult> {
+export async function createBusiness(
+  input: OnboardingInput,
+  chosenPlan?: string | null,
+  chosenBilling?: string | null,
+): Promise<CreateBusinessResult> {
   const parsed = onboardingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisá los datos del formulario." };
   const { name, slug, category, whatsapp, city, ownerName } = parsed.data;
@@ -112,14 +116,20 @@ export async function createBusiness(input: OnboardingInput, chosenPlan?: string
       ["Email", user.email],
       ["WhatsApp", whatsapp],
       ["Ciudad", city],
-      ["Eligió", paid ? `Plan ${PLAN_LABELS[paid]} (va a pagar)` : `Prueba gratis de ${TRIAL_DAYS} días`],
+      [
+        "Eligió",
+        paid
+          ? `Plan ${PLAN_LABELS[paid]}, pago ${parseBilling(chosenBilling)} (va a pagar)`
+          : `Prueba gratis de ${TRIAL_DAYS} días`,
+      ],
     ],
     user.email,
   );
 
   revalidatePath("/", "layout");
   if (chosenPlan === "prueba") redirect("/dashboard");
-  redirect(paid ? `/plan?bienvenida=1&plan=${paid}` : "/plan?bienvenida=1");
+  const annual = paid && parseBilling(chosenBilling) === "anual" ? "&pago=anual" : "";
+  redirect(paid ? `/plan?bienvenida=1&plan=${paid}${annual}` : "/plan?bienvenida=1");
 }
 
 export type UpdateMemberResult = { ok: true; message: string } | { ok: false; error: string };

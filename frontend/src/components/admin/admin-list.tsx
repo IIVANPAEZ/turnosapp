@@ -43,6 +43,8 @@ export type AdminRow = {
     months: string | null;
     amount: string;
     fullAmount: string;
+    /** Precio del año del plan pedido. */
+    yearAmount: string;
     until: string | null;
   } | null;
   /** A quién conviene escribirle (null = nada que hacer). */
@@ -59,6 +61,8 @@ export type AdminRow = {
   canExtend: boolean;
   /** Precio del mes que se registra con "Registrar pago" (null = Empresa, sin precio fijo). */
   renewAmount: string | null;
+  /** Precio del año (null = Empresa). */
+  renewYearAmount: string | null;
 };
 
 export type AdminPaymentRow = {
@@ -334,12 +338,12 @@ function PendingCard({ row }: { row: AdminRow }) {
       : p.kind === "al-vencer"
         ? [
             { label: "Pide", value: <>{row.planLabel} → {p.planLabel}</> },
-            { label: "A cobrar", value: <>{p.amount} {p.per}</> },
+            { label: "A cobrar", value: <><span className="whitespace-nowrap">{p.amount}</span> <span className="whitespace-nowrap">{p.per}</span></> },
             { label: "Cuándo", value: <>Al vencer, el {p.until}</> },
           ]
         : [
-            { label: "Pide", value: <>Plan {p.planLabel}</> },
-            { label: "A cobrar", value: <>{p.amount} {p.per}</> },
+            { label: "Pide", value: <>Plan {p.planLabel}{p.kind === "anual" && ", pago anual"}</> },
+            { label: "A cobrar", value: <><span className="whitespace-nowrap">{p.amount}</span> <span className="whitespace-nowrap">{p.per}</span></> },
             { label: "Ahora", value: row.status.label },
           ];
   return (
@@ -386,12 +390,18 @@ function PendingCard({ row }: { row: AdminRow }) {
             />
             <ActionButton label={`Confirmar mes completo · ${p.fullAmount}`} run={() => confirmPayment(row.id, "mes")} />
           </>
+        ) : p.kind === "anual" ? (
+          <>
+            <ActionButton label={`Confirmar año · ${p.amount}`} primary run={() => confirmPayment(row.id, "anual")} />
+            <ActionButton label={`Pagó solo 1 mes · ${p.fullAmount}`} run={() => confirmPayment(row.id, "mes")} />
+          </>
         ) : (
-          <ActionButton
-            label={`Confirmar pago · ${p.amount}`}
-            primary
-            run={() => confirmPayment(row.id, p.kind === "anual" ? "anual" : "mes")}
-          />
+          <>
+            <ActionButton label={`Confirmar pago · ${p.amount}`} primary run={() => confirmPayment(row.id, "mes")} />
+            {p.kind === "mes" && (
+              <ActionButton label={`Pagó el año · ${p.yearAmount}`} run={() => confirmPayment(row.id, "anual")} />
+            )}
+          </>
         )}
         <ActionButton label="Cancelar pedido" quiet run={() => cancelRequest(row.id)} />
       </div>
@@ -495,6 +505,10 @@ function BusinessItem({ row }: { row: AdminRow }) {
           <ActionButton
             label={row.renewAmount ? `Pagó 1 mes · ${row.renewAmount}` : "Pagó 1 mes"}
             run={() => confirmPayment(row.id, "mes")}
+          />
+          <ActionButton
+            label={row.renewYearAmount ? `Pagó 1 año · ${row.renewYearAmount}` : "Pagó 1 año"}
+            run={() => confirmPayment(row.id, "anual")}
           />
           <Button type="button" size="sm" variant="ghost" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
             {editing ? "Cerrar" : "Editar plan"}

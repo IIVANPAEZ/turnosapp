@@ -25,7 +25,8 @@ import { cn } from "@/lib/utils";
 import { ChatReplay, Gains, OrderedDay, StepLine, StepReveal } from "@/components/landing/motion";
 import { BookingSample, ClientRecordSample, ManageSample, ReminderSample } from "@/components/landing/feature-samples";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
-import { BASIC_MONTHLY_LIMIT } from "@/lib/plans";
+import { PricingCards } from "@/components/landing/pricing-cards";
+import { ANNUAL_FREE_MONTHS, BASIC_MONTHLY_LIMIT, type PaidPlan } from "@/lib/plans";
 import { whatsAppLink } from "@/lib/whatsapp";
 
 /* Secciones de la página de inicio (debajo de la portada). Muestras hechas con los textos reales de la app. */
@@ -374,10 +375,12 @@ export function Features() {
 // Precios
 // -----------------------------------------------------------------------------
 
-type PlanCard = {
+export type PlanCard = {
   name: string;
-  price: string;
-  per?: string;
+  /** Planes con precio fijo: el precio sale de lib/plans (mensual o anual, según el selector). */
+  plan?: PaidPlan;
+  /** Sin plan (Empresa): el texto del precio. */
+  price?: string;
   pitch: string;
   features: string[];
   cta: { label: string; href: string; external?: boolean };
@@ -387,8 +390,7 @@ type PlanCard = {
 export const PLANS: PlanCard[] = [
   {
     name: "Básico",
-    price: "Gs. 79.000",
-    per: "por mes",
+    plan: "basico",
     pitch: "Tu agenda y tus reservas online, ordenadas.",
     features: [
       "Agenda por día y por semana",
@@ -402,8 +404,7 @@ export const PLANS: PlanCard[] = [
   },
   {
     name: "Profesional",
-    price: "Gs. 149.000",
-    per: "por mes",
+    plan: "profesional",
     pitch: "Conocé a tus clientes y sabé cuánto ganás.",
     features: [
       "Todo lo del Básico",
@@ -436,54 +437,9 @@ export function Pricing() {
         <SectionTitle
           id="precios-titulo"
           title="Precios claros, en guaraníes"
-          detail="Empezás con 14 días gratis, sin tarjeta. Después pagás mes a mes por transferencia bancaria."
+          detail={`Empezás con 14 días gratis, sin tarjeta. Después pagás por mes o por año (con ${ANNUAL_FREE_MONTHS} meses gratis), por transferencia bancaria.`}
         />
-        <div className="mt-10 grid gap-5 lg:grid-cols-3 lg:items-stretch">
-          {PLANS.map((p) => (
-            <div
-              key={p.name}
-              className={cn(
-                "relative flex flex-col rounded-2xl bg-card p-6 ring-1 sm:p-7",
-                p.highlight ? "shadow-[0_24px_60px_-28px_var(--shadow-strong)] ring-2 ring-primary" : "ring-border",
-              )}
-            >
-              {p.highlight && (
-                <span className="absolute -top-3 left-6 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                  El más elegido
-                </span>
-              )}
-              <h3 className="text-lg font-semibold">{p.name}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{p.pitch}</p>
-              <p className="mt-5 flex items-baseline gap-1.5">
-                <span className="text-3xl font-semibold tracking-tight">{p.price}</span>
-                {p.per && <span className="text-sm text-muted-foreground">{p.per}</span>}
-              </p>
-              <ul className="mt-6 flex flex-1 flex-col gap-2.5">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm">
-                    <Check className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={2.5} aria-hidden="true" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <Button
-                render={
-                  p.cta.external ? (
-                    <a href={p.cta.href} target="_blank" rel="noopener noreferrer" />
-                  ) : (
-                    <Link href={p.cta.href} />
-                  )
-                }
-                nativeButton={false}
-                size="lg"
-                variant={p.highlight ? "default" : "outline"}
-                className="mt-7 h-11 w-full"
-              >
-                {p.cta.external && <MessageCircle />} {p.cta.label}
-              </Button>
-            </div>
-          ))}
-        </div>
+        <PricingCards plans={PLANS} />
         <p className="mt-6 text-sm text-muted-foreground">
           Creás tu cuenta, cargás tu negocio y elegís tu plan. Si elegís uno pago, lo usás mientras confirmamos tu
           transferencia. ¿Empezaste con Básico? Pasás a Profesional cuando quieras.
@@ -504,7 +460,7 @@ export const FAQ = [
   },
   {
     q: "¿Cuánto cuesta y hay prueba gratis?",
-    a: "Probás TurnoPy gratis 14 días, sin tarjeta. Después, el plan Básico cuesta Gs. 79.000 por mes y el Profesional Gs. 149.000 por mes.",
+    a: "Probás TurnoPy gratis 14 días, sin tarjeta. Después, el plan Básico cuesta Gs. 79.000 por mes y el Profesional Gs. 149.000 por mes. Si pagás el año, son Gs. 790.000 y Gs. 1.490.000: 2 meses gratis.",
   },
   {
     q: "¿Mis clientes tienen que instalar algo?",

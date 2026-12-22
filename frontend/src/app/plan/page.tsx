@@ -5,17 +5,22 @@ import { redirect } from "next/navigation";
 import { Check, Clock } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
 import { PLANS } from "@/components/landing/sections";
+import { BillingSwitch } from "@/components/plan/billing-switch";
 import { ChoosePlanButton } from "@/components/plan/choose-plan-button";
+import { PlanPrice } from "@/components/plan/plan-price";
 import { getCurrentBusiness, requireUser } from "@/lib/auth/dal";
 import { signOut } from "@/lib/auth/actions";
 import {
   formatGs,
   formatShortDate,
+  monthsLabel,
   PAID_PLANS,
+  parseBilling,
   parsePaidPlan,
   paymentQuote,
   PLAN_LABELS,
   TRIAL_DAYS,
+  type Billing,
   type PaidPlan,
 } from "@/lib/plans";
 import { cn } from "@/lib/utils";
@@ -27,7 +32,8 @@ export const metadata: Metadata = { title: "Elegí tu plan", robots: { index: fa
  *  - después del alta del negocio (?bienvenida=1, con ?plan= si lo eligió en la landing);
  *  - desde el aviso de la prueba ("Elegir plan") o del plan por vencer ("Renovar");
  *  - con la prueba / el plan vencido: requireBusiness() manda acá desde cualquier pantalla del panel.
- * Un plan pago queda pendiente (requested_plan) y lleva a /plan/pago; la prueba vuelve al panel.
+ * Un plan pago queda pendiente (requested_plan, con requested_billing) y lleva a /plan/pago; la prueba vuelve al panel.
+ * Mensual / Anual va en la URL (?pago=anual): arranca en lo que eligió en la landing, lo pendiente o cómo paga hoy.
  */
 export default function PlanPage({ searchParams }: PageProps<"/plan">) {
   return (
@@ -46,8 +52,6 @@ type Card = {
   key: PaidPlan | "prueba";
   name: string;
   pitch: string;
-  price: string;
-  per?: string;
   features: string[];
 };
 
@@ -55,14 +59,12 @@ const TRIAL_CARD: Card = {
   key: "prueba",
   name: "Prueba gratis",
   pitch: `Usalo ${TRIAL_DAYS} días sin pagar nada.`,
-  price: "Gs. 0",
-  per: `por ${TRIAL_DAYS} días`,
   features: ["Todo lo del Básico", "Sin tarjeta ni compromiso", "Al terminar elegís si seguir"],
 };
 
 const PAID_CARDS: Card[] = PAID_PLANS.map((key) => {
   const p = PLANS.find((x) => x.name === PLAN_LABELS[key])!;
-  return { key, name: p.name, pitch: p.pitch, price: p.price, per: p.per, features: p.features };
+  return { key, name: p.name, pitch: p.pitch, features: p.features };
 });
 
 async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">["searchParams"] }) {
@@ -71,6 +73,20 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
   if (!current) redirect("/onboarding");
   const { plan, access, requestedPlan } = current.business;
   const params = await searchParams;
+  // Mensual / Anual: el de la URL; si no, el del pedido pendiente o cómo paga el plan vigente.
+  const billing: Billing = params.pago
+    ? parseBilling(params.pago)
+    : requestedPlan
+      ? current.business.requestedBilling
+      : (current.business.billing ?? "mensual");
+  const billingHref = (b: Billing) => {
+    const q = new URLSearchParams();
+    if (params.bienvenida === "1") q.set("bienvenida", "1");
+    const p = parsePaidPlan(params.plan);
+    if (p) q.set("plan", p);
+    q.set("pago", b);
+    return `/plan?${q}`;
+  };
   const welcome = params.bienvenida === "1";
   // Plan marcado: el que eligió en la landing, el pendiente o (si ya paga) el actual.
   const paidCurrent = !access.isTrial && !access.expired && plan !== "empresa" ? plan : null;
@@ -95,9 +111,12 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
   // Cambio de plan con uno pago vigente: Básico → Profesional paga la diferencia; Profesional → Básico, al vencer.
   const note = (key: Card["key"]) => {
     if (key === "prueba" || key === paidCurrent) return null;
-    const quote = paymentQuote(key, "mensual", current.business);
+    const quote = paymentQuote(key, billing, current.business);
     const until = access.until ? formatShortDate(access.until) : "";
-    if (quote.kind === "diferencia") return `Pagás solo la diferencia: ${formatGs(quote.amount)}. Tu vencimiento sigue el ${until}.`;
+    if (quote.kind === "diferencia") {
+      const months = quote.months ? ` por ${quote.months === 1 ? "el mes que te queda" : `los ${monthsLabel(quote.months)} que te quedan`}` : "";
+      return `Pagás solo la diferencia${months}: ${formatGs(quote.amount)}. Tu vencimiento sigue el ${until}.`;
+    }
     if (quote.kind === "al-vencer") return `Seguís con tu plan actual hasta el ${until} y después pasás a este.`;
     return null;
   };
@@ -116,14 +135,18 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-warning-soft px-4 py-3 text-sm ring-1 ring-warning/30">
           <Clock className="size-4 shrink-0 text-warning" aria-hidden="true" />
           <p className="min-w-0 flex-1">
-            Elegiste el plan <span className="font-semibold">{PLAN_LABELS[requestedPlan]}</span> y estamos esperando tu
-            pago.
+            Elegiste el plan <span className="font-semibold">{PLAN_LABELS[requestedPlan]}</span>
+            {current.business.requestedBilling === "anual" && " con pago anual"} y estamos esperando tu pago.
           </p>
           <Link href="/plan/pago" className="font-medium text-primary hover:underline">
             Ver cómo pagar
           </Link>
         </div>
       )}
+
+      <div className="-mb-3">
+        <BillingSwitch value={billing} hrefs={{ mensual: billingHref("mensual"), anual: billingHref("anual") }} />
+      </div>
 
       <div className={cn("grid gap-5", cards.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
         {cards.map((c) => {
@@ -159,10 +182,19 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
               )}
               <h2 className="text-lg font-semibold">{c.name}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{c.pitch}</p>
-              <p className="mt-5 flex items-baseline gap-1.5">
-                <span className="text-3xl font-semibold tracking-tight">{c.price}</span>
-                {c.per && <span className="text-sm text-muted-foreground">{c.per}</span>}
-              </p>
+              {c.key === "prueba" ? (
+                <div className="mt-5">
+                  <p className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-semibold tracking-tight tabular">Gs. 0</span>
+                    <span className="text-sm text-muted-foreground">por {TRIAL_DAYS} días</span>
+                  </p>
+                  <p className="mt-1 min-h-10 text-sm text-muted-foreground tabular">
+                    {access.until ? `Hasta el ${formatShortDate(access.until)}` : "Sin tarjeta"}
+                  </p>
+                </div>
+              ) : (
+                <PlanPrice plan={c.key} billing={billing} />
+              )}
               <ul className="mt-6 flex flex-1 flex-col gap-2.5">
                 {c.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
@@ -174,6 +206,7 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
               {note(c.key) && <p className="mt-5 text-sm text-primary">{note(c.key)}</p>}
               <ChoosePlanButton
                 plan={c.key === "prueba" ? null : c.key}
+                billing={billing}
                 label={label}
                 primary={isSelected || (!selected && c.key === "prueba")}
               />
@@ -184,7 +217,7 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
 
       <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-[65ch]">
-          Pagás mes a mes por transferencia: te pasamos los datos por WhatsApp y activamos tu plan apenas la recibimos.
+          Pagás por mes o por año, por transferencia: te pasamos los datos por WhatsApp y activamos tu plan apenas la recibimos.
           {access.expired && " Mientras tanto, tus reservas online están pausadas."}
         </p>
         {access.expired ? (

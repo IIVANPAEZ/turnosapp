@@ -8,13 +8,16 @@ import { Button } from "@/components/ui/button";
 import { getCurrentBusiness, requireUser } from "@/lib/auth/dal";
 import { signOut } from "@/lib/auth/actions";
 import {
+  annualSavings,
+  billingPer,
   formatGs,
   formatShortDate,
+  monthsLabel,
   parsePaidPlan,
   paymentInfoLink,
   paymentQuote,
   PLAN_LABELS,
-  PLAN_PRICES,
+  planPrice,
 } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Pagá tu plan", robots: { index: false, follow: false } };
@@ -22,7 +25,7 @@ export const metadata: Metadata = { title: "Pagá tu plan", robots: { index: fal
 /**
  * Pagá tu plan: después de elegir un plan pago. Los datos para transferir no se publican:
  * se piden por WhatsApp. Mientras TurnoPy no confirma el pago, el negocio sigue como estaba (prueba o plan actual).
- * El monto sale de paymentQuote: mes completo, solo la diferencia (Básico → Profesional) o al vencer (Profesional → Básico).
+ * El monto sale de paymentQuote: mes o año completo, solo la diferencia (Básico → Profesional) o al vencer (Profesional → Básico).
  */
 export default function PaymentPage() {
   return (
@@ -49,19 +52,22 @@ async function PaymentContent() {
 
   const quote = paymentQuote(plan, current.business.requestedBilling, current.business);
   const amount = formatGs(quote.amount);
+  const per = billingPer(quote.billing);
   const until = access.until ? formatShortDate(access.until) : "";
   const title =
     quote.kind === "diferencia"
       ? "Pasate al Profesional"
       : quote.kind === "al-vencer"
         ? "Pasate al Básico"
-        : `Pagá tu plan ${PLAN_LABELS[plan]}`;
+        : `Pagá tu plan ${PLAN_LABELS[plan]}${quote.kind === "anual" ? " anual" : ""}`;
   const subtitle =
     quote.kind === "diferencia"
-      ? `Pagás solo la diferencia: ${amount}. Tu plan sigue venciendo el ${until} y desde ahí pagás ${PLAN_PRICES.profesional} por mes.`
+      ? `Pagás solo la diferencia${quote.months ? ` por ${quote.months === 1 ? "el mes que te queda" : `los ${monthsLabel(quote.months)} que te quedan`}` : ""}: ${amount}. Tu plan sigue venciendo el ${until} y desde ahí pagás el Profesional: ${formatGs(planPrice("profesional", quote.billing))} ${billingPer(quote.billing)}.`
       : quote.kind === "al-vencer"
-        ? `Seguís con el Profesional hasta el ${until}. Desde ahí pasás al Básico, a ${amount} por mes.`
-        : `${amount} por mes, por transferencia bancaria.`;
+        ? `Seguís con el Profesional hasta el ${until}. Desde ahí pasás al Básico, a ${amount} ${per}.`
+        : quote.kind === "anual"
+          ? `${amount} por año, por transferencia bancaria: 12 meses de TurnoPy y ahorrás ${formatGs(annualSavings(plan))}.`
+          : `${amount} por mes, por transferencia bancaria.`;
   const steps = [
     "Escribinos por WhatsApp y te pasamos los datos para transferir.",
     quote.kind === "al-vencer"

@@ -115,11 +115,13 @@ async function AdminContent() {
               months: quote.months ? monthsLabel(quote.months) : null,
               amount: formatGs(quote.amount),
               fullAmount: formatGs(planPrice(requested, "mensual")),
+              yearAmount: formatGs(planPrice(requested, "anual")),
               until,
             }
           : null,
       canExtend: until != null,
       renewAmount: renewPlan ? formatGs(planPrice(renewPlan, "mensual")) : null,
+      renewYearAmount: renewPlan ? formatGs(planPrice(renewPlan, "anual")) : null,
     };
   });
 

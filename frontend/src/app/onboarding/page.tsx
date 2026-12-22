@@ -57,8 +57,8 @@ function Steps() {
 
 async function OnboardingContent({ searchParams }: { searchParams: PageProps<"/onboarding">["searchParams"] }) {
   await requireUser();
-  // Plan elegido en la landing (?plan=prueba|basico|profesional): sigue hasta "Elegí tu plan".
-  const { plan } = await searchParams;
+  // Plan elegido en la landing (?plan=prueba|basico|profesional, ?pago=anual): sigue hasta "Elegí tu plan".
+  const { plan, pago } = await searchParams;
   const chosenPlan = typeof plan === "string" ? plan : null;
   if (await getCurrentBusiness()) redirect("/dashboard");
 
@@ -82,6 +82,7 @@ async function OnboardingContent({ searchParams }: { searchParams: PageProps<"/o
         defaultWhatsapp={profile?.phone ?? ""}
         askName={!profile?.fullName?.trim()}
         chosenPlan={chosenPlan}
+        chosenBilling={pago === "anual" ? "anual" : "mensual"}
       />
     </AuthCard>
   );
