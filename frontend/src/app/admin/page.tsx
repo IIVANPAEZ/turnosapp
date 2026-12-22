@@ -10,12 +10,15 @@ import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import {
   accessInfo,
+  billingPer,
   formatGs,
   formatShortDate,
+  monthsLabel,
   parsePaidPlan,
   paymentQuote,
   PLAN_LABELS,
-  PLAN_PRICE_GS,
+  parseBilling,
+  planPrice,
 } from "@/lib/plans";
 import { whatsAppLink } from "@/lib/whatsapp";
 
@@ -57,7 +60,9 @@ async function AdminContent() {
   const rows = data.map((b): AdminRow => {
     const access = accessInfo(b.access_until, b.last_paid_at);
     const requested = parsePaidPlan(b.requested_plan);
-    const quote = requested ? paymentQuote(requested, b.plan, access) : null;
+    const billing = b.billing == null ? null : parseBilling(b.billing);
+    const requestedBilling = parseBilling(b.requested_billing);
+    const quote = requested ? paymentQuote(requested, requestedBilling, { plan: b.plan, access, billing }) : null;
     const until = access.until ? formatShortDate(access.until) : null;
     const days = access.daysLeft === 1 ? "1 día" : `${access.daysLeft} días`;
     const renewPlan = parsePaidPlan(b.requested_plan ?? b.plan);
@@ -106,13 +111,15 @@ async function AdminContent() {
               planLabel: PLAN_LABELS[requested],
               since: b.plan_requested_at ? formatShortDate(b.plan_requested_at) : null,
               kind: quote.kind,
+              per: billingPer(quote.billing),
+              months: quote.months ? monthsLabel(quote.months) : null,
               amount: formatGs(quote.amount),
-              fullAmount: formatGs(PLAN_PRICE_GS[requested]),
+              fullAmount: formatGs(planPrice(requested, "mensual")),
               until,
             }
           : null,
       canExtend: until != null,
-      renewAmount: renewPlan ? formatGs(PLAN_PRICE_GS[renewPlan]) : null,
+      renewAmount: renewPlan ? formatGs(planPrice(renewPlan, "mensual")) : null,
     };
   });
 
@@ -123,7 +130,7 @@ async function AdminContent() {
       businessName: p.business_name,
       slug: p.slug,
       planLabel: PLAN_LABELS[p.plan],
-      modeLabel: p.mode === "diferencia" ? "Diferencia" : "Mes completo",
+      modeLabel: p.mode === "diferencia" ? "Diferencia" : p.mode === "anual" ? "Año completo" : "Mes completo",
       amount: p.amount == null ? "—" : formatGs(p.amount),
       undone: p.undone_at != null,
       canUndo: p.can_undo,

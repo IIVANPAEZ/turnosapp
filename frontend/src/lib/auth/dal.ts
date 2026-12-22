@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import type { MessageTemplates } from "@/lib/whatsapp";
-import { accessInfo, planFeatures, type AccessInfo } from "@/lib/plans";
+import { accessInfo, parseBilling, planFeatures, type AccessInfo, type Billing } from "@/lib/plans";
 
 /**
  * Data Access Layer: único lugar donde el servidor resuelve "quién es el
@@ -39,6 +39,10 @@ export type CurrentBusiness = {
     access: AccessInfo;
     /** Plan pago que eligió y espera la confirmación del pago (null = nada pendiente). */
     requestedPlan: Database["public"]["Enums"]["business_plan"] | null;
+    /** Cómo pagó el plan vigente (null = nunca pagó). */
+    billing: Billing | null;
+    /** Cómo quiere pagar el plan pedido (mensual si no pidió nada). */
+    requestedBilling: Billing;
   };
   member: {
     id: string;
@@ -103,7 +107,7 @@ export const getCurrentBusiness = cache(async (): Promise<CurrentBusiness | null
   const { data, error } = await supabase
     .from("business_members")
     .select(
-      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency, plan, access_until, last_paid_at, requested_plan)",
+      "id, role, display_name, color, business:businesses (id, name, slug, category, timezone, currency, plan, access_until, last_paid_at, requested_plan, billing, requested_billing)",
     )
     .eq("user_id", user.id)
     .eq("is_active", true)
@@ -112,9 +116,15 @@ export const getCurrentBusiness = cache(async (): Promise<CurrentBusiness | null
   if (error) throw new Error(`No se pudo leer el negocio: ${error.message}`);
   if (!data?.business) return null;
 
-  const { access_until, last_paid_at, requested_plan, ...business } = data.business;
+  const { access_until, last_paid_at, requested_plan, billing, requested_billing, ...business } = data.business;
   return {
-    business: { ...business, access: accessInfo(access_until, last_paid_at), requestedPlan: requested_plan },
+    business: {
+      ...business,
+      access: accessInfo(access_until, last_paid_at),
+      requestedPlan: requested_plan,
+      billing: billing == null ? null : parseBilling(billing),
+      requestedBilling: parseBilling(requested_billing),
+    },
     member: {
       id: data.id,
       role: data.role,

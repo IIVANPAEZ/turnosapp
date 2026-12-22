@@ -3,7 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { parseSocialUser, type SocialKey } from "./socials";
 import { redirect } from "next/navigation";
-import { formatGs, parsePaidPlan, paymentQuote, PLAN_LABELS, planFeatures, TRIAL_DAYS, type PaidPlan } from "@/lib/plans";
+import {
+  billingPer,
+  formatGs,
+  monthsLabel,
+  parseBilling,
+  parsePaidPlan,
+  paymentQuote,
+  PLAN_LABELS,
+  planFeatures,
+  TRIAL_DAYS,
+  type Billing,
+  type PaidPlan,
+} from "@/lib/plans";
 import { notifyAdmin } from "@/lib/admin/notify";
 import { PUBLIC_SITE_DOMAIN } from "@/lib/config";
 import { getCurrentBusiness, getCurrentProfile, getCurrentUser, requireAccess } from "@/lib/auth/dal";
@@ -234,9 +246,14 @@ export async function markBookingLinkShared(): Promise<void> {
  * Plan pago → queda pendiente hasta que TurnoPy confirme la transferencia y va a "Pagá tu plan".
  * Prueba (null) → cancela lo pendiente, si había, y vuelve al panel.
  * Con el acceso vencido también se puede pedir un plan (por eso no pasa por requireAccess).
+ * billing: pago mensual o anual del plan pedido.
  */
-export async function choosePlan(choice: PaidPlan | null): Promise<{ ok: false; error: string }> {
+export async function choosePlan(
+  choice: PaidPlan | null,
+  billingChoice: Billing = "mensual",
+): Promise<{ ok: false; error: string }> {
   const plan = choice === null ? null : parsePaidPlan(choice);
+  const billing = parseBilling(billingChoice);
   if (choice !== null && !plan) return { ok: false, error: "Elegí un plan válido." };
 
   const current = await getCurrentBusiness();
@@ -246,7 +263,7 @@ export async function choosePlan(choice: PaidPlan | null): Promise<{ ok: false; 
   if (plan || current.business.requestedPlan) {
     const supabase = await createClient();
     // p_plan null = sin plan pendiente (la función lo acepta; el tipo generado no lo refleja).
-    const { error } = await supabase.rpc("request_plan", { p_plan: plan as PaidPlan });
+    const { error } = await supabase.rpc("request_plan", { p_plan: plan as PaidPlan, p_billing: billing });
     if (error) {
       if (error.code === "42501") return { ok: false, error: "Solo el dueño o un administrador pueden elegir el plan." };
       console.error("[plan] request_plan:", error.code, error.message);
@@ -256,7 +273,7 @@ export async function choosePlan(choice: PaidPlan | null): Promise<{ ok: false; 
 
   if (plan) {
     const { business } = current;
-    const quote = paymentQuote(plan, business.plan, business.access);
+    const quote = paymentQuote(plan, billing, business);
     const user = await getCurrentUser();
     notifyAdmin(
       plan === business.plan && !business.access.isTrial
@@ -267,14 +284,14 @@ export async function choosePlan(choice: PaidPlan | null): Promise<{ ok: false; 
         ["Dirección", `${PUBLIC_SITE_DOMAIN}/${business.slug}`],
         ["Email", user?.email],
         ["Plan actual", PLAN_LABELS[business.plan]],
-        ["Pidió", PLAN_LABELS[plan]],
+        ["Pidió", `${PLAN_LABELS[plan]}, pago ${billing}`],
         [
           "A cobrar",
           quote.kind === "diferencia"
-            ? `${formatGs(quote.amount)} (diferencia, mantiene su vencimiento)`
+            ? `${formatGs(quote.amount)} (diferencia${quote.months ? ` por ${monthsLabel(quote.months)}` : ""}, mantiene su vencimiento)`
             : quote.kind === "al-vencer"
-              ? `${formatGs(quote.amount)} cuando venza su plan actual`
-              : `${formatGs(quote.amount)} (mes completo)`,
+              ? `${formatGs(quote.amount)} ${billingPer(quote.billing)} cuando venza su plan actual`
+              : `${formatGs(quote.amount)} (${quote.kind === "anual" ? "año completo" : "mes completo"})`,
         ],
       ],
       user?.email ?? null,

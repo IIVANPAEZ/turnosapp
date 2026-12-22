@@ -36,7 +36,11 @@ export type AdminRow = {
     planLabel: string;
     since: string | null;
     /** "diferencia": Básico → Profesional; "al-vencer": Profesional → Básico; "mes": mes completo. */
-    kind: "mes" | "diferencia" | "al-vencer";
+    kind: "mes" | "anual" | "diferencia" | "al-vencer";
+    /** "por mes" | "por año" */
+    per: string;
+    /** Solo en la diferencia anual: "6 meses". */
+    months: string | null;
     amount: string;
     fullAmount: string;
     until: string | null;
@@ -324,18 +328,18 @@ function PendingCard({ row }: { row: AdminRow }) {
     p.kind === "diferencia"
       ? [
           { label: "Pide", value: <>{row.planLabel} → {p.planLabel}</> },
-          { label: "A cobrar", value: <>Diferencia: {p.amount}</> },
+          { label: "A cobrar", value: <>Diferencia{p.months ? ` por ${p.months}` : ""}: {p.amount}</> },
           { label: "Vencimiento", value: <>Sigue el {p.until}</> },
         ]
       : p.kind === "al-vencer"
         ? [
             { label: "Pide", value: <>{row.planLabel} → {p.planLabel}</> },
-            { label: "A cobrar", value: <>{p.amount} por mes</> },
+            { label: "A cobrar", value: <>{p.amount} {p.per}</> },
             { label: "Cuándo", value: <>Al vencer, el {p.until}</> },
           ]
         : [
             { label: "Pide", value: <>Plan {p.planLabel}</> },
-            { label: "A cobrar", value: <>{p.amount} por mes</> },
+            { label: "A cobrar", value: <>{p.amount} {p.per}</> },
             { label: "Ahora", value: row.status.label },
           ];
   return (
@@ -383,7 +387,11 @@ function PendingCard({ row }: { row: AdminRow }) {
             <ActionButton label={`Confirmar mes completo · ${p.fullAmount}`} run={() => confirmPayment(row.id, "mes")} />
           </>
         ) : (
-          <ActionButton label={`Confirmar pago · ${p.amount}`} primary run={() => confirmPayment(row.id, "mes")} />
+          <ActionButton
+            label={`Confirmar pago · ${p.amount}`}
+            primary
+            run={() => confirmPayment(row.id, p.kind === "anual" ? "anual" : "mes")}
+          />
         )}
         <ActionButton label="Cancelar pedido" quiet run={() => cancelRequest(row.id)} />
       </div>

@@ -95,7 +95,7 @@ async function PlanContent({ searchParams }: { searchParams: PageProps<"/plan">[
   // Cambio de plan con uno pago vigente: Básico → Profesional paga la diferencia; Profesional → Básico, al vencer.
   const note = (key: Card["key"]) => {
     if (key === "prueba" || key === paidCurrent) return null;
-    const quote = paymentQuote(key, plan, access);
+    const quote = paymentQuote(key, "mensual", current.business);
     const until = access.until ? formatShortDate(access.until) : "";
     if (quote.kind === "diferencia") return `Pagás solo la diferencia: ${formatGs(quote.amount)}. Tu vencimiento sigue el ${until}.`;
     if (quote.kind === "al-vencer") return `Seguís con tu plan actual hasta el ${until} y después pasás a este.`;

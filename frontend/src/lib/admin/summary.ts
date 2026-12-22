@@ -1,4 +1,4 @@
-import { accessInfo, parsePaidPlan, PLAN_PRICE_GS, type Plan } from "@/lib/plans";
+import { accessInfo, parseBilling, parsePaidPlan, planPrice, type Plan } from "@/lib/plans";
 
 /**
  * Números del resumen de /admin: cuántos pagan, en prueba, vencidos, altas, y lo cobrado por mes
@@ -12,7 +12,14 @@ const MONTHS = [
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 
-export type SummaryBusiness = { plan: Plan; access_until: string | null; last_paid_at: string | null; created_at: string };
+export type SummaryBusiness = {
+  plan: Plan;
+  access_until: string | null;
+  last_paid_at: string | null;
+  created_at: string;
+  /** mensual | anual (sin dato: mensual). */
+  billing?: string | null;
+};
 export type SummaryPayment = { amount: number | null; created_at: string; undone_at: string | null };
 
 export type MonthTotal = { key: string; label: string; total: number; count: number };
@@ -20,7 +27,7 @@ export type MonthTotal = { key: string; label: string; total: number; count: num
 export type AdminSummary = {
   /** Con un plan pago vigente. */
   paying: number;
-  /** Lo que suman por mes los planes vigentes (Empresa no cuenta: no tiene precio fijo). */
+  /** Lo que suman por mes los planes vigentes (el anual cuenta su año ÷ 12; Empresa no cuenta: no tiene precio fijo). */
   monthlyRevenue: number;
   trial: number;
   /** En prueba, con 3 días o menos. */
@@ -71,7 +78,10 @@ export function summarize(businesses: SummaryBusiness[], payments: SummaryPaymen
     } else {
       paying++;
       const plan = parsePaidPlan(b.plan);
-      if (plan) monthlyRevenue += PLAN_PRICE_GS[plan];
+      if (plan) {
+        monthlyRevenue +=
+          parseBilling(b.billing) === "anual" ? Math.round(planPrice(plan, "anual") / 12) : planPrice(plan, "mensual");
+      }
     }
   }
 

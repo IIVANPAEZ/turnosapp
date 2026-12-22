@@ -47,7 +47,7 @@ async function PaymentContent() {
   const plan = parsePaidPlan(current.business.requestedPlan);
   if (!plan) redirect("/plan");
 
-  const quote = paymentQuote(plan, current.business.plan, access);
+  const quote = paymentQuote(plan, current.business.requestedBilling, current.business);
   const amount = formatGs(quote.amount);
   const until = access.until ? formatShortDate(access.until) : "";
   const title =

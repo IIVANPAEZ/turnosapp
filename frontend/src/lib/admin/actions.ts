@@ -23,8 +23,8 @@ function failure(error: { code?: string; message: string }, what: string): Admin
   return { ok: false, error: "No se pudo guardar. Probá de nuevo." };
 }
 
-/** Confirmar un pago: "mes" (mes completo) o "diferencia" (Básico → Profesional, mantiene el vencimiento). */
-export async function confirmPayment(businessId: string, mode: "mes" | "diferencia"): Promise<AdminResult> {
+/** Confirmar un pago: "mes" (1 mes), "anual" (12 meses) o "diferencia" (Básico → Profesional, mantiene el vencimiento). */
+export async function confirmPayment(businessId: string, mode: "mes" | "anual" | "diferencia"): Promise<AdminResult> {
   if (!(await getCurrentUser())) redirect("/login?next=/admin");
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_confirm_payment", { p_business_id: businessId, p_mode: mode });
