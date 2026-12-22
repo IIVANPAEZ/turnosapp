@@ -85,9 +85,9 @@ const HIGHLIGHTS = ["14 días gratis, sin tarjeta", "Listo en 2 minutos", "Sin i
 
 const TRUST = [
   { icon: Banknote, text: "Precios en guaraníes" },
-  { icon: CalendarCheck, text: "Feriados de Paraguay cargados" },
+  { icon: CalendarCheck, text: "Feriados ya cargados" },
   { icon: MessageCircle, text: "Recordatorios por WhatsApp" },
-  { icon: Smartphone, text: "Se instala como una app" },
+  { icon: Smartphone, text: "Se instala como app" },
 ];
 
 /** Página de inicio pública: presenta TurnoPy y lleva a crear cuenta o ingresar. */
@@ -137,7 +137,8 @@ function SiteHeader() {
               Preguntas
             </a>
           </div>
-          <Button render={<Link href="/login" />} nativeButton={false} variant="ghost">
+          {/* En celulares muy angostos (320 px) no entran los dos: Ingresar sigue en el pie. */}
+          <Button render={<Link href="/login" />} nativeButton={false} variant="ghost" className="max-[359px]:hidden">
             Ingresar
           </Button>
           <Button render={<Link href="/registro?plan=prueba" />} nativeButton={false}>
@@ -153,7 +154,7 @@ function Hero() {
   return (
     <section className="glow-marca relative overflow-hidden border-b">
       <div className="puntos-marca pointer-events-none absolute inset-0" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-24 lg:pb-24">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-14 sm:px-8 sm:pt-16 lg:grid-cols-[1fr_1.15fr] lg:gap-12 lg:pt-24 lg:pb-24">
         <HeroGroup className="flex flex-col items-start">
           {/* El H1 (lo que más pesa para Google) lleva lo que se busca; la frase grande es el lema. */}
           <HeroItem>
@@ -163,7 +164,7 @@ function Hero() {
             </h1>
           </HeroItem>
 
-          <p className="mt-5 font-heading text-[42px] leading-[1.02] font-bold tracking-tight sm:text-6xl">
+          <p className="mt-5 font-heading text-[42px] leading-[1.02] font-bold tracking-tight sm:text-6xl lg:text-[3.5rem]">
             <HeroItem as="span" className="block">
               Tu agenda,
             </HeroItem>
@@ -193,7 +194,7 @@ function Hero() {
               nativeButton={false}
               size="lg"
               variant="outline"
-              className="h-12 bg-card/40 px-6 text-[15px] backdrop-blur-sm"
+              className="hidden h-12 bg-card/40 px-6 text-[15px] backdrop-blur-sm sm:inline-flex"
             >
               Ya tengo cuenta
             </Button>
@@ -224,7 +225,7 @@ function Hero() {
 function TrustStrip() {
   return (
     <section aria-label="Lo que ya trae TurnoPy" className="border-b bg-card">
-      <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-4 px-5 py-6 text-sm sm:px-8 lg:grid-cols-4">
+      <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-3 px-5 py-5 text-[13px] leading-snug sm:px-8 sm:py-6 sm:text-sm lg:grid-cols-4">
         {TRUST.map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-center gap-2.5 font-medium text-secondary-foreground">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">

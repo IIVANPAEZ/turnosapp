@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
-  Briefcase,
   CalendarDays,
   Check,
   Clock,
@@ -10,12 +9,8 @@ import {
   Globe,
   Link2,
   MessageCircle,
-  Paintbrush,
   Radio,
-  Shapes,
   Smartphone,
-  Sparkles,
-  Stethoscope,
   Users,
   X,
   type LucideIcon,
@@ -24,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ChatReplay, Gains, OrderedDay, StepLine, StepReveal } from "@/components/landing/motion";
 import { BookingSample, ClientRecordSample, ManageSample, ReminderSample } from "@/components/landing/feature-samples";
+import { AudienceShowcase } from "@/components/landing/audience-showcase";
+import { PhoneBooking } from "@/components/landing/phone-booking";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { PricingCards } from "@/components/landing/pricing-cards";
 import { ANNUAL_FREE_MONTHS, BASIC_MONTHLY_LIMIT, type PaidPlan } from "@/lib/plans";
@@ -49,37 +46,16 @@ function SectionTitle({ id, title, detail }: { id?: string; title: string; detai
 // Para quién
 // -----------------------------------------------------------------------------
 
-const AUDIENCE: { icon: LucideIcon; label: string; examples: string }[] = [
-  { icon: Sparkles, label: "Belleza y estética", examples: "Peluquería, barbería, uñas" },
-  { icon: Stethoscope, label: "Salud", examples: "Odontología, kinesiología, nutrición" },
-  { icon: Briefcase, label: "Profesionales", examples: "Psicólogo, abogado, contador" },
-  { icon: Paintbrush, label: "Tatuajes y arte", examples: "Tatuajes, piercing, maquillaje" },
-  { icon: Shapes, label: "Otros negocios", examples: "Cualquiera que trabaje con turnos" },
-];
-
 export function Audience() {
   return (
-    <section aria-labelledby="para-quien" className="border-b bg-card">
+    <section aria-labelledby="para-quien" className="border-b">
       <div className="aparece mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <SectionTitle
           id="para-quien"
           title="Para cualquier negocio que trabaja con turnos"
-          detail="Barberías, peluquerías, consultorios, estudios y más: si tus clientes te piden un horario por WhatsApp, TurnoPy te ordena el día."
+          detail="Barberías, consultorios, estudios, clases y más: cada uno con su página de reservas, sus servicios y sus precios."
         />
-        <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border lg:grid-cols-5">
-          {AUDIENCE.map(({ icon: Icon, label, examples }) => (
-            // 5 rubros: en 2 columnas, el último ocupa la fila entera (sin hueco gris).
-            <li key={label} className="flex flex-col gap-3 bg-card p-5 last:col-span-2 lg:last:col-span-1">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="font-medium">{label}</p>
-                <p className="mt-0.5 text-sm text-muted-foreground">{examples}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <AudienceShowcase />
       </div>
     </section>
   );
@@ -349,23 +325,21 @@ export function Features() {
           ))}
         </div>
 
-        <h3 className="mt-20 text-xl font-semibold tracking-tight">Y además</h3>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {MORE_FEATURES.map(({ icon: Icon, title, detail }) => (
-            <li
-              key={title}
-              className="flex flex-col gap-3 rounded-2xl bg-background/60 p-5 ring-1 ring-border transition-all hover:-translate-y-0.5 hover:bg-card hover:shadow-[0_16px_40px_-24px_var(--shadow-strong)] hover:ring-primary/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-            >
-              <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="font-medium">{title}</p>
-                <p className="mt-0.5 text-sm text-muted-foreground">{detail}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-20 grid gap-10 border-t pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-12">
+          <div>
+            <h3 className="text-2xl font-semibold tracking-tight">Y además</h3>
+            <p className="mt-2 text-base text-muted-foreground">Lo que usás todos los días, sin configurar nada.</p>
+          </div>
+          <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {MORE_FEATURES.map(({ icon: Icon, title, detail }) => (
+              <li key={title} className="flex flex-col gap-2">
+                <Icon className="size-5 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                <p className="mt-1 font-semibold">{title}</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">{detail}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -544,14 +518,13 @@ export function FinalCta() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_100%_0%,rgb(56_189_248/0.28)_0%,transparent_70%),radial-gradient(50%_80%_at_0%_100%,rgb(15_29_69/0.5)_0%,transparent_70%)]"
         aria-hidden="true"
       />
-      <div className="aparece relative mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:py-24">
-        <div className="max-w-xl">
+      <div className="aparece relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16 lg:pt-20">
+        <div className="max-w-xl lg:pb-20">
           <h2 className="text-3xl leading-tight font-bold tracking-tight sm:text-5xl">Empezá a ordenar tu agenda hoy</h2>
           <p className="mt-3 text-base text-white/80 sm:text-lg">
             Creá tu cuenta gratis y en minutos tenés tu link para compartir. 14 días sin pagar nada.
           </p>
-        </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <Button
             render={<Link href="/registro?plan=prueba" />}
             nativeButton={false}
@@ -576,6 +549,11 @@ export function FinalCta() {
           >
             <MessageCircle /> Hablar por WhatsApp
           </Button>
+          </div>
+        </div>
+        {/* Lo que va a ver tu cliente: el celular asoma desde abajo, cortado por el borde de la sección. */}
+        <div className="-mb-40 h-[22rem] justify-self-center sm:-mb-36 lg:mr-8 lg:-mb-24 lg:h-auto lg:self-end">
+          <PhoneBooking playing={false} className="rotate-[4deg]" />
         </div>
       </div>
     </section>

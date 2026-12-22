@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView } from "motion/react";
-import { CalendarX2, Check, Clock } from "lucide-react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { CalendarClock, CalendarX2, Check, Clock } from "lucide-react";
+import { PhoneFrame } from "@/components/landing/booking-mock";
+import { LAST_STAGE, PhoneBooking } from "@/components/landing/phone-booking";
 import { EASE } from "@/components/landing/motion";
 import { cn } from "@/lib/utils";
 import { DEFAULT_TEMPLATES, turnLinkLine } from "@/lib/whatsapp";
@@ -34,61 +36,15 @@ function usePlay(times: number[]) {
 /** Un elemento que se "toca": se achica un instante y vuelve. */
 const tap = { scale: [1, 0.94, 1], transition: { duration: 0.35, ease: EASE } };
 
-/** Reserva: el cliente elige el servicio, el día y el horario, uno detrás de otro. */
+/** Reserva: el cliente elige el servicio, el día y el horario, uno detrás de otro, hasta "¡Listo!" (la página real, en un celular). */
 export function BookingSample() {
-  const { ref, step } = usePlay([500, 1300, 2100]);
-  const slots = ["08:00", "08:30", "09:00", "10:30", "11:00", "14:00", "15:30", "16:00"];
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.5 });
+  // Con "reducir movimiento": directo en "¡Listo!".
+  const reduced = useReducedMotion();
   return (
-    <div ref={ref} className="rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <p className="text-xs text-muted-foreground">turno-py.com/barberia-el-centro</p>
-      <p className="mt-1 font-semibold">Barbería El Centro</p>
-      <motion.div
-        animate={step >= 1 ? tap : undefined}
-        className={cn(
-          "mt-4 flex items-center justify-between rounded-xl px-3 py-2.5 ring-1 transition-colors duration-300",
-          step >= 1 ? "bg-primary-soft ring-primary/30" : "bg-card ring-border",
-        )}
-      >
-        <span className="text-sm font-medium">Corte y barba</span>
-        <span className="text-xs text-muted-foreground tabular-nums">45 min · Gs. 70.000</span>
-      </motion.div>
-      <div className="mt-4 flex gap-1.5">
-        {["Lun 14", "Mar 15", "Mié 16", "Jue 17"].map((d, i) => {
-          const on = i === 1 && step >= 2;
-          return (
-            <motion.span
-              key={d}
-              animate={on ? tap : undefined}
-              className={cn(
-                "flex-1 rounded-lg py-2 text-center text-xs transition-colors duration-300",
-                on ? "bg-primary font-medium text-primary-foreground" : "bg-inset text-muted-foreground",
-              )}
-            >
-              {d}
-            </motion.span>
-          );
-        })}
-      </div>
-      {/* Los horarios aparecen cuando ya hay día elegido. */}
-      <div className="mt-3 grid grid-cols-4 gap-1.5">
-        {slots.map((t, i) => {
-          const on = t === "10:30" && step >= 3;
-          return (
-            <motion.span
-              key={t}
-              initial={false}
-              animate={step >= 2 ? { opacity: 1, y: 0 } : { opacity: 0.35, y: 0 }}
-              transition={{ duration: 0.3, delay: step === 2 ? i * 0.04 : 0, ease: EASE }}
-              className={cn(
-                "rounded-lg py-1.5 text-center text-xs font-medium tabular-nums ring-1 transition-colors duration-300",
-                on ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border",
-              )}
-            >
-              {t}
-            </motion.span>
-          );
-        })}
-      </div>
+    <div ref={ref} className="flex justify-center">
+      <PhoneBooking key={String(reduced)} playing={inView && !reduced} rest={reduced ? LAST_STAGE : 0} />
     </div>
   );
 }
@@ -160,47 +116,89 @@ export function ReminderSample() {
   );
 }
 
-/** Mi turno: el cliente toca "Confirmo que voy" y el turno pasa a Confirmado. */
+/** Mi turno (la pantalla real, en un celular): el cliente toca "Confirmo que voy" y el turno pasa a Confirmado. */
 export function ManageSample() {
-  const { ref, step } = usePlay([900, 1250]);
+  const { ref, step } = usePlay([1100, 1500]);
   const confirmed = step >= 2;
   return (
-    <div ref={ref} className="rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border" aria-hidden="true">
-      <p className="text-xs text-muted-foreground">Tu turno en Barbería El Centro</p>
-      <p className="mt-1 text-lg font-semibold">Martes 15 · 10:30</p>
-      <p className="text-sm text-muted-foreground">Barba · 30 min</p>
-      <motion.span
-        key={confirmed ? "si" : "no"}
-        initial={confirmed ? { scale: 0.8, opacity: 0 } : false}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.35, ease: EASE }}
-        className={cn(
-          "mt-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
-          confirmed ? "bg-success-soft text-success" : "bg-primary-soft text-primary",
-        )}
-      >
-        {confirmed && <Check className="size-3" strokeWidth={3} />}
-        {confirmed ? "Confirmado" : "Por confirmar"}
-      </motion.span>
-      <div className="mt-4 flex flex-col gap-2">
-        <motion.span
-          animate={step === 1 ? tap : undefined}
-          className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors duration-300",
-            confirmed ? "bg-success-soft text-success" : "bg-primary text-primary-foreground",
-          )}
-        >
-          <Check className="size-4" /> {confirmed ? "Confirmaste que vas" : "Confirmo que voy"}
-        </motion.span>
-        <div className="grid grid-cols-2 gap-2">
-          <span className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-inset text-sm font-medium">
-            <Clock className="size-4" /> Cambiar
+    <div ref={ref} className="flex justify-center">
+      <PhoneFrame>
+        <div className="flex items-center gap-2.5 border-b bg-card px-3.5 pt-9 pb-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft font-heading text-sm font-semibold text-primary ring-1 ring-border">
+            B
           </span>
-          <span className="flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-destructive ring-1 ring-border">
-            <CalendarX2 className="size-4" /> Cancelar
-          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate font-heading text-[13px] font-semibold">Barbería El Centro</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">Hola Carlos, este es tu turno</p>
+          </div>
         </div>
-      </div>
+        <div className="flex flex-col gap-2 px-3 pt-3">
+          {/* Estado: azul "Por confirmar" → verde "Confirmado" */}
+          <div
+            className={cn(
+              "flex items-center gap-2 rounded-xl px-2.5 py-2 ring-1 transition-colors duration-500",
+              confirmed ? "bg-success-soft ring-success/25" : "bg-primary-soft ring-primary/20",
+            )}
+          >
+            <span
+              className={cn(
+                "flex size-6 shrink-0 items-center justify-center rounded-full text-primary-foreground transition-colors duration-500",
+                confirmed ? "bg-success" : "bg-primary",
+              )}
+            >
+              {confirmed ? <Check className="size-3.5" strokeWidth={3} /> : <Clock className="size-3.5" strokeWidth={2.5} />}
+            </span>
+            <div className="min-w-0 leading-tight">
+              <p className={cn("font-heading text-[11px] font-bold", confirmed ? "text-success" : "text-primary")}>
+                {confirmed ? "Confirmado" : "Por confirmar"}
+              </p>
+              <p className="truncate text-[9px] text-foreground/80">
+                {confirmed ? "¡Gracias, Carlos! Te esperamos." : "Avisale al negocio que vas."}
+              </p>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-2xl bg-card shadow-[var(--card-shadow)] ring-1 ring-border">
+            <div className="px-3 pt-3 pb-2.5">
+              <p className="text-[10px] font-semibold">Martes 15 de diciembre</p>
+              <p className="font-heading text-[2rem] leading-none font-semibold tracking-tight tabular">10:30</p>
+            </div>
+            <dl className="grid grid-cols-3 gap-2 border-t bg-inset/40 px-3 py-2">
+              {[
+                ["Servicio", "Barba"],
+                ["Duración", "30 min"],
+                ["Precio", "Gs. 40.000"],
+              ].map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-[8px] text-muted-foreground">{label}</dt>
+                  <dd className="truncate text-[10px] font-semibold tabular">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-col gap-1.5 border-t p-3">
+              <motion.span
+                animate={step === 1 ? tap : undefined}
+                className={cn(
+                  "flex h-8 items-center justify-center gap-1.5 rounded-lg text-[11px] font-semibold transition-colors duration-300",
+                  confirmed ? "bg-success-soft text-success" : "bg-primary text-primary-foreground",
+                )}
+              >
+                <Check className="size-3.5" strokeWidth={2.5} /> {confirmed ? "Confirmaste que vas" : "Confirmo que voy"}
+              </motion.span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <span className="flex h-8 items-center justify-center gap-1 rounded-lg border bg-card text-[10px] font-medium">
+                  <CalendarClock className="size-3" /> Cambiar
+                </span>
+                <span className="flex h-8 items-center justify-center gap-1 rounded-lg border bg-card text-[10px] font-medium text-destructive">
+                  <CalendarX2 className="size-3" /> Cancelar
+                </span>
+              </div>
+              <p className="flex items-start gap-1.5 rounded-lg bg-inset px-2 py-1.5 text-[9px] text-muted-foreground">
+                <Clock className="mt-px size-2.5 shrink-0 text-primary" /> Podés cambiar o cancelar hasta el lunes 14 a las 20:00.
+              </p>
+            </div>
+          </div>
+        </div>
+      </PhoneFrame>
     </div>
   );
 }

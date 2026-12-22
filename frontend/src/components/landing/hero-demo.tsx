@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Globe } from "lucide-react";
 import { TodayPanel, type TabKey } from "@/components/today/today-panel";
 import { DEMO_HOURS, DEMO_NOW } from "@/components/today/demo-day";
 import type { TodayAppointment } from "@/lib/appointments/status";
 import { DEFAULT_TIMEZONE } from "@/lib/config";
 import { cn } from "@/lib/utils";
+import { PhoneBooking } from "@/components/landing/phone-booking";
 
 /**
- * Un rato del día en la portada, en bucle: corre la hora, entra una reserva online, el cliente confirma,
+ * Un rato del día en la portada, en bucle. Primero Carlos reserva Barba para hoy a las 17:00 desde su celular
+ * (`PhoneBooking`); recién cuando llega a "¡Listo!", la reserva le entra al panel. Después: corre la hora, entra una reserva online, el cliente confirma,
  * un turno termina y empieza el siguiente. Las pestañas cambian solas.
  * Si la persona toca una pestaña, la muestra se queda quieta y la maneja ella.
  * Con "reducir movimiento" se ve quieta (Carlos ya confirmado) y con los dos avisos.
@@ -64,6 +66,8 @@ export function HeroDemo() {
   // auto: se mueve sola · user: la persona tocó una pestaña · reduced: "reducir movimiento".
   const [mode, setMode] = useState<"auto" | "user" | "reduced">("auto");
   const [visible, setVisible] = useState(true);
+  // Cada vuelta del bucle, el celular arranca de nuevo (otra `key`).
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -75,10 +79,18 @@ export function HeroDemo() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "auto" || !visible) return;
-    const t = setTimeout(() => setI((n) => (n + 1) % STEPS.length), STEPS[i].ms);
+    // En el primer paso se espera al celular (avanza `phoneDone`).
+    if (mode !== "auto" || !visible || i === 0) return;
+    const t = setTimeout(() => {
+      if (i === STEPS.length - 1) setRound((r) => r + 1);
+      setI((n) => (n + 1) % STEPS.length);
+    }, STEPS[i].ms);
     return () => clearTimeout(t);
   }, [i, mode, visible]);
+
+  const phoneDone = useCallback(() => {
+    setTimeout(() => setI((n) => (n === 0 ? 1 : n)), 600);
+  }, []);
 
   const step = STEPS[i];
   const animated = mode === "auto";
@@ -86,7 +98,11 @@ export function HeroDemo() {
   const show = (toast: "booking" | "confirmed") => reduced || (animated && step.toast === toast);
 
   return (
-    <div ref={ref} className="relative lg:pl-4" aria-label="Ejemplo del panel de TurnoPy">
+    <div
+      ref={ref}
+      className="relative pb-44 sm:pb-24 lg:pb-10 lg:pl-48"
+      aria-label="Ejemplo: un cliente reserva desde su celular y el turno aparece en el panel de TurnoPy"
+    >
       <TodayPanel
         demo={{
           nowMinutes: step.now,
@@ -100,13 +116,21 @@ export function HeroDemo() {
         hours={DEMO_HOURS}
         className="min-h-[32.5rem] bg-card/80 pb-10 shadow-[0_32px_80px_-32px_var(--shadow-strong)] backdrop-blur-sm lg:min-h-[31rem]"
       />
+      {/* El cliente, desde su celular: abajo a la derecha en el celular, a la izquierda del panel en pantalla grande. */}
+      <PhoneBooking
+        key={reduced ? "quieta" : round}
+        playing={animated && visible}
+        rest={reduced ? undefined : 0}
+        onDone={animated ? phoneDone : undefined}
+        className="absolute right-0 bottom-0 origin-bottom-right scale-[0.64] sm:scale-[0.78] lg:right-auto lg:-bottom-2 lg:left-0 lg:origin-bottom-left lg:scale-[0.82]"
+      />
       <Toast show={show("confirmed")} className="-top-5 right-3 sm:-right-4">
         <span className="flex size-7 items-center justify-center rounded-full bg-success-soft text-success">
           <Check className="size-4" strokeWidth={2.5} />
         </span>
         <p className="pr-1 text-sm font-medium">Carlos confirmó su turno</p>
       </Toast>
-      <Toast show={show("booking")} className="-bottom-6 left-4 sm:-left-6 lg:-left-2">
+      <Toast show={show("booking")} className="-top-5 left-3 lg:top-auto lg:right-6 lg:bottom-8 lg:left-auto">
         <span className="flex size-9 items-center justify-center rounded-lg bg-primary-soft text-primary">
           <Globe className="size-4" />
         </span>
