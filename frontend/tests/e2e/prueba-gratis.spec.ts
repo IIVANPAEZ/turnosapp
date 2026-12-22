@@ -62,11 +62,11 @@ test.describe("prueba gratis de 14 días", () => {
     // Pagá tu plan: los datos se piden por WhatsApp; mientras tanto, la prueba (con lo del Básico).
     await page.waitForURL("**/plan/pago");
     await expect(page.getByRole("heading", { name: "Pagá tu plan Profesional" })).toBeVisible();
-    await expect(page.getByText("Gs. 159.000 por mes, por transferencia bancaria.")).toBeVisible();
+    await expect(page.getByText("Gs. 149.000 por mes, por transferencia bancaria.")).toBeVisible();
     const chat = page.locator("a", { hasText: "Pedir los datos de pago por WhatsApp" });
     const href = decodeURIComponent((await chat.getAttribute("href"))!);
     expect(href).toContain("https://wa.me/595994898076?text=");
-    expect(href).toContain('elegí el plan Profesional de TurnoPy (Gs. 159.000 por mes) para mi negocio "Barbería El Centro"');
+    expect(href).toContain('elegí el plan Profesional de TurnoPy (Gs. 149.000 por mes) para mi negocio "Barbería El Centro"');
     await expect(page.getByText("Lo del Profesional se activa al confirmar el pago.")).toBeVisible();
     await page.locator("a", { hasText: "Ir a mi panel" }).click();
 

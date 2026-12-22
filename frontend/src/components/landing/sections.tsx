@@ -387,7 +387,7 @@ type PlanCard = {
 export const PLANS: PlanCard[] = [
   {
     name: "Básico",
-    price: "Gs. 89.000",
+    price: "Gs. 79.000",
     per: "por mes",
     pitch: "Tu agenda y tus reservas online, ordenadas.",
     features: [
@@ -402,7 +402,7 @@ export const PLANS: PlanCard[] = [
   },
   {
     name: "Profesional",
-    price: "Gs. 159.000",
+    price: "Gs. 149.000",
     per: "por mes",
     pitch: "Conocé a tus clientes y sabé cuánto ganás.",
     features: [
@@ -504,7 +504,7 @@ export const FAQ = [
   },
   {
     q: "¿Cuánto cuesta y hay prueba gratis?",
-    a: "Probás TurnoPy gratis 14 días, sin tarjeta. Después, el plan Básico cuesta Gs. 89.000 por mes y el Profesional Gs. 159.000 por mes.",
+    a: "Probás TurnoPy gratis 14 días, sin tarjeta. Después, el plan Básico cuesta Gs. 79.000 por mes y el Profesional Gs. 149.000 por mes.",
   },
   {
     q: "¿Mis clientes tienen que instalar algo?",

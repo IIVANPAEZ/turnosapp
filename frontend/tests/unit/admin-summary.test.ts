@@ -31,7 +31,7 @@ describe("resumen de administración", () => {
     );
     expect(s).toMatchObject({
       paying: 3,
-      monthlyRevenue: 89_000 + 159_000,
+      monthlyRevenue: 79_000 + 149_000,
       trial: 2,
       trialEndingSoon: 1,
       expired: 2,

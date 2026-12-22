@@ -93,7 +93,7 @@ export const PAID_PLANS = ["basico", "profesional"] as const;
 export type PaidPlan = (typeof PAID_PLANS)[number];
 
 /** Precio por mes, en guaraníes. */
-export const PLAN_PRICE_GS: Record<PaidPlan, number> = { basico: 89_000, profesional: 159_000 };
+export const PLAN_PRICE_GS: Record<PaidPlan, number> = { basico: 79_000, profesional: 149_000 };
 export const PLAN_PRICES: Record<PaidPlan, string> = {
   basico: `Gs. ${formatThousands(PLAN_PRICE_GS.basico)}`,
   profesional: `Gs. ${formatThousands(PLAN_PRICE_GS.profesional)}`,

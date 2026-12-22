@@ -187,6 +187,7 @@ export type Database = {
         Row: {
           access_until: string | null
           address: string | null
+          billing: string | null
           booking_auto_confirm: boolean
           booking_enabled: boolean
           booking_link_shared_at: string | null
@@ -213,6 +214,7 @@ export type Database = {
           phone: string | null
           plan: Database["public"]["Enums"]["business_plan"]
           plan_requested_at: string | null
+          requested_billing: string | null
           requested_plan: Database["public"]["Enums"]["business_plan"] | null
           slug: string
           tiktok: string | null
@@ -224,6 +226,7 @@ export type Database = {
         Insert: {
           access_until?: string | null
           address?: string | null
+          billing?: string | null
           booking_auto_confirm?: boolean
           booking_enabled?: boolean
           booking_link_shared_at?: string | null
@@ -250,6 +253,7 @@ export type Database = {
           phone?: string | null
           plan?: Database["public"]["Enums"]["business_plan"]
           plan_requested_at?: string | null
+          requested_billing?: string | null
           requested_plan?: Database["public"]["Enums"]["business_plan"] | null
           slug: string
           tiktok?: string | null
@@ -260,6 +264,7 @@ export type Database = {
         Update: {
           access_until?: string | null
           address?: string | null
+          billing?: string | null
           booking_auto_confirm?: boolean
           booking_enabled?: boolean
           booking_link_shared_at?: string | null
@@ -286,6 +291,7 @@ export type Database = {
           phone?: string | null
           plan?: Database["public"]["Enums"]["business_plan"]
           plan_requested_at?: string | null
+          requested_billing?: string | null
           requested_plan?: Database["public"]["Enums"]["business_plan"] | null
           slug?: string
           tiktok?: string | null
@@ -610,6 +616,7 @@ export type Database = {
           access_until: string
           appointments_30d: number
           appointments_total: number
+          billing: string
           business_whatsapp: string
           created_at: string
           id: string
@@ -622,6 +629,7 @@ export type Database = {
           owner_phone: string
           plan: Database["public"]["Enums"]["business_plan"]
           plan_requested_at: string
+          requested_billing: string
           requested_plan: Database["public"]["Enums"]["business_plan"]
           services_active: number
           slug: string
@@ -846,7 +854,10 @@ export type Database = {
         Returns: string
       }
       request_plan: {
-        Args: { p_plan: Database["public"]["Enums"]["business_plan"] }
+        Args: {
+          p_billing?: string
+          p_plan: Database["public"]["Enums"]["business_plan"]
+        }
         Returns: undefined
       }
       reschedule_appointment: {

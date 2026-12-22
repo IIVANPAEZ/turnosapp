@@ -85,7 +85,7 @@ test.describe("administración", () => {
     const upCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
     await expect(upCard).toHaveCount(1);
     await expect(upCard).toContainText("Diferencia: Gs. 70.000");
-    await expect(upCard.getByRole("button", { name: "Confirmar mes completo · Gs. 159.000" })).toBeVisible();
+    await expect(upCard.getByRole("button", { name: "Confirmar mes completo · Gs. 149.000" })).toBeVisible();
     await confirmTwice(page, upCard, "Confirmar diferencia · Gs. 70.000");
     await expect(upCard).toHaveCount(0);
     const up = await readBusiness(upgrade);
@@ -98,8 +98,8 @@ test.describe("administración", () => {
     await search(page, trial.slug);
     const trialCard = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
     await expect(trialCard).toContainText("Plan Profesional");
-    await expect(trialCard).toContainText("Gs. 159.000 por mes");
-    await confirmTwice(page, trialCard, "Confirmar pago · Gs. 159.000");
+    await expect(trialCard).toContainText("Gs. 149.000 por mes");
+    await confirmTwice(page, trialCard, "Confirmar pago · Gs. 149.000");
     await expect(trialCard).toHaveCount(0);
     const tr = await readBusiness(trial);
     expect(tr.plan).toBe("profesional");
@@ -121,7 +121,7 @@ test.describe("administración", () => {
     expect(ex.last_paid_at).toBeNull();
 
     // Registrar un mes (renovación del Básico) en ese mismo negocio.
-    await confirmTwice(page, row, "Pagó 1 mes · Gs. 89.000");
+    await confirmTwice(page, row, "Pagó 1 mes · Gs. 79.000");
     await expect(row).toContainText("Activo hasta el");
     expect((await readBusiness(extra)).plan).toBe("basico");
 
@@ -144,17 +144,17 @@ test.describe("administración", () => {
 
     await search(page, b.slug);
     const card = page.getByRole("listitem", { name: "Pago pendiente de Barbería El Centro" });
-    await confirmTwice(page, card, "Confirmar pago · Gs. 159.000");
+    await confirmTwice(page, card, "Confirmar pago · Gs. 149.000");
     await expect(card).toHaveCount(0);
 
     // Suma en "Cobrado en …" y aparece en el historial.
     await expect
       .poll(async () => Number((await cobrado.locator("dd").first().innerText()).replace(/\D/g, "")))
-      .toBe(totalBefore + 159_000);
+      .toBe(totalBefore + 149_000);
     await page.getByRole("tab", { name: "Pagos" }).click();
     const payment = page.getByRole("listitem", { name: "Pago de Barbería El Centro", exact: true });
     await expect(payment).toContainText("Profesional · Mes completo");
-    await expect(payment).toContainText("Gs. 159.000");
+    await expect(payment).toContainText("Gs. 149.000");
 
     // Deshacer: vuelve a la prueba con el pedido pendiente.
     await confirmTwice(page, payment, "Deshacer");
@@ -303,7 +303,7 @@ test.describe("administración", () => {
     await page.getByRole("button", { name: "Elegir Básico" }).click();
     await page.waitForURL("**/plan/pago");
     await expect(page.getByRole("heading", { name: "Pasate al Básico" })).toBeVisible();
-    await expect(page.getByText("Cuando venza tu plan, transferí Gs. 89.000")).toBeVisible();
+    await expect(page.getByText("Cuando venza tu plan, transferí Gs. 79.000")).toBeVisible();
     expect((await readBusiness(pro)).plan).toBe("profesional");
   });
 });
