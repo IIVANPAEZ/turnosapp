@@ -93,15 +93,15 @@ export function AudienceShowcase() {
 
   return (
     <div ref={ref} className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-12">
-      {/* Rubros: en el celular, chips que se desplazan; en pantalla grande, lista con ejemplos. */}
+      {/* Rubros: en el celular, chips que se acomodan en renglones (todos a la vista); en pantalla grande, lista con ejemplos. */}
       <ul
-        className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 lg:flex-col lg:gap-1.5"
+        className="flex flex-wrap gap-2 lg:flex-col lg:gap-1.5"
         aria-label="Rubros"
       >
         {RUBROS.map(({ icon: Icon, label, examples }, i) => {
           const on = i === active;
           return (
-            <li key={label} className="shrink-0 snap-start">
+            <li key={label} className="lg:w-full">
               <button
                 type="button"
                 aria-pressed={on}
@@ -110,17 +110,19 @@ export function AudienceShowcase() {
                   setAuto(false);
                 }}
                 className={cn(
-                  "group flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors lg:px-4 lg:py-3",
-                  on ? "border-primary/40 bg-card shadow-[var(--card-shadow)]" : "border-transparent hover:bg-card/70",
+                  "group flex w-full items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-left transition-colors lg:gap-3 lg:rounded-xl lg:px-4 lg:py-3",
+                  on
+                    ? "border-primary/40 bg-card shadow-[var(--card-shadow)]"
+                    : "border-border bg-card/60 hover:bg-card lg:border-transparent lg:bg-transparent lg:hover:bg-card/70",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors lg:size-10 lg:rounded-xl",
+                    "flex size-7 shrink-0 items-center justify-center rounded-full transition-colors lg:size-10 lg:rounded-xl",
                     on ? "bg-primary text-primary-foreground" : "bg-primary-soft text-primary",
                   )}
                 >
-                  <Icon className="size-4 lg:size-5" aria-hidden="true" />
+                  <Icon className="size-3.5 lg:size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
                   <span className={cn("block text-sm font-medium whitespace-nowrap lg:text-base", on ? "text-foreground" : "text-secondary-foreground")}>

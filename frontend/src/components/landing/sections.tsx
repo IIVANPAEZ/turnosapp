@@ -15,6 +15,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ChatReplay, Gains, OrderedDay, StepLine, StepReveal } from "@/components/landing/motion";
@@ -560,45 +561,68 @@ export function FinalCta() {
   );
 }
 
+/** Pie: marca y frase, links en columnas y, abajo de todo, quién lo hizo. */
 export function SiteFooter() {
+  const link = "transition-colors hover:text-foreground";
   return (
-    <footer className="bg-card">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-sm text-muted-foreground sm:px-8 md:flex-row md:items-center md:justify-between">
-        <p>
-          TurnoPy · Desarrollado por{" "}
-          <a
-            href="https://www.linkedin.com/in/ivan-paez-7a1915200"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Iván Páez
-          </a>
-        </p>
-        <nav aria-label="Pie de página" className="flex flex-wrap gap-x-6 gap-y-2">
-          <a href="#funciones" className="hover:text-foreground">
-            Funciones
-          </a>
-          <a href="#precios" className="hover:text-foreground">
-            Precios
-          </a>
-          <a href="#preguntas" className="hover:text-foreground">
-            Preguntas
-          </a>
-          <a
-            href={contactLink("Hola, tengo una consulta sobre TurnoPy.")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 hover:text-foreground"
-          >
-            <MessageCircle className="size-4" /> WhatsApp
-          </a>
-          <Link href="/login" className="inline-flex items-center gap-1.5 hover:text-foreground">
-            <Link2 className="size-4" /> Ingresar
-          </Link>
-        </nav>
+    <footer className="border-t bg-card">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <div className="grid gap-10 py-12 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-16 lg:py-14">
+          <div className="max-w-xs">
+            <Link href="/" aria-label="TurnoPy, inicio" className="inline-flex rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+              <Brand subtitle={null} />
+            </Link>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              Sistema de turnos online para negocios de Paraguay. Tus clientes reservan solos y vos ves el día en orden.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-16 gap-y-8 text-sm">
+            <nav aria-label="TurnoPy" className="flex flex-col gap-3">
+              <p className="text-xs font-semibold tracking-wide text-foreground uppercase">TurnoPy</p>
+              <a href="#funciones" className={cn(link, "text-muted-foreground")}>
+                Funciones
+              </a>
+              <a href="#precios" className={cn(link, "text-muted-foreground")}>
+                Precios
+              </a>
+              <a href="#preguntas" className={cn(link, "text-muted-foreground")}>
+                Preguntas
+              </a>
+            </nav>
+            <nav aria-label="Tu cuenta y contacto" className="flex flex-col gap-3">
+              <p className="text-xs font-semibold tracking-wide text-foreground uppercase">Empezá</p>
+              <Link href="/registro?plan=prueba" className={cn(link, "text-muted-foreground")}>
+                Probá gratis
+              </Link>
+              <Link href="/login" className={cn(link, "text-muted-foreground")}>
+                Ingresar
+              </Link>
+              <a
+                href={contactLink("Hola, tengo una consulta sobre TurnoPy.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(link, "inline-flex items-center gap-1.5 text-muted-foreground")}
+              >
+                <MessageCircle className="size-4" /> WhatsApp
+              </a>
+            </nav>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5 border-t py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>TurnoPy · Hecho en Paraguay</p>
+          <p>
+            Desarrollado por{" "}
+            <a
+              href="https://www.linkedin.com/in/ivan-paez-7a1915200"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Iván Páez
+            </a>
+          </p>
+        </div>
       </div>
     </footer>
   );
 }
-
