@@ -43,7 +43,7 @@ export function PricingCards({ plans }: { plans: PlanCard[] }) {
               ) : (
                 <div className="mt-5">
                   <p className="text-3xl font-semibold tracking-tight">{p.price}</p>
-                  <p className="mt-1 min-h-10 text-sm text-muted-foreground">Según tus sucursales y tu equipo</p>
+                  <p className="mt-1 min-h-10 text-sm text-muted-foreground">Según lo que necesite tu negocio</p>
                 </div>
               )}
               <ul className="mt-6 flex flex-1 flex-col gap-2.5">

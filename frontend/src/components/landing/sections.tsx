@@ -391,14 +391,16 @@ export const PLANS: PlanCard[] = [
   {
     name: "Básico",
     plan: "basico",
-    pitch: "Tu agenda y tus reservas online, ordenadas.",
+    pitch: "Tu agenda en orden y reservas online.",
     features: [
-      "Agenda por día y por semana",
-      "Página de reservas con tu link",
-      "“Mi turno”: el cliente confirma, cambia o cancela",
+      "Agenda por día y semana, con feriados",
+      "Página de reservas con tu logo y mapa",
+      "Reservas que se confirman solas",
+      "Tus clientes cambian o cancelan solos",
       "Recordatorios por WhatsApp a un toque",
-      "Lista de clientes con WhatsApp y nuevo turno a un toque",
-      `Hasta ${BASIC_MONTHLY_LIMIT} turnos por mes`,
+      "Aviso al instante de cada reserva nueva",
+      "Lista de clientes que se arma sola",
+      `Hasta ${BASIC_MONTHLY_LIMIT} reservas online por mes`,
     ],
     cta: { label: "Elegir Básico", href: "/registro?plan=basico" },
   },
@@ -408,10 +410,13 @@ export const PLANS: PlanCard[] = [
     pitch: "Conocé a tus clientes y sabé cuánto ganás.",
     features: [
       "Todo lo del Básico",
-      "Turnos sin límite",
-      "Cobros al finalizar e Ingresos por día, semana y mes",
-      "Ficha de cada cliente: historial y qué se hizo en cada visita",
-      "Recordatorio personalizado",
+      "Reservas online sin límite",
+      "Cobro al terminar cada turno",
+      "Lo que falta cobrar, siempre a la vista",
+      "Tus ingresos por día, semana y mes",
+      "Historial de cada cliente y qué se hizo",
+      "Quién vuelve seguido y quién no volvió",
+      "El recordatorio escrito con tus palabras",
       "Soporte prioritario por WhatsApp",
     ],
     cta: { label: "Elegir Profesional", href: "/registro?plan=profesional" },
@@ -420,8 +425,13 @@ export const PLANS: PlanCard[] = [
   {
     name: "Empresa",
     price: "A consultar",
-    pitch: "Para varias sucursales o equipos grandes.",
-    features: ["Todo lo del Profesional", "Precio y condiciones a medida", "Te ayudamos a cargar todo", "Soporte dedicado"],
+    pitch: "Un plan armado a tu medida.",
+    features: [
+      "Todo lo del Profesional",
+      "Precio y condiciones a convenir",
+      "Cargamos tus servicios y horarios",
+      "Soporte dedicado por WhatsApp",
+    ],
     cta: {
       label: "Escribinos",
       href: contactLink("Hola, quiero consultar por el plan Empresa de TurnoPy."),
@@ -472,14 +482,14 @@ export const FAQ = [
   },
   {
     q: "¿Cómo pago?",
-    a: "Por transferencia bancaria, mes a mes. Al elegir tu plan nos escribís por WhatsApp, te pasamos los datos y lo activamos apenas recibimos la transferencia. Mientras tanto ya usás TurnoPy.",
+    a: "Por transferencia bancaria, por mes o por año (el año tiene 2 meses gratis). Al elegir tu plan nos escribís por WhatsApp, te pasamos los datos y lo activamos apenas recibimos la transferencia. Mientras tanto ya usás TurnoPy.",
   },
   {
     q: "¿Puedo cambiar de plan?",
     a: "Sí. Elegís el otro plan desde tu panel y lo activamos al confirmar el pago. Al pasar a Profesional, los cobros e ingresos se registran desde ese día.",
   },
   {
-    q: `¿Qué pasa si llego a ${BASIC_MONTHLY_LIMIT} turnos en el mes con el Básico?`,
+    q: `¿Qué pasa si llego a ${BASIC_MONTHLY_LIMIT} reservas online en el mes con el Básico?`,
     a: "Te avisamos antes de llegar. Al llegar, se pausan las reservas online hasta el mes siguiente; los turnos que cargás vos siguen funcionando. Con Profesional no hay límite.",
   },
   {

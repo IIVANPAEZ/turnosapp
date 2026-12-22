@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
-import { PLAN_PRICES, PRO_HIGHLIGHTS, UPGRADE_HREF } from "@/lib/plans";
+import { formatGs, PLAN_PRICES, planPrice, PRO_HIGHLIGHTS, UPGRADE_HREF } from "@/lib/plans";
 
 /** Lo que el Básico no incluye: qué trae Profesional y cómo pasarse (Elegí tu plan, con el Profesional marcado). */
 export function UpgradeCard({ title, detail }: { title: string; detail: string }) {
@@ -29,7 +29,9 @@ export function UpgradeCard({ title, detail }: { title: string; detail: string }
         >
           <Sparkles className="size-4" /> Pasar a Profesional
         </Link>
-        <span className="text-sm text-muted-foreground">{PLAN_PRICES.profesional} por mes, por transferencia.</span>
+        <span className="text-sm text-muted-foreground">
+          {PLAN_PRICES.profesional} por mes, o {formatGs(planPrice("profesional", "anual"))} por año con 2 meses gratis.
+        </span>
       </div>
     </section>
   );
