@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { DirectionsLink } from "@/components/business/directions-link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -15,7 +14,6 @@ import {
   Clock,
   Info,
   Loader2,
-  MapPin,
   MessageCircle,
   X,
 } from "lucide-react";
@@ -26,7 +24,7 @@ import { cancelTurn, confirmTurn, fetchRescheduleSlots, rescheduleTurn, type Tur
 import { buildIcs, downloadIcs } from "@/lib/public/ics";
 import { addDays, MONTHS_LONG, startOfWeek, WEEKDAYS_LONG, WEEKDAYS_SHORT, weekdayOf } from "@/lib/time/zone";
 import { relativeDay, whatsAppLink } from "@/lib/whatsapp";
-import { BarButton, BottomBar, DateBadge, WeekPicker } from "@/components/public/booking-parts";
+import { BarButton, BottomBar, DateBadge, dayTitle, SlotGrid, WeekPicker } from "@/components/public/booking-parts";
 
 type Mode = "view" | "reschedule" | "cancel";
 type Done = "confirmed" | "cancelled" | "rescheduled" | null;
@@ -49,13 +47,13 @@ export function TurnView({
   turn,
   today,
   maxDays,
-  map,
+  place,
 }: {
   turn: ClientTurn;
   today: string;
   maxDays: number;
-  /** Mapa del local (lo arma el servidor; null si el negocio no cargó su link de Maps). */
-  map?: React.ReactNode;
+  /** Tarjeta "Dónde te atienden" (con el mapa, la arma el servidor): en el celular va debajo del turno. */
+  place?: React.ReactNode;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("view");
@@ -144,11 +142,11 @@ export function TurnView({
         </Notice>
       )}
 
-      <section className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-        <TurnSummary turn={turn} map={map} />
+      <section className="overflow-hidden rounded-2xl bg-card shadow-[var(--card-shadow)] ring-1 ring-border">
+        <TurnSummary turn={turn} />
 
         {active && !past && (
-          <div className="flex flex-col gap-3 border-t p-4 sm:p-5">
+          <div className="flex flex-col gap-3 border-t px-5 py-5 sm:px-6">
             {error && (
               <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
                 <AlertCircle className="mt-0.5 size-4 shrink-0" /> {error}
@@ -228,14 +226,17 @@ export function TurnView({
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              "flex h-11 items-center justify-center gap-2 rounded-xl border border-success/30 bg-success-soft font-medium text-success transition-colors hover:bg-success/20",
+              "flex h-11 items-center justify-center gap-2 rounded-xl border border-success/30 bg-success-soft text-sm font-medium text-success transition-colors hover:bg-success/20",
               !(active && !past) && "sm:col-span-2",
             )}
           >
-            <MessageCircle className="size-4" /> Escribir al negocio
+            <MessageCircle className="size-4" /> Escribir por WhatsApp
           </a>
         )}
       </div>
+
+      {/* Celular: dónde queda, debajo de todo (en pantalla grande va en la columna izquierda). */}
+      {place && <div className="lg:hidden">{place}</div>}
     </div>
   );
 }
@@ -303,39 +304,52 @@ function StatusBanner({ turn, done, today, past }: { turn: ClientTurn; done: Don
   );
 }
 
-/** Fecha y hora bien grandes, separadas; abajo servicio, precio y lugar. */
-function TurnSummary({ turn, map }: { turn: ClientTurn; map?: React.ReactNode }) {
+/** Fecha y hora bien grandes; abajo, en el mismo formato que la confirmación de la reserva, servicio, horario, duración y precio. */
+function TurnSummary({ turn }: { turn: ClientTurn }) {
   const off = turn.status === "cancelled" || turn.status === "completed" || turn.status === "no_show";
+  const facts = [
+    { label: "Servicio", value: turn.serviceName, wide: true },
+    {
+      label: "Horario",
+      value: (
+        <span className="tabular">
+          {turn.start} a {turn.end}
+        </span>
+      ),
+    },
+    { label: "Duración", value: formatDuration(turn.durationMinutes) },
+    {
+      label: "Precio",
+      value: (
+        <>
+          {turn.priceType === "from" && <span className="font-normal text-muted-foreground">desde </span>}
+          <span className="tabular">{formatPYG(turn.price)}</span>
+        </>
+      ),
+    },
+  ];
   return (
-    <div className="flex flex-col gap-3 p-4 sm:p-5">
-      <div>
+    <>
+      <div className="px-5 pt-5 pb-5 sm:px-6 sm:pt-6">
         <p className={cn("text-[15px] font-semibold first-letter:uppercase", off && "text-muted-foreground")}>{longDay(turn.date)}</p>
         <p
           className={cn(
-            "font-mono text-5xl leading-none font-semibold tracking-tight tabular",
+            "mt-1 text-5xl leading-none font-semibold tracking-tight tabular",
             off ? "text-muted-foreground line-through decoration-2" : "text-foreground",
           )}
         >
           {turn.start}
         </p>
       </div>
-      <div className="flex flex-col gap-1.5 border-t pt-3 text-sm">
-        <p className="font-semibold">{turn.serviceName}</p>
-        <p className="text-muted-foreground">
-          {formatDuration(turn.durationMinutes)} (hasta las <span className="tabular">{turn.end}</span>) ·{" "}
-          {turn.priceType === "from" && "desde "}
-          <span className="tabular">{formatPYG(turn.price)}</span>
-        </p>
-        {/* En pantalla grande, el lugar va en la columna izquierda ("Dónde te atienden"). */}
-        {turn.business.place && (
-          <p className="flex items-center gap-1.5 text-muted-foreground lg:hidden">
-            <MapPin className="size-4 shrink-0 text-faint" /> {turn.business.place}
-          </p>
-        )}
-        {map && <div className="mt-1.5 lg:hidden">{map}</div>}
-        <DirectionsLink href={turn.business.mapsUrl} className="mt-1 self-start lg:hidden" />
-      </div>
-    </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t bg-inset/40 px-5 py-5 sm:grid-cols-4 sm:px-6">
+        {facts.map((f) => (
+          <div key={f.label} className={cn("min-w-0", f.wide && "col-span-2 sm:col-span-1")}>
+            <dt className="text-xs font-medium text-muted-foreground">{f.label}</dt>
+            <dd className={cn("mt-0.5 text-[15px] font-semibold", off ? "text-muted-foreground" : "text-foreground")}>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
@@ -382,7 +396,7 @@ function SecondaryButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-2 text-sm font-semibold transition-colors hover:bg-inset",
+        "flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl border bg-card px-2 text-sm font-medium transition-colors hover:border-line-strong hover:bg-inset",
         danger && "text-destructive hover:border-destructive/40 hover:bg-destructive/5",
         className,
       )}
@@ -422,7 +436,7 @@ function SlotRow({
     <div
       className={cn(
         "flex items-center gap-3 rounded-xl px-3.5 py-3",
-        tone === "old" ? "bg-inset" : date && time ? "bg-primary-soft ring-2 ring-primary" : "border-2 border-dashed border-line-strong",
+        tone === "old" ? "bg-inset" : date && time ? "bg-primary-soft/50 ring-1 ring-primary" : "border border-dashed border-line-strong",
       )}
     >
       {date && time ? (
@@ -474,7 +488,7 @@ function CancelStep({
   return (
     <div className="flex flex-col gap-4">
       <BackLink onClick={onBack}>Volver a mi turno</BackLink>
-      <section className="flex flex-col gap-4 rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5">
+      <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border sm:p-6">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <CalendarX className="size-5" />
@@ -499,7 +513,7 @@ function CancelStep({
             onChange={(e) => setReason(e.target.value)}
             maxLength={120}
             placeholder="Ej.: me surgió un imprevisto"
-            className="h-11 rounded-lg border border-input bg-card px-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-11 rounded-xl border border-input bg-card px-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         </div>
         {error && (
@@ -511,7 +525,7 @@ function CancelStep({
           <button
             type="button"
             onClick={onBack}
-            className="h-11 rounded-xl border border-line-strong bg-card px-4 font-semibold transition-colors hover:bg-inset"
+            className="h-11 rounded-xl border bg-card px-4 text-sm font-medium transition-colors hover:border-line-strong hover:bg-inset"
           >
             No, mantener mi turno
           </button>
@@ -519,7 +533,7 @@ function CancelStep({
             type="button"
             onClick={submit}
             disabled={pending}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-destructive px-5 font-semibold text-white transition-opacity disabled:opacity-60"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-destructive px-5 text-sm font-semibold text-white transition-colors hover:bg-[color-mix(in_oklch,var(--destructive),black_10%)] disabled:opacity-60"
           >
             {pending && <Loader2 className="size-4 animate-spin" />}
             {pending ? "Cancelando…" : "Sí, cancelar turno"}
@@ -635,13 +649,21 @@ function ReschedulePicker({
     });
   };
 
+  // Celular: en la barra de abajo; pantalla grande: al final de la tarjeta (como en la reserva).
+  const action = (
+    <BarButton type="button" disabled={!ready || saving} onClick={save}>
+      {saving && <Loader2 className="size-4 animate-spin" />}
+      {saving ? "Cambiando…" : ready ? "Cambiar turno" : selectedDay ? "Elegí un horario" : "Elegí un día"}
+    </BarButton>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <BackLink onClick={onBack}>Volver a mi turno</BackLink>
 
       {/* Antes / después */}
-      <section className="flex flex-col gap-2 rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5">
-        <h2 className="mb-1 text-lg font-semibold">Cambiar el horario</h2>
+      <section className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border sm:p-6">
+        <h2 className="mb-1 text-lg font-semibold tracking-tight sm:text-xl">Cambiar el horario</h2>
         <SlotRow label="Tu turno actual" date={turn.date} time={turn.start} tone="old" />
         <ArrowDown className="mx-auto size-4 text-faint" aria-hidden="true" />
         <SlotRow
@@ -656,7 +678,7 @@ function ReschedulePicker({
         </p>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl bg-card p-4 ring-1 ring-primary/30 shadow-[0_8px_30px_-18px_rgb(30_64_175/0.45)] sm:p-5">
+      <section className="flex flex-col gap-5 rounded-2xl bg-card p-5 shadow-[var(--card-shadow)] ring-1 ring-border sm:p-6">
         <WeekPicker
           week={week}
           maxWeek={maxWeek}
@@ -677,7 +699,7 @@ function ReschedulePicker({
           }}
         />
         {noSlotsThisWeek && (
-          <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-inset px-3 py-2.5 text-sm text-muted-foreground">
+          <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-inset px-4 py-3 text-sm text-muted-foreground">
             {week < maxWeek ? "No hay horarios libres esta semana." : `No quedan horarios libres en los próximos ${maxDays} días.`}
             {week < maxWeek && (
               <button
@@ -695,9 +717,9 @@ function ReschedulePicker({
           </p>
         )}
 
-        <div className="flex flex-col gap-3 border-t pt-4">
+        <div className="flex flex-col gap-4 border-t pt-5">
           {slotError && (
-            <p role="alert" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning">
+            <p role="alert" className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning">
               <AlertCircle className="mt-0.5 size-4 shrink-0" /> {slotError}
             </p>
           )}
@@ -707,46 +729,23 @@ function ReschedulePicker({
             </p>
           ) : (
             <>
-              <p className="text-[15px] font-semibold">
-                Horarios libres del {WEEKDAYS_LONG[weekdayOf(selectedDay)].toLowerCase()} {Number(selectedDay.slice(8, 10))}
-              </p>
-              {[
-                ["Mañana", daySlots.filter((s) => s < "13:00")],
-                ["Tarde", daySlots.filter((s) => s >= "13:00")],
-              ].map(([label, list]) =>
-                (list as string[]).length ? (
-                  <div key={label as string} className="flex flex-col gap-2">
-                    <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label as string}</span>
-                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                      {(list as string[]).map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => {
-                            setTime(s);
-                            setSlotError(null);
-                          }}
-                          aria-pressed={time === s}
-                          className={cn(
-                            "h-12 rounded-xl border text-base font-semibold tabular transition-colors",
-                            time === s
-                              ? "border-primary bg-primary font-semibold text-primary-foreground"
-                              : "border-line-strong bg-card hover:border-primary/60 hover:bg-primary-soft",
-                          )}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null,
-              )}
+              <p className="text-[15px] font-semibold">{dayTitle(selectedDay, today)}</p>
+              <SlotGrid
+                slots={daySlots}
+                selected={time}
+                onSelect={(s) => {
+                  setTime(s);
+                  setSlotError(null);
+                }}
+              />
             </>
           )}
         </div>
+        <div className="mt-1 hidden flex-col lg:flex [&>button]:justify-center">{action}</div>
       </section>
 
       <BottomBar
+        className="lg:hidden"
         title={turn.serviceName}
         subtitle={
           ready ? (
@@ -762,10 +761,7 @@ function ReschedulePicker({
           )
         }
       >
-        <BarButton type="button" disabled={!ready || saving} onClick={save}>
-          {saving && <Loader2 className="size-4 animate-spin" />}
-          {saving ? "Cambiando…" : ready ? "Cambiar turno" : selectedDay ? "Elegí un horario" : "Elegí un día"}
-        </BarButton>
+        {action}
       </BottomBar>
     </div>
   );

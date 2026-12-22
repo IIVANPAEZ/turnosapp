@@ -10,14 +10,17 @@ test("un cliente reserva desde la página pública y el negocio lo confirma", as
   );
   await page.goto(`/${b.slug}`);
   await expect(page.getByRole("heading", { name: "Barbería El Centro" })).toBeVisible();
-  // Horario de atención: abierto/cerrado junto al nombre y la semana (en la compu, en la columna izquierda).
+  // Abierto/cerrado junto al nombre; el horario de la semana en la tarjeta del negocio (hoy destacado, domingo cerrado).
   await expect(page.getByText(/^(Abierto ahora · hasta las|Cerrado · abre|Cerrado por ahora)/)).toBeVisible();
-  // La semana en una fila: hoy elegido de entrada; tocar el domingo muestra que está cerrado.
-  const week = page.getByRole("group", { name: "Horario de atención por día" });
-  await expect(week.getByRole("button", { pressed: true })).toHaveAccessibleName(/\(hoy\)/);
-  await week.getByRole("button", { name: /^Domingo/ }).click();
-  await expect(page.getByText("Domingo · Cerrado")).toBeVisible();
+  const hours = page.getByRole("list", { name: "Horario de atención" });
+  await expect(hours.getByRole("listitem")).toHaveCount(7);
+  await expect(hours.locator('[aria-current="date"]')).toContainText("Hoy");
+  await expect(hours.getByRole("listitem").last()).toHaveText(/Domingo\s*Cerrado/);
+  // Mientras se reserva no hay mapa: la dirección va compacta con "Cómo llegar" (el mapa aparece al confirmar).
+  await expect(page.getByRole("radiogroup", { name: "Servicio" })).toBeVisible();
+  await expect(page.locator('[aria-current="step"]')).toContainText("Servicio");
   await page.getByRole("radio", { name: /Barba/ }).click();
+  await expect(page.locator('[aria-current="step"]')).toContainText("Día y horario");
   // Vista por semana: elige sola el primer día con lugar
   await expect(page.getByRole("button", { name: "Semana siguiente" })).toBeVisible();
   const slot = page.locator("#paso-horario button[aria-pressed]").first();

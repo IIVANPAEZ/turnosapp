@@ -75,7 +75,7 @@ export function MediaEditor({ name, logoPath, coverPath, disabled }: MediaEditor
       <div className="overflow-hidden rounded-xl ring-1 ring-border" aria-label="Vista previa del encabezado">
         <BusinessCover name={name} coverUrl={mediaUrl(paths.cover)} className="aspect-[3/1]" />
         <div className="flex items-end gap-3 bg-card px-4 pb-3">
-          <BusinessLogo name={name} logoUrl={mediaUrl(paths.logo)} className="-mt-9 size-18 text-2xl" />
+          <BusinessLogo name={name} logoUrl={mediaUrl(paths.logo)} className="-mt-8 size-16 text-2xl" />
           <p className="min-w-0 truncate pb-1 font-semibold">{name}</p>
         </div>
       </div>

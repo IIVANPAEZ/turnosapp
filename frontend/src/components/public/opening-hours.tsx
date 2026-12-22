@@ -1,6 +1,3 @@
-"use client";
-
-import { useState } from "react";
 import type { DayHours, OpenStatus } from "@/lib/public/opening-hours";
 import { cn } from "@/lib/utils";
 
@@ -18,44 +15,30 @@ export function OpenBadge({ status, className }: { status: OpenStatus; className
 }
 
 /**
- * La semana en una fila (L M M J V S D): hoy elegido de entrada; tocar otro día muestra su horario.
- * Días cerrados en gris; el de hoy, si no está elegido, con un borde azul suave.
+ * El horario de la semana como lista ordenada (lunes a domingo), con hoy destacado.
+ * Días cerrados en gris. Responde "¿cuándo atienden?" de un vistazo, sin tocar nada.
  */
-export function WeekStrip({ days, className }: { days: DayHours[]; className?: string }) {
-  const [selected, setSelected] = useState(() => days.findIndex((d) => d.today));
-  const day = days[selected] ?? days[0];
+export function HoursList({ days, className }: { days: DayHours[]; className?: string }) {
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      <div role="group" aria-label="Horario de atención por día" className="flex gap-1">
-        {days.map((d, i) => {
-          const isSelected = i === selected;
-          return (
-            <button
-              key={d.weekday}
-              type="button"
-              onClick={() => setSelected(i)}
-              aria-pressed={isSelected}
-              aria-label={`${d.name}${d.today ? " (hoy)" : ""}: ${d.hours ?? "cerrado"}`}
-              className={cn(
-                "flex size-8 items-center justify-center rounded-lg text-xs font-semibold transition-colors",
-                isSelected
-                  ? "bg-primary text-primary-foreground"
-                  : d.hours
-                    ? "bg-inset text-secondary-foreground hover:bg-raised"
-                    : "bg-inset/60 text-faint hover:bg-raised",
-                !isSelected && d.today && "ring-1 ring-primary/40",
-              )}
-            >
-              {d.letter}
-            </button>
-          );
-        })}
-      </div>
-      <p className="text-sm" aria-live="polite">
-        <span className="font-medium">{day.today ? "Hoy" : day.name}</span>
-        <span className="text-muted-foreground"> · </span>
-        <span className={cn("tabular", day.hours ? "text-secondary-foreground" : "text-faint")}>{day.hours ?? "Cerrado"}</span>
-      </p>
-    </div>
+    <ul aria-label="Horario de atención" className={cn("flex flex-col text-sm", className)}>
+      {days.map((d) => (
+        <li
+          key={d.weekday}
+          aria-current={d.today ? "date" : undefined}
+          className={cn(
+            "flex items-baseline justify-between gap-4 rounded-lg px-2.5 py-1.5",
+            d.today && "bg-primary-soft/60",
+          )}
+        >
+          <span className={cn(d.today ? "font-semibold text-foreground" : "text-secondary-foreground", !d.hours && "text-faint")}>
+            {d.name}
+            {d.today && <span className="ml-1.5 text-xs font-semibold text-primary">Hoy</span>}
+          </span>
+          <span className={cn("text-right tabular", d.hours ? (d.today ? "font-medium text-foreground" : "text-secondary-foreground") : "text-faint")}>
+            {d.hours ?? "Cerrado"}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

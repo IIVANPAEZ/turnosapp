@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createBusiness, useSession } from "./support";
 
 /** Sin link no hay "Cómo llegar"; el dueño pega el de Google Maps y sus clientes lo ven en la página de reservas. */
@@ -25,27 +25,50 @@ test("ubicación en el mapa: Configuración → Cómo llegar en la página de re
   await expect(link).toHaveAttribute("target", "_blank");
 });
 
-test("mapa: con el link de Maps se ve el mapa del local (computadora y celular)", async ({ page }) => {
+/** Reserva el primer horario libre de Barba (la página ya abierta). */
+async function book(page: Page) {
+  await page.getByRole("radio", { name: /Barba/ }).click();
+  await page.locator("#paso-horario button[aria-pressed]").first().click();
+  await page.getByRole("button", { name: "Continuar" }).filter({ visible: true }).click();
+  await page.getByLabel("Nombre y apellido").fill("Mapa Prueba");
+  await page.getByLabel("Celular (WhatsApp)").fill("0985 777 888");
+  await page.getByRole("button", { name: "Confirmar reserva" }).filter({ visible: true }).click();
+  await expect(page.getByText("¡Listo, tu turno está reservado!")).toBeVisible();
+}
+
+test("mapa: mientras se reserva no hay mapa; al confirmar, el mapa del local (computadora y celular)", async ({ page }) => {
   const b = await createBusiness("mapa-embed");
   const link = "https://www.google.com/maps/place/Asunci%C3%B3n/@-25.28,-57.63,15z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d-25.2637!4d-57.5759";
   await b.owner.client.from("businesses").update({ maps_url: link }).eq("id", b.businessId);
 
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`/${b.slug}`);
-  // Uno para el celular (encabezado) y otro para la computadora (columna izquierda): se ve uno solo.
-  const map = page.getByTitle("Mapa de Barbería El Centro").filter({ visible: true });
-  await expect(map).toBeVisible();
-  await expect(map).toHaveAttribute("src", /q=-25\.2637,-57\.5759/);
+  for (const [width, height] of [
+    [1280, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/${b.slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Reservando: la dirección compacta con "Cómo llegar", sin mapa.
+    await expect(page.getByRole("link", { name: /Cómo llegar/ }).filter({ visible: true })).toHaveAttribute("href", link);
+    await expect(page.getByTitle("Mapa de Barbería El Centro")).toHaveCount(0);
 
-  // Celular: vista previa que abre Google Maps al tocarla.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(map).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ver Barbería El Centro en Google Maps" })).toHaveAttribute("href", link);
-  await expect(map).toHaveCount(1);
+    await book(page);
+    // Confirmación: el mapa con el punto exacto del link del negocio y el botón para abrirlo.
+    const where = page.getByRole("region", { name: "Dónde queda Barbería El Centro" });
+    await where.scrollIntoViewIfNeeded();
+    const map = where.getByTitle("Mapa de Barbería El Centro");
+    await expect(map).toBeVisible();
+    await expect(map).toHaveAttribute("src", /q=-25\.2637,-57\.5759/);
+    await expect(where).toContainText("Av. España 1234 · Asunción");
+    await expect(where.getByRole("link", { name: "Abrir en Google Maps" })).toHaveAttribute("href", link);
+  }
 
-  // Sin link: no hay mapa.
+  // Sin link: la dirección, sin mapa ni botón (no se inventa una ubicación).
   await b.owner.client.from("businesses").update({ maps_url: null }).eq("id", b.businessId);
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByTitle("Mapa de Barbería El Centro")).toHaveCount(0);
+  await page.goto(`/${b.slug}`);
+  await book(page);
+  const where = page.getByRole("region", { name: "Dónde queda Barbería El Centro" });
+  await expect(where).toContainText("Av. España 1234 · Asunción");
+  await expect(where.getByTitle("Mapa de Barbería El Centro")).toHaveCount(0);
+  await expect(where.getByRole("link", { name: "Abrir en Google Maps" })).toHaveCount(0);
 });
