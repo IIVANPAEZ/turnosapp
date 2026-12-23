@@ -389,6 +389,7 @@ export const PLANS: PlanCard[] = [
       "Cobro al terminar cada turno",
       "Lo que falta cobrar, siempre a la vista",
       "Tus ingresos por día, semana y mes",
+      "Tus turnos y cobros en Excel o PDF",
       "Historial de cada cliente y qué se hizo",
       "Quién vuelve seguido y quién no volvió",
       "El recordatorio escrito con tus palabras",

@@ -45,6 +45,7 @@ export function planFeatures(plan: Plan): PlanFeatures {
 export const PRO_HIGHLIGHTS = [
   "Cobro al terminar cada turno y lo que falta cobrar",
   "Tus ingresos por día, semana, mes y servicio",
+  "Tus turnos y cobros en Excel o PDF",
   "Ficha de cada cliente: visitas, pagos y qué se hizo",
   "El recordatorio escrito con tus palabras",
   "Reservas online sin límite",

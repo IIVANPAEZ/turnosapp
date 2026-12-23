@@ -5,10 +5,12 @@ import { cn } from "@/lib/utils";
 import { requireBusiness } from "@/lib/auth/dal";
 import { formatPYG } from "@/lib/format";
 import { getIncome, getIncomeTotal, type Breakdown } from "@/lib/income/data";
-import { resolvePeriod, type Period } from "@/lib/income/period";
+import { exportHref } from "@/lib/income/export";
+import { periodText, resolvePeriod } from "@/lib/income/period";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/clients/schemas";
-import { MONTHS_LONG, todayYMD } from "@/lib/time/zone";
+import { todayYMD } from "@/lib/time/zone";
 import { DailyChart } from "./daily-chart";
+import { DownloadMenu } from "./download-menu";
 import { PaymentsList } from "./payments-list";
 import { PeriodPicker } from "./period-picker";
 import { UnpaidList } from "./unpaid-list";
@@ -26,15 +28,6 @@ export default function IncomePage({ searchParams }: PageProps<"/dashboard/ingre
       </Suspense>
     </div>
   );
-}
-
-/** "1 al 30 de noviembre" · "28 de octubre al 3 de noviembre" · "22 de noviembre" */
-function periodText(p: Period) {
-  const d = (ymd: string) => Number(ymd.slice(8, 10));
-  const m = (ymd: string) => MONTHS_LONG[Number(ymd.slice(5, 7)) - 1];
-  if (p.from === p.to) return `${d(p.from)} de ${m(p.from)}`;
-  if (p.from.slice(0, 7) === p.to.slice(0, 7)) return `${d(p.from)} al ${d(p.to)} de ${m(p.to)}`;
-  return `${d(p.from)} de ${m(p.from)} al ${d(p.to)} de ${m(p.to)}`;
 }
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -89,7 +82,9 @@ async function IncomeContent({ searchParams }: Pick<PageProps<"/dashboard/ingres
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         {header}
-        <PeriodPicker current={period.key} from={period.from} to={period.to} rangeLabel={periodText(period)} />
+        <PeriodPicker current={period.key} from={period.from} to={period.to} rangeLabel={periodText(period)}>
+          <DownloadMenu excelHref={exportHref(period, "excel")} pdfHref={exportHref(period, "pdf")} />
+        </PeriodPicker>
       </div>
 
       {/* Números principales */}

@@ -1,4 +1,4 @@
-import { addDays, isYMD, startOfWeek } from "@/lib/time/zone";
+import { addDays, isYMD, MONTHS_LONG, startOfWeek } from "@/lib/time/zone";
 
 export type PeriodKey = "hoy" | "semana" | "mes" | "mes-anterior" | "rango";
 
@@ -52,4 +52,13 @@ export function resolvePeriod(params: Record<string, string | string[] | undefin
   const from = firstOfMonth(today);
   const prevFrom = firstOfMonth(addDays(from, -1));
   return { key: "mes", from, to: lastOfMonth(from), prevFrom, prevTo: lastOfMonth(prevFrom), prevLabel: "vs el mes pasado" };
+}
+
+/** "1 al 30 de noviembre" · "28 de octubre al 3 de noviembre" · "22 de noviembre" */
+export function periodText(p: Pick<Period, "from" | "to">) {
+  const d = (ymd: string) => Number(ymd.slice(8, 10));
+  const m = (ymd: string) => MONTHS_LONG[Number(ymd.slice(5, 7)) - 1];
+  if (p.from === p.to) return `${d(p.from)} de ${m(p.from)}`;
+  if (p.from.slice(0, 7) === p.to.slice(0, 7)) return `${d(p.from)} al ${d(p.to)} de ${m(p.to)}`;
+  return `${d(p.from)} de ${m(p.from)} al ${d(p.to)} de ${m(p.to)}`;
 }

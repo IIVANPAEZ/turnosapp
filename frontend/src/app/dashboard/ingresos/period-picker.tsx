@@ -15,8 +15,20 @@ const toYMD = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const toDate = (ymd: string) => new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)));
 
-/** Hoy · Esta semana · Este mes · Mes anterior · Fechas (calendario). */
-export function PeriodPicker({ current, from, to, rangeLabel }: { current: PeriodKey; from: string; to: string; rangeLabel: string }) {
+/** Hoy · Esta semana · Este mes · Mes anterior · Fechas (calendario). `children`: acciones del período, en la misma línea. */
+export function PeriodPicker({
+  current,
+  from,
+  to,
+  rangeLabel,
+  children,
+}: {
+  current: PeriodKey;
+  from: string;
+  to: string;
+  rangeLabel: string;
+  children?: React.ReactNode;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState<DateRange | undefined>(current === "rango" ? { from: toDate(from), to: toDate(to) } : undefined);
@@ -74,6 +86,7 @@ export function PeriodPicker({ current, from, to, rangeLabel }: { current: Perio
           <p className="px-3 pb-2 text-xs text-muted-foreground">Elegí el primer y el último día (hasta {MAX_RANGE_DAYS} días).</p>
         </PopoverContent>
       </Popover>
+      {children}
     </div>
   );
 }

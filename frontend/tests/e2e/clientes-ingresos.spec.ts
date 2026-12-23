@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import ExcelJS from "exceljs";
 import { expect, test } from "@playwright/test";
 import { createBusiness, must, previousWeekday, signUp, sql, useSession } from "./support";
 
@@ -92,10 +94,37 @@ test("ingresos: el dueño ve el total de hoy; una profesional no ve los totales"
   await expect(page.getByText("₲ 40.000").first()).toBeVisible();
   await expect(page.getByText("Transferencia o tarjeta").first()).toBeVisible();
 
+  // Descargar Excel: el turno va por su fecha (no por la del cobro), así que se elige ese día.
+  const dia = previousWeekday();
+  await page.goto(`/dashboard/ingresos?periodo=rango&desde=${dia}&hasta=${dia}`);
+  const descargar = async (formato: "Excel" | "PDF") => {
+    await page.getByRole("button", { name: "Descargar" }).click();
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: formato }).click()]);
+    return d;
+  };
+  const descarga = await descargar("Excel");
+  expect(descarga.suggestedFilename()).toBe(`turnos-${dia}.xlsx`);
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.readFile(await descarga.path());
+  const fila = libro.worksheets[0].getRow(5);
+  expect([3, 4, 5, 6, 7, 8].map((n) => fila.getCell(n).value)).toEqual([
+    "Ana Benítez", expect.any(String), "Finalizado", expect.any(Number), 40000, "Transferencia o tarjeta",
+  ]);
+
+  const pdf = await descargar("PDF");
+  expect(pdf.suggestedFilename()).toBe(`turnos-${dia}.pdf`);
+  const contenido = fs.readFileSync(await pdf.path(), "latin1");
+  expect(contenido.startsWith("%PDF-")).toBe(true);
+  expect(contenido).toContain("(Ana Benítez)");
+
   // Profesional (empleada)
   const staff = await signUp("staff", "Lucía Staff");
   sql(`insert into public.business_members (business_id, user_id, role, display_name) values ('${b.businessId}', '${staff.userId}', 'staff', 'Lucía');`);
   await useSession(context, staff, baseURL!);
   await page.goto("/dashboard/ingresos");
   await expect(page.getByText("Los ingresos los ve el dueño o un administrador")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Descargar" })).toHaveCount(0);
+  // Tampoco entrando directo a la dirección del archivo.
+  await page.goto("/dashboard/ingresos/descargar?periodo=mes");
+  await expect(page).toHaveURL(/\/dashboard\/ingresos$/);
 });
